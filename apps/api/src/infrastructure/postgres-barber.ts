@@ -34,6 +34,7 @@ export async function pgAuthenticateStaff(pool: Pool, input: AuthenticateStaffIn
       id: user.id,
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
+      vertical: tenant.vertical,
       businessName: tenant.businessName,
       fullName: user.full_name,
       role: user.role,

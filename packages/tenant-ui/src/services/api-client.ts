@@ -1,0 +1,169 @@
+import type {
+  AppointmentDto,
+  AuthSessionDto,
+  BarberRosterDto,
+  BusinessVertical,
+  CatalogItemDto,
+  CreateCatalogItemPayload,
+  DailyCashSummaryDto,
+  LoyaltyState,
+  StaffBlockDto,
+  TenantPublicSummary,
+  TimeSlotDto,
+  UpdateTenantSettingsPayload,
+} from '@belleza-ya/shared';
+import type {
+  BarberWorkspaceData,
+  BookingInput,
+  BookingReceipt,
+  ChairBlockInput,
+  CheckoutInput,
+  LoginInput,
+  RosterUpdateInput,
+  StatusUpdateInput,
+  TenantBootstrapData,
+} from '../types/index.js';
+import {
+  fetchApiJson,
+  getApiSourceMode,
+  notifyApiListeners,
+  previewStore,
+  resetApiDemo,
+  subscribeApiClient,
+  withApiFallback,
+} from './api-transport.js';
+import { addMinutesIso, getTodayDateKey, toLocalIso } from './format.js';
+
+interface ApiDashboardResponse {
+  readonly tenant: TenantPublicSummary;
+  readonly barbers: readonly BarberRosterDto[];
+  readonly services: readonly CatalogItemDto[];
+  readonly products: readonly CatalogItemDto[];
+  readonly appointments: readonly AppointmentDto[];
+  readonly blocks: readonly StaffBlockDto[];
+  readonly cashSummary: DailyCashSummaryDto;
+  readonly loyaltyByPhone: Readonly<Record<string, LoyaltyState>>;
+}
+
+export const apiClient = {
+  getSourceMode: getApiSourceMode,
+  subscribe: subscribeApiClient,
+  resetDemo: resetApiDemo,
+  async listTenants(vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]> {
+    const qs = vertical ? `?vertical=${encodeURIComponent(vertical)}` : '';
+    return withApiFallback(
+      async () => (await fetchApiJson<{ tenants: TenantPublicSummary[] }>(`/api/v1/tenants${qs}`)).tenants,
+      () => previewStore.listTenants(vertical),
+    );
+  },
+  async getTenantBootstrap(slug: string, workDate: string): Promise<TenantBootstrapData> {
+    return withApiFallback(async () => {
+      const res = await fetchApiJson<{
+        tenant: TenantPublicSummary;
+        barbers: BarberRosterDto[];
+        services: CatalogItemDto[];
+        products: CatalogItemDto[];
+      }>(`/api/v1/tenants/${encodeURIComponent(slug)}?date=${encodeURIComponent(workDate)}`);
+      return { tenant: res.tenant, roster: res.barbers, services: res.services, products: res.products };
+    }, () => previewStore.getTenantBootstrap(slug, workDate));
+  },
+  async getSlots(tenantId: string, staffId: string, workDate: string, durationMinutes: number, tenantSlug = '', serviceId = ''): Promise<readonly TimeSlotDto[]> {
+    return withApiFallback(async () => {
+      const res = await fetchApiJson<{ slots: TimeSlotDto[] }>(
+        `/api/v1/tenants/${encodeURIComponent(tenantSlug)}/slots?date=${encodeURIComponent(workDate)}&staffId=${encodeURIComponent(staffId)}&serviceId=${encodeURIComponent(serviceId)}`,
+      );
+      return res.slots;
+    }, () => previewStore.getSlots(tenantId, staffId, workDate, durationMinutes));
+  },
+  async getLoyalty(tenantId: string, phone: string, tenantSlug = ''): Promise<LoyaltyState> {
+    return withApiFallback(
+      () => fetchApiJson<LoyaltyState>(`/api/v1/tenants/${encodeURIComponent(tenantSlug)}/loyalty?phone=${encodeURIComponent(phone)}`),
+      () => previewStore.getLoyalty(tenantId, phone),
+    );
+  },
+  async createBooking(input: BookingInput): Promise<BookingReceipt> {
+    return withApiFallback(async () => {
+      const idempotencyKey = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+      const res = await fetchApiJson<{ appointment: AppointmentDto; loyalty: LoyaltyState }>(
+        `/api/v1/tenants/${encodeURIComponent(input.tenantSlug)}/appointments`,
+        { method: 'POST', headers: { 'X-Idempotency-Key': idempotencyKey }, body: JSON.stringify(input) },
+      );
+      const bootstrap = await fetchApiJson<{ tenant: TenantPublicSummary }>(`/api/v1/tenants/${encodeURIComponent(input.tenantSlug)}`);
+      notifyApiListeners();
+      return { appointment: res.appointment, loyalty: res.loyalty, tenantName: bootstrap.tenant.businessName, nequiQrPhone: bootstrap.tenant.nequiQrPhone };
+    }, () => previewStore.createBooking(input));
+  },
+  async login(input: LoginInput): Promise<AuthSessionDto> {
+    return withApiFallback(
+      () => fetchApiJson<AuthSessionDto>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(input) }),
+      () => previewStore.login(input),
+    );
+  },
+  async getWorkspace(session: AuthSessionDto, staffFilterId?: string): Promise<BarberWorkspaceData> {
+    return withApiFallback(async () => {
+      const res = await fetchApiJson<ApiDashboardResponse>(`/api/v1/barber/dashboard?date=${encodeURIComponent(getTodayDateKey())}`, undefined, session.token);
+      return { tenant: res.tenant, roster: res.barbers, services: res.services, products: res.products, appointments: res.appointments, blocks: res.blocks, cashSummary: res.cashSummary, loyaltyByPhone: res.loyaltyByPhone };
+    }, () => previewStore.getWorkspace(session.user.tenantId, staffFilterId));
+  },
+  async updateDailyRoster(session: AuthSessionDto, input: RosterUpdateInput): Promise<void> {
+    await withApiFallback(async () => {
+      await fetchApiJson('/api/v1/barber/roster', { method: 'PUT', body: JSON.stringify(input) }, session.token);
+      notifyApiListeners();
+    }, () => previewStore.updateDailyRoster(input));
+  },
+  async createChairBlock(session: AuthSessionDto, input: ChairBlockInput): Promise<StaffBlockDto> {
+    return withApiFallback(async () => {
+      const startIso = toLocalIso(input.workDate, input.startTime);
+      const endIso = addMinutesIso(startIso, input.durationMinutes);
+      const res = await fetchApiJson<StaffBlockDto>('/api/v1/barber/blocks', { method: 'POST', body: JSON.stringify({ staffId: input.staffId, startIso, endIso, reason: input.reason, notes: input.notes }) }, session.token);
+      notifyApiListeners();
+      return res;
+    }, () => previewStore.createChairBlock(input));
+  },
+  async deleteChairBlock(session: AuthSessionDto, blockId: string): Promise<void> {
+    await withApiFallback(async () => {
+      await fetchApiJson(`/api/v1/barber/blocks/${encodeURIComponent(blockId)}`, { method: 'DELETE' }, session.token);
+      notifyApiListeners();
+    }, () => previewStore.deleteChairBlock(blockId));
+  },
+  async updateAppointmentStatus(session: AuthSessionDto, input: StatusUpdateInput): Promise<void> {
+    await withApiFallback(async () => {
+      await fetchApiJson(`/api/v1/barber/appointments/${encodeURIComponent(input.appointmentId)}/status`, { method: 'PATCH', body: JSON.stringify({ status: input.status }) }, session.token);
+      notifyApiListeners();
+    }, () => previewStore.updateAppointmentStatus(input));
+  },
+  async checkoutAppointment(session: AuthSessionDto, input: CheckoutInput): Promise<AppointmentDto> {
+    return withApiFallback(async () => {
+      const extraProductIds = input.extraProducts.flatMap((line) => Array.from({ length: line.quantity }, () => line.catalogItemId));
+      const res = await fetchApiJson<{ appointment: AppointmentDto }>(
+        `/api/v1/barber/appointments/${encodeURIComponent(input.appointmentId)}/complete`,
+        { method: 'POST', body: JSON.stringify({ extraProductIds, tipCents: input.tipCents, paymentMethod: input.paymentMethod, redeemFreeReward: input.applyFreeReward }) },
+        session.token,
+      );
+      notifyApiListeners();
+      return res.appointment;
+    }, () => previewStore.checkoutAppointment(input));
+  },
+  async updateTenantSettings(session: AuthSessionDto, patch: UpdateTenantSettingsPayload): Promise<TenantPublicSummary> {
+    return withApiFallback(async () => {
+      const res = await fetchApiJson<{ tenant: TenantPublicSummary }>(
+        '/api/v1/barber/settings',
+        { method: 'PATCH', body: JSON.stringify(patch) },
+        session.token,
+      );
+      notifyApiListeners();
+      return res.tenant;
+    }, () => previewStore.updateTenantSettings(session.user.tenantId, patch));
+  },
+  async createCatalogItem(session: AuthSessionDto, item: CreateCatalogItemPayload): Promise<CatalogItemDto> {
+    return withApiFallback(async () => {
+      const res = await fetchApiJson<{ item: CatalogItemDto }>(
+        '/api/v1/barber/catalog',
+        { method: 'POST', body: JSON.stringify(item) },
+        session.token,
+      );
+      notifyApiListeners();
+      return res.item;
+    }, () => previewStore.createCatalogItem(session.user.tenantId, item));
+  },
+};

@@ -87,3 +87,19 @@ export const DeliveryStatus = {
 } as const;
 export type DeliveryStatus =
   (typeof DeliveryStatus)[keyof typeof DeliveryStatus];
+
+export const BusinessVertical = {
+  BARBER: 'barber',
+  NAILS_BEAUTY: 'nails_beauty',
+} as const;
+export type BusinessVertical =
+  (typeof BusinessVertical)[keyof typeof BusinessVertical];
+
+export const TenantBrandThemeId = {
+  NEON_BARBER: 'neon_barber',
+  OBSIDIAN_GOLD: 'obsidian_gold',
+  ATELIER_ROSE: 'atelier_rose',
+  SAGE_STUDIO: 'sage_studio',
+} as const;
+export type TenantBrandThemeId =
+  (typeof TenantBrandThemeId)[keyof typeof TenantBrandThemeId];

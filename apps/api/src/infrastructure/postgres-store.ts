@@ -1,5 +1,17 @@
 import { Pool } from 'pg';
-import type { AppointmentDto, AppointmentStatus, AuthSessionUser, BarberRosterDto, StaffBlockDto, TenantPublicSummary, UserRole } from '@belleza-ya/shared';
+import type {
+  AppointmentDto,
+  AppointmentStatus,
+  AuthSessionUser,
+  BarberRosterDto,
+  BusinessVertical,
+  CatalogItemDto,
+  CreateCatalogItemPayload,
+  StaffBlockDto,
+  TenantPublicSummary,
+  UpdateTenantSettingsPayload,
+  UserRole,
+} from '@belleza-ya/shared';
 import {
   pgAuthenticateStaff,
   pgCreateBlock,
@@ -15,6 +27,7 @@ import {
   pgGetTenantDetails,
   pgListTenants,
 } from './postgres-public.js';
+import { pgCreateCatalogItem, pgUpdateTenantSettings } from './postgres-settings.js';
 import type {
   AuthenticateStaffInput,
   AvailableSlotsResponseDto,
@@ -49,8 +62,8 @@ export class PostgresStore implements IBarberStore {
     await this.pool.end();
   }
 
-  listTenants(): Promise<readonly TenantPublicSummary[]> {
-    return pgListTenants(this.pool);
+  listTenants(vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]> {
+    return pgListTenants(this.pool, vertical);
   }
 
   getTenantDetails(slug: string, date: string): Promise<TenantDetailsDto> {
@@ -116,5 +129,19 @@ export class PostgresStore implements IBarberStore {
     readonly status: AppointmentStatus;
   }): Promise<AppointmentDto> {
     return pgUpdateAppointmentStatus(this.pool, params);
+  }
+
+  updateTenantSettings(params: {
+    readonly tenantId: string;
+    readonly patch: UpdateTenantSettingsPayload;
+  }): Promise<TenantPublicSummary> {
+    return pgUpdateTenantSettings(this.pool, params);
+  }
+
+  createCatalogItem(params: {
+    readonly tenantId: string;
+    readonly item: CreateCatalogItemPayload;
+  }): Promise<CatalogItemDto> {
+    return pgCreateCatalogItem(this.pool, params);
   }
 }

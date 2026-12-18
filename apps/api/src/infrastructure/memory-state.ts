@@ -28,7 +28,14 @@ export type * from './memory-types.js';
 
 export function createSeededMemoryState(defaultLoyaltyThreshold: number): MemoryState {
   const demoPasswordHash = hashPassword(resolveDemoSeedPassword());
-  const tenants = SEED_TENANTS.map((t) => ({ ...t, loyaltyThreshold: defaultLoyaltyThreshold }));
+  const tenants: TenantPublicSummary[] = SEED_TENANTS.map((t) => ({
+    ...t,
+    loyaltyThreshold: defaultLoyaltyThreshold,
+    branding: {
+      ...t.branding,
+      customFields: { ...t.branding.customFields },
+    },
+  }));
   const staff: StaffRecord[] = SEED_STAFF.map((s) => ({
     ...s,
     passwordHash: demoPasswordHash,

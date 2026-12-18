@@ -3,7 +3,9 @@ import type {
   AppointmentStatus,
   AuthSessionUser,
   BarberRosterDto,
+  BusinessVertical,
   CatalogItemDto,
+  CreateCatalogItemPayload,
   DailyCashSummaryDto,
   LoyaltyState,
   PaymentMethod,
@@ -11,6 +13,7 @@ import type {
   StaffBlockDto,
   TenantPublicSummary,
   TimeSlotDto,
+  UpdateTenantSettingsPayload,
   UserRole,
 } from '@belleza-ya/shared';
 
@@ -113,7 +116,7 @@ export interface CompleteAppointmentResult {
 }
 
 export interface IBarberStore {
-  listTenants(): Promise<readonly TenantPublicSummary[]>;
+  listTenants(vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]>;
   getTenantDetails(slug: string, date: string): Promise<TenantDetailsDto>;
   getAvailableSlots(params: {
     readonly tenantSlug: string;
@@ -146,4 +149,12 @@ export interface IBarberStore {
     readonly appointmentId: string;
     readonly status: AppointmentStatus;
   }): Promise<AppointmentDto>;
+  updateTenantSettings(params: {
+    readonly tenantId: string;
+    readonly patch: UpdateTenantSettingsPayload;
+  }): Promise<TenantPublicSummary>;
+  createCatalogItem(params: {
+    readonly tenantId: string;
+    readonly item: CreateCatalogItemPayload;
+  }): Promise<CatalogItemDto>;
 }

@@ -14,7 +14,7 @@ type Errores = Partial<Record<Campo | 'acepto', string>>;
 
 const CAMPOS: { id: Campo; etiqueta: string; ejemplo: string; tipo: string; auto: string }[] = [
   { id: 'nombre', etiqueta: 'Tu nombre', ejemplo: 'Andrés', tipo: 'text', auto: 'given-name' },
-  { id: 'barberia', etiqueta: 'Tu barbería', ejemplo: 'Barbería La Esquina', tipo: 'text', auto: 'organization' },
+  { id: 'barberia', etiqueta: 'Tu barbería o estudio', ejemplo: 'Barbería La Esquina / Luna Nails', tipo: 'text', auto: 'organization' },
   { id: 'cel', etiqueta: 'Tu WhatsApp', ejemplo: '300 123 4567', tipo: 'tel', auto: 'tel-national' },
 ];
 
@@ -22,7 +22,7 @@ function validar(datos: Record<Campo, string>, acepto: boolean): Errores {
   const e: Errores = {};
   if (!acepto) e.acepto = 'Para seguir, acepta el uso de tus datos.';
   if (datos.nombre.trim().length < 2) e.nombre = 'Escribe tu nombre.';
-  if (datos.barberia.trim().length < 2) e.barberia = 'Escribe el nombre de tu barbería.';
+  if (datos.barberia.trim().length < 2) e.barberia = 'Escribe el nombre de tu negocio.';
   if (datos.cel.replace(/\D/g, '').length !== 10) e.cel = 'Escribe un celular de 10 números.';
   return e;
 }

@@ -1,0 +1,63 @@
+/* Hallmark-Estetica · Porcelana cálida editorial con acento borgoña (default: atelier_rose, variante: sage_studio) */
+@import 'tailwindcss';
+@source "../../../../packages/tenant-ui/src";
+
+@theme {
+  --color-canvas: #faf6f2;
+  --color-panel: #ffffff;
+  --color-panel-2: #f2e8e2;
+  --color-neon-rojo: #b82e4b;
+  --color-neon-azul: #2d5a4c;
+  --color-neon-azul-tinta: #ffffff;
+  --color-acento: #9e334b;
+  --color-acento-hover: #83273c;
+  --color-acento-texto: #9e334b;
+  --color-tinta: #ffffff;
+  --color-crema: #1f1619;
+  --color-suave: #5e4b51;
+  --color-linea: #e4d5ce;
+  --color-linea-fuerte: #c0a89f;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-cuerpo: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-etiqueta: 'Space Mono', ui-monospace, Consolas, monospace;
+}
+
+:root[data-brand-theme='sage_studio'] {
+  --color-canvas: #f3f7f4;
+  --color-panel: #ffffff;
+  --color-panel-2: #e7efe9;
+  --color-neon-rojo: #a63d40;
+  --color-neon-azul: #7c5233;
+  --color-neon-azul-tinta: #ffffff;
+  --color-acento: #2d5a4c;
+  --color-acento-hover: #214539;
+  --color-acento-texto: #2d5a4c;
+  --color-tinta: #ffffff;
+  --color-crema: #16211c;
+  --color-suave: #4a5d54;
+  --color-linea: #d2dfd6;
+  --color-linea-fuerte: #9eb5a6;
+}
+
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--color-canvas);
+  color: var(--color-crema);
+  font-family: var(--font-cuerpo);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

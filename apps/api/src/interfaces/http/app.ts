@@ -5,6 +5,7 @@ import { MemoryStore } from '../../infrastructure/memory-store.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
 import { createCorsMiddleware } from './http-helpers.js';
 import { createBarberRouter } from './routes-barber.js';
+import { createOwnerSettingsRouter } from './routes-owner-settings.js';
 import { createPublicRouter } from './routes-public.js';
 import {
   applySecurityHeaders,
@@ -46,6 +47,7 @@ export function createApiApp(
 
   app.use(createPublicRouter(store));
   app.use(createBarberRouter(store, config.jwtSecret, config.jwtTtlSeconds));
+  app.use(createOwnerSettingsRouter(store, config.jwtSecret));
 
   return app;
 }

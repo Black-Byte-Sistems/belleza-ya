@@ -1,12 +1,26 @@
-import type { AppointmentDto, AppointmentStatus, AuthSessionUser, BarberRosterDto, StaffBlockDto, TenantPublicSummary, UserRole } from '@belleza-ya/shared';
+import type {
+  AppointmentDto,
+  AppointmentStatus,
+  AuthSessionUser,
+  BarberRosterDto,
+  BusinessVertical,
+  CatalogItemDto,
+  CreateCatalogItemPayload,
+  StaffBlockDto,
+  TenantPublicSummary,
+  UpdateTenantSettingsPayload,
+  UserRole,
+} from '@belleza-ya/shared';
 import {
   authenticateStaffOp,
   completeAppointmentOp,
   createBlockOp,
+  createCatalogItemOp,
   deleteBlockOp,
   getBarberDashboardOp,
   updateAppointmentStatusOp,
   updateRosterOp,
+  updateTenantSettingsOp,
 } from './memory-barber-ops.js';
 import {
   bookAppointmentOp,
@@ -40,8 +54,10 @@ export class MemoryStore implements IBarberStore {
     this.state = createSeededMemoryState(defaultLoyaltyThreshold);
   }
 
-  async listTenants(): Promise<readonly TenantPublicSummary[]> {
-    return this.state.tenants;
+  async listTenants(vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]> {
+    return vertical
+      ? this.state.tenants.filter((t) => t.vertical === vertical)
+      : this.state.tenants;
   }
 
   async getTenantDetails(slug: string, date: string): Promise<TenantDetailsDto> {
@@ -107,5 +123,19 @@ export class MemoryStore implements IBarberStore {
     readonly status: AppointmentStatus;
   }): Promise<AppointmentDto> {
     return updateAppointmentStatusOp(this.state, params);
+  }
+
+  async updateTenantSettings(params: {
+    readonly tenantId: string;
+    readonly patch: UpdateTenantSettingsPayload;
+  }): Promise<TenantPublicSummary> {
+    return updateTenantSettingsOp(this.state, params);
+  }
+
+  async createCatalogItem(params: {
+    readonly tenantId: string;
+    readonly item: CreateCatalogItemPayload;
+  }): Promise<CatalogItemDto> {
+    return createCatalogItemOp(this.state, params);
   }
 }
