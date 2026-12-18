@@ -93,7 +93,7 @@ export interface ConsentLogRecord {
 }
 
 export interface MemoryState {
-  readonly tenants: readonly TenantPublicSummary[];
+  readonly tenants: TenantPublicSummary[];
   readonly staff: StaffRecord[];
   readonly catalog: CatalogRecord[];
   readonly rosters: Map<string, RosterOverride>;

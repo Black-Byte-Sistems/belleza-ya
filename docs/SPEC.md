@@ -16,7 +16,8 @@ Belleza-Ya digitaliza la operación diaria de **barberías, peluquerías y comer
 4. **Operación en Silla & Caja:** registro de walk-ins, venta de productos adicionales al cierre y cálculo automático de comisiones por barbero/producto.
 5. **Kardex de Inventario & Snapshots:** tabla inmutable `inventory_movements` (`entry`, `sale`, `adjustment`) y congelación de `unit_sale_cents`, `unit_cost_cents` y `commission_bps_snapshot` en `invoice_items`.
 6. **Tarjeta de Fidelidad 5 + 1:** acumulación por teléfono dentro de cada tenant; 5 servicios completados habilitan el 6.º corte gratis mediante `loyalty_transactions` y validación OTP/PIN o aplicación directa por el barbero en silla.
-7. **Suscripciones SaaS y PWA Móvil:** gestión de planes (`plans` / `subscriptions`) e interfaz mobile-first instalable (PWA / empaquetado Android APK).
+7. **Tres Portales Independientes & Personalización JSONB:** separación estricta entre la **Web Promocional** (`apps/web`, solo venta y captación) y dos portales operativos por vertical (`apps/barberia` y `apps/estetica`), con personalización de paleta, logo, frase corta y campos propios en `branding_json` + alta de servicios/precios por dueño (`PATCH /api/v1/barber/settings`, `POST /api/v1/barber/catalog`).
+8. **Suscripciones SaaS y PWA Móvil:** gestión de planes (`plans` / `subscriptions`) e interfaces mobile-first instalables (PWA independiente por vertical / empaquetado Android APK o Tauri `.exe`).
 
 ### Fase 2 — Marketplace & Domicilios ("Tipo Rappi")
 1. Catálogo unificado de comercios (salones, manicure/pedicure a domicilio, distribuidoras de belleza y tiendas naturistas).

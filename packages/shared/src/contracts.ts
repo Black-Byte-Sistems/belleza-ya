@@ -1,12 +1,14 @@
 import type {
   AppointmentStatus,
   BillingInterval,
+  BusinessVertical,
   CatalogItemType,
   MembershipPlanCode,
   PaymentMethod,
   PaymentStatus,
   ScheduleBlockReason,
   SubscriptionStatus,
+  TenantBrandThemeId,
   UserRole,
 } from './enums.js';
 
@@ -41,15 +43,44 @@ export interface TenantSubscriptionSummary {
   readonly currentPeriodEndIso: string;
 }
 
+export interface TenantBrandingConfig {
+  readonly themeId: TenantBrandThemeId;
+  readonly accentHex: string | null;
+  readonly logoUrl: string | null;
+  readonly tagline: string | null;
+  readonly customFields: Readonly<Record<string, string>>;
+}
+
 export interface TenantPublicSummary {
   readonly id: string;
   readonly slug: string;
+  readonly vertical: BusinessVertical;
   readonly businessName: string;
   readonly loyaltyThreshold: number;
   readonly openDaysLabel: string;
   readonly hoursLabel: string;
   readonly acceptsWompi: boolean;
   readonly nequiQrPhone: string | null;
+  readonly branding: TenantBrandingConfig;
+}
+
+export interface UpdateTenantSettingsPayload {
+  readonly businessName?: string | undefined;
+  readonly openDaysLabel?: string | undefined;
+  readonly defaultOpenTime?: string | undefined;
+  readonly defaultCloseTime?: string | undefined;
+  readonly nequiQrPhone?: string | null | undefined;
+  readonly loyaltyThreshold?: number | undefined;
+  readonly branding?: Partial<TenantBrandingConfig> | undefined;
+}
+
+export interface CreateCatalogItemPayload {
+  readonly itemType: CatalogItemType;
+  readonly name: string;
+  readonly durationMinutes: number | null;
+  readonly costPriceCents: number;
+  readonly salePriceCents: number;
+  readonly stockQuantity: number;
 }
 
 export interface CatalogItemDto {
@@ -140,6 +171,7 @@ export interface AuthSessionUser {
   readonly id: string;
   readonly tenantId: string;
   readonly tenantSlug: string;
+  readonly vertical: BusinessVertical;
   readonly businessName: string;
   readonly fullName: string;
   readonly role: UserRole;

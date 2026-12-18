@@ -2,9 +2,12 @@
 
 ## 1. Stack Base
 * **Base de Datos:** PostgreSQL 16 (`btree_gist` + `tsrange` + Row-Level Security).
-* **Backend (`apps/api`):** Node.js + TypeScript + Express bajo capas limpias (`config/`, `domain/`, `interfaces/`), extensible hacia módulos completos de aplicación e infraestructura.
-* **Frontend (`apps/web`):** React 19 + Vite + Tailwind CSS 4 + TypeScript, compilable para GitHub Pages y Nginx. Hoy contiene la portada pública; la PWA de reservas, agenda y caja (issue #9) se construye sobre la misma base.
-* **Contratos (`packages/shared`):** única fuente de verdad para Enums y DTOs entre API y Web.
+* **Backend (`apps/api`):** Node.js + TypeScript + Express bajo capas limpias (`config/`, `domain/`, `infrastructure/`, `interfaces/`).
+* **Tres Frontends Desplegables (`apps/web`, `apps/barberia`, `apps/estetica`):**
+  * `apps/web`: web promocional pura (landing comercial en GitHub Pages).
+  * `apps/barberia`: portal y PWA para barberías (`vertical = 'barber'`).
+  * `apps/estetica`: portal y PWA para estudios de uñas, cejas y belleza (`vertical = 'nails_beauty'`).
+* **Contratos y Núcleo UI (`packages/shared`, `packages/tenant-ui`):** única fuente de verdad para Enums, DTOs, lógica de agenda/caja y componentes parametrizados por vertical y marca `JSONB` (migración `0004_verticals_branding_jsonb.sql`).
 
 ## 2. Decisiones Críticas de Ingeniería
 

@@ -16,19 +16,15 @@ belleza-ya/
 ├── .github/                  # Workflows CI/CD, GitHub Pages, CODEOWNERS y plantillas
 ├── apps/
 │   ├── api/                  # Backend modular TypeScript (Clean Architecture + Anti-bots)
-│   └── web/                  # Frontend React 19 + Vite + Tailwind CSS 4 + TypeScript (PWA: portada, reservas y panel)
-│       ├── public/           # Manifiesto PWA, Service Worker y media del hero
-│       └── src/
-│           ├── components/   # Portada, panel cliente (#/reservar) y panel barbero/dueño (#/barbero)
-│           ├── pages/        # Vistas SPA mobile-first
-│           ├── services/     # Cliente API + modo muestra interactivo
-│           ├── landing/      # Hooks y utilidades de la portada (scroll, afeitar, entradas)
-│           └── styles/landing/  # Tema de Tailwind (@theme) y estilos por sección
+│   ├── web/                  # Frontend 1: Web Promocional pura (landing de ventas y captación)
+│   ├── barberia/             # Frontend 2: Portal y PWA operativa para Barberías (neón nocturno)
+│   └── estetica/             # Frontend 3: Portal y PWA para Uñas, Cejas y Estética (porcelana/borgoña)
 ├── packages/
-│   └── shared/               # Enums y contratos compartidos (@belleza-ya/shared)
+│   ├── shared/               # Enums y contratos compartidos (@belleza-ya/shared)
+│   └── tenant-ui/            # Lógica de negocio y vistas parametrizadas por vertical (@belleza-ya/tenant-ui)
 ├── infra/
 │   ├── docker-compose.yml    # PostgreSQL 16 + entorno local
-│   └── db/migrations/        # Esquema SQL con tsrange, Kardex, RLS y Habeas Data
+│   └── db/migrations/        # Esquema SQL con tsrange, Kardex, RLS, verticales y JSONB
 └── docs/                     # Especificación SDD, arquitectura, seguridad y flujo Git
 ```
 
@@ -46,8 +42,10 @@ npm run build
 Para levantar la API y el Frontend en desarrollo:
 
 ```powershell
-npm run dev:api
-npm run dev:web
+npm run dev:api       # API multi-tenant en :4000
+npm run dev:web       # Web promocional pura en :5173
+npm run dev:barberia  # Portal Barberías en :5174
+npm run dev:estetica  # Portal Uñas y Estética en :5175
 ```
 
 La portada queda en `http://localhost:5173`. Para verla como en GitHub Pages (con la ruta `/belleza-ya/`):
@@ -57,11 +55,11 @@ $env:VITE_BASE_PATH = "/belleza-ya/"; npm run build --workspace=@belleza-ya/web
 npx --workspace=@belleza-ya/web vite preview --base /belleza-ya/
 ```
 
-## Portada y Paneles Operativos (`apps/web`)
+## Tres Frontends Independientes (`apps/web`, `apps/barberia`, `apps/estetica`)
 
-* **Portada (`#/`):** página de presentación para dueños de barbería, con una sola llamada a la acción: el formulario de interesados. Detalle funcional en [`docs/SPEC.md`](./docs/SPEC.md) y técnico en [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
-* **Panel del Cliente (`#/reservar` y `#/b/:slug`):** selección multi-tenant de negocio, servicios, barberos activos ese día (incluyendo al dueño si también motila), horarios libres en tiempo real, tarjeta de fidelidad `5 + 1`, pago Wompi / Nequi QR / efectivo y consentimiento Ley 1581.
-* **Panel del Barbero y Dueño (`#/barbero`):** gestión de quién motila hoy y turnos diarios, bloqueos en silla (walk-ins/almuerzo), cierre de caja con productos extra y propina, descuento automático de cobros en Nequi personal y PWA instalable en celular.
+* **Web Promocional (`apps/web`):** página comercial pura para ofrecer los planes de Belleza-Ya y captar interesados hacia WhatsApp, sin mezclar enlaces operativos de clientes o empleados. Detalle funcional en [`docs/SPEC.md`](./docs/SPEC.md) y técnico en [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+* **Portal Barberías (`apps/barberia`):** frontend dedicado y PWA instalable con estética oscura neón nocturna (`#/reservar`, `#/b/:slug`, `#/barbero`), control de *"Quién motila hoy"*, bloqueos de silla, fidelidad `5 + 1`, comisiones con descuento de Nequi personal y personalización de marca (`JSONB`).
+* **Portal Uñas, Cejas y Estética (`apps/estetica`):** frontend dedicado y PWA instalable con estética luminosa editorial (`atelier_rose` / `sage_studio`), turnos de duración extendida (`60–150 min`), especialistas en turno, caja y personalización de marca/catálogo (`PATCH /api/v1/barber/settings`, `POST /api/v1/barber/catalog`).
 
 ## Visión de Escalabilidad y Expansión Regional
 

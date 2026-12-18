@@ -1,21 +1,25 @@
-import type {
-  AppointmentDto,
-  AppointmentStatus,
-  BarberRosterDto,
-  CatalogItemDto,
-  CatalogItemType,
-  PaymentMethod,
-  PaymentStatus,
-  ScheduleBlockReason,
-  StaffBlockDto,
-  TenantPublicSummary,
-  UserRole,
+import {
+  BusinessVertical,
+  TenantBrandThemeId,
+  type AppointmentDto,
+  type AppointmentStatus,
+  type BarberRosterDto,
+  type CatalogItemDto,
+  type CatalogItemType,
+  type PaymentMethod,
+  type PaymentStatus,
+  type ScheduleBlockReason,
+  type StaffBlockDto,
+  type TenantBrandingConfig,
+  type TenantPublicSummary,
+  type UserRole,
 } from '@belleza-ya/shared';
 import { LOW_STOCK_THRESHOLD } from './seed-catalog.js';
 
 export interface TenantRow {
   readonly id: string;
   readonly slug: string;
+  readonly vertical?: BusinessVertical;
   readonly business_name: string;
   readonly loyalty_threshold: number;
   readonly wompi_public_key: string | null;
@@ -23,6 +27,7 @@ export interface TenantRow {
   readonly open_days_label: string;
   readonly default_open_time: string;
   readonly default_close_time: string;
+  readonly branding_json?: Partial<TenantBrandingConfig> | null;
 }
 
 export interface StaffRow {
@@ -86,15 +91,27 @@ export interface BlockRow {
 export function mapTenantRow(row: TenantRow): TenantPublicSummary {
   const open = row.default_open_time.slice(0, 5);
   const close = row.default_close_time.slice(0, 5);
+  const vertical = row.vertical === BusinessVertical.NAILS_BEAUTY ? BusinessVertical.NAILS_BEAUTY : BusinessVertical.BARBER;
+  const rawBrand = row.branding_json ?? {};
+  const defaultTheme = vertical === BusinessVertical.NAILS_BEAUTY ? TenantBrandThemeId.ATELIER_ROSE : TenantBrandThemeId.NEON_BARBER;
+  const branding: TenantBrandingConfig = {
+    themeId: rawBrand.themeId ?? defaultTheme,
+    accentHex: rawBrand.accentHex ?? null,
+    logoUrl: rawBrand.logoUrl ?? null,
+    tagline: rawBrand.tagline ?? null,
+    customFields: rawBrand.customFields ?? {},
+  };
   return {
     id: row.id,
     slug: row.slug,
+    vertical,
     businessName: row.business_name,
     loyaltyThreshold: Number(row.loyalty_threshold),
     openDaysLabel: row.open_days_label,
     hoursLabel: `${open} - ${close}`,
     acceptsWompi: Boolean(row.wompi_public_key && row.wompi_public_key.trim().length > 0),
     nequiQrPhone: row.nequi_qr_phone,
+    branding,
   };
 }
 

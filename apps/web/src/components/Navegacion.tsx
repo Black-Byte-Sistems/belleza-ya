@@ -1,13 +1,11 @@
 // Barra superior (transparente sobre el hero, sólida después o en las vistas de la PWA) y menú en celular.
 import { useEffect, useRef, useState } from 'react';
-import type { AppView } from '../hooks/useHashRoute.js';
 import { v } from '../landing/estilo.js';
 import { Marca } from './Iconos.js';
 
 interface NavLink {
   readonly href: string;
   readonly texto: string;
-  readonly view?: AppView;
 }
 
 const ENLACES: readonly NavLink[] = [
@@ -16,8 +14,6 @@ const ENLACES: readonly NavLink[] = [
   { href: '#pagos', texto: 'Pagos' },
   { href: '#precios', texto: 'Precios' },
   { href: '#preguntas', texto: 'Preguntas' },
-  { href: '#/reservar', texto: 'Reservar cita', view: 'client' },
-  { href: '#/barbero', texto: 'Panel barbero', view: 'barber' },
 ];
 
 function useBarraSolida(enabled: boolean): boolean {
@@ -52,14 +48,8 @@ function useBarraSolida(enabled: boolean): boolean {
   return solida;
 }
 
-interface NavegacionProps {
-  readonly currentView?: AppView;
-}
-
-export function Navegacion({ currentView = 'landing' }: NavegacionProps) {
-  const isLanding = currentView === 'landing';
-  const scrollSolida = useBarraSolida(isLanding);
-  const solida = !isLanding || scrollSolida;
+export function Navegacion() {
+  const solida = useBarraSolida(true);
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
 
@@ -83,21 +73,16 @@ export function Navegacion({ currentView = 'landing' }: NavegacionProps) {
   return (
     <>
       <nav className={`nav${solida ? ' solida' : ''}`} aria-label="Principal">
-        <a className="marca" href={isLanding ? '#inicio' : '#/'} aria-label="Belleza-Ya, ir al inicio">
+        <a className="marca" href="#inicio" aria-label="Belleza-Ya, ir al inicio">
           <Marca />
           Belleza-Ya
         </a>
         <ul>
-          {ENLACES.map((e) => {
-            const activo = e.view !== undefined && e.view === currentView;
-            return (
-              <li key={e.href}>
-                <a href={e.href} aria-current={activo ? 'page' : undefined}>
-                  {e.texto}
-                </a>
-              </li>
-            );
-          })}
+          {ENLACES.map((e) => (
+            <li key={e.href}>
+              <a href={e.href}>{e.texto}</a>
+            </li>
+          ))}
         </ul>
         <a className="btn chico" href="#probar">
           Quiero probarlo
@@ -118,13 +103,7 @@ export function Navegacion({ currentView = 'landing' }: NavegacionProps) {
       </nav>
       <div className={`menu${abierto ? ' abierto' : ''}`} id="menu">
         {ENLACES.map((e, i) => (
-          <a
-            key={e.href}
-            href={e.href}
-            style={v({ '--i': String(i + 1) })}
-            aria-current={e.view !== undefined && e.view === currentView ? 'page' : undefined}
-            onClick={cerrar}
-          >
+          <a key={e.href} href={e.href} style={v({ '--i': String(i + 1) })} onClick={cerrar}>
             {e.texto}
           </a>
         ))}

@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import {
   CatalogItemType,
   type AppointmentStatus,
+  type BusinessVertical,
   type TenantPublicSummary,
 } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
@@ -24,7 +25,7 @@ import type {
   TenantDetailsDto,
 } from './store-port.js';
 
-const TENANT_COLS = `id, slug, business_name, loyalty_threshold, wompi_public_key, nequi_qr_phone, open_days_label, default_open_time::text, default_close_time::text`;
+const TENANT_COLS = `id, slug, vertical, business_name, loyalty_threshold, wompi_public_key, nequi_qr_phone, open_days_label, default_open_time::text, default_close_time::text, branding_json`;
 
 export async function findTenantBySlug(pool: Pool, slug: string): Promise<TenantPublicSummary> {
   const res = await pool.query<TenantRow>(`SELECT ${TENANT_COLS} FROM tenants WHERE slug = $1 AND is_active = TRUE`, [slug]);
@@ -40,7 +41,14 @@ export async function findTenantById(pool: Pool, tenantId: string): Promise<Tena
   return mapTenantRow(row);
 }
 
-export async function pgListTenants(pool: Pool): Promise<readonly TenantPublicSummary[]> {
+export async function pgListTenants(pool: Pool, vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]> {
+  if (vertical) {
+    const res = await pool.query<TenantRow>(
+      `SELECT ${TENANT_COLS} FROM tenants WHERE is_active = TRUE AND vertical = $1 ORDER BY business_name ASC`,
+      [vertical],
+    );
+    return res.rows.map(mapTenantRow);
+  }
   const res = await pool.query<TenantRow>(`SELECT ${TENANT_COLS} FROM tenants WHERE is_active = TRUE ORDER BY business_name ASC`);
   return res.rows.map(mapTenantRow);
 }
