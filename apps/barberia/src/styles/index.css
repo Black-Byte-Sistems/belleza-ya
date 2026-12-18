@@ -1,0 +1,63 @@
+/* Hallmark-Barberia · Tema oscuro neón nocturno (default: neon_barber, variante: obsidian_gold) */
+@import 'tailwindcss';
+@source "../../../../packages/tenant-ui/src";
+
+@theme {
+  --color-canvas: #140b12;
+  --color-panel: #21131e;
+  --color-panel-2: #2c1a27;
+  --color-neon-rojo: #ff3b46;
+  --color-neon-azul: #1fb6ff;
+  --color-neon-azul-tinta: #140b12;
+  --color-acento: #ffd21f;
+  --color-acento-hover: #ffe066;
+  --color-acento-texto: #ffd21f;
+  --color-tinta: #1b1005;
+  --color-crema: #f6eee6;
+  --color-suave: #c9b6c0;
+  --color-linea: #4a3142;
+  --color-linea-fuerte: #8a6a7e;
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --font-cuerpo: Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-etiqueta: 'Space Mono', ui-monospace, Consolas, monospace;
+}
+
+:root[data-brand-theme='obsidian_gold'] {
+  --color-canvas: #0f1115;
+  --color-panel: #171b22;
+  --color-panel-2: #202631;
+  --color-neon-rojo: #e25858;
+  --color-neon-azul: #38bdf8;
+  --color-neon-azul-tinta: #0f1115;
+  --color-acento: #d4a24c;
+  --color-acento-hover: #e4b96c;
+  --color-acento-texto: #e4b96c;
+  --color-tinta: #14110b;
+  --color-crema: #f5f2eb;
+  --color-suave: #b8c0cc;
+  --color-linea: #2d3544;
+  --color-linea-fuerte: #52607a;
+}
+
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--color-canvas);
+  color: var(--color-crema);
+  font-family: var(--font-cuerpo);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

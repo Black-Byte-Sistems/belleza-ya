@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { PaymentMethod } from '@belleza-ya/shared';
+import { BusinessVertical, type PaymentMethod } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
 import {
@@ -10,12 +10,19 @@ import {
   resolveQueryDate,
 } from './http-helpers.js';
 
+const VALID_VERTICALS = new Set<string>(Object.values(BusinessVertical));
+
 export function createPublicRouter(store: IBarberStore): Router {
   const router = Router();
 
-  router.get('/api/v1/tenants', async (_req, res) => {
+  router.get('/api/v1/tenants', async (req, res) => {
     try {
-      const tenants = await store.listTenants();
+      const rawVertical = typeof req.query.vertical === 'string' ? req.query.vertical.trim() : '';
+      if (rawVertical && !VALID_VERTICALS.has(rawVertical)) {
+        throw new StoreError(400, 'Invalid business vertical filter');
+      }
+      const vertical = rawVertical ? (rawVertical as BusinessVertical) : undefined;
+      const tenants = await store.listTenants(vertical);
       res.status(200).json({ tenants });
     } catch (err) {
       handleRouteError(res, err);

@@ -30,13 +30,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build shared contracts and web frontend
+      - name: Build shared contracts and three separate frontends
         env:
-          VITE_BASE_PATH: /belleza-ya/
           VITE_WHATSAPP_NUMERO: ${{ vars.VITE_WHATSAPP_NUMERO }}
         run: |
           npm run build --workspace=@belleza-ya/shared
-          npm run build --workspace=@belleza-ya/web
+          npm run build --workspace=@belleza-ya/tenant-ui
+          VITE_BASE_PATH=/belleza-ya/ npm run build --workspace=@belleza-ya/web
+          VITE_BASE_PATH=/belleza-ya/barberia/ npm run build --workspace=@belleza-ya/barberia
+          VITE_BASE_PATH=/belleza-ya/estetica/ npm run build --workspace=@belleza-ya/estetica
+          mkdir -p apps/web/dist/barberia apps/web/dist/estetica
+          cp -r apps/barberia/dist/. apps/web/dist/barberia/
+          cp -r apps/estetica/dist/. apps/web/dist/estetica/
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

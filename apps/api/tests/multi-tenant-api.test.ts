@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
-import { PaymentMethod, ScheduleBlockReason, type AppointmentDto, type StaffBlockDto, type TenantPublicSummary } from '@belleza-ya/shared';
+import { BusinessVertical, PaymentMethod, ScheduleBlockReason, type AppointmentDto, type StaffBlockDto, type TenantPublicSummary } from '@belleza-ya/shared';
 import type { AvailableSlotsResponseDto, BarberDashboardDto, CompleteAppointmentResult, LoyaltyLookupDto, TenantDetailsDto } from '../src/infrastructure/store-port.js';
 import { apiJson, bookSlot, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
 
@@ -24,7 +24,9 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /X-Idempotency-Key/);
 
     const list = await apiJson<{ tenants: TenantPublicSummary[] }>(baseUrl, '/api/v1/tenants');
-    assert.equal(list.body.tenants.length, 2);
+    assert.equal(list.body.tenants.length, 4);
+    const barberList = await apiJson<{ tenants: TenantPublicSummary[] }>(baseUrl, `/api/v1/tenants?vertical=${BusinessVertical.BARBER}`);
+    assert.equal(barberList.body.tenants.length, 2);
 
     const esquina = await apiJson<TenantDetailsDto>(baseUrl, `/api/v1/tenants/barberia-la-esquina?date=${workDate}`);
     const corteReal = await apiJson<TenantDetailsDto>(baseUrl, `/api/v1/tenants/studio-corte-real?date=${workDate}`);

@@ -10,7 +10,7 @@ export function Pie() {
             <Marca />
             Belleza-Ya
           </a>
-          <p>Hecho en Colombia para barberías de barrio.</p>
+          <p>Hecho en Colombia para barberías y estudios de belleza.</p>
         </div>
         <ul>
           <li><a className="min-h-[44px]" href="#como-funciona">Cómo funciona</a></li>
@@ -18,8 +18,6 @@ export function Pie() {
           <li><a className="min-h-[44px]" href="#pagos">Pagos</a></li>
           <li><a className="min-h-[44px]" href="#precios">Precios</a></li>
           <li><a className="min-h-[44px]" href="#preguntas">Preguntas</a></li>
-          <li><a className="min-h-[44px]" href="#/reservar">Reservar cita</a></li>
-          <li><a className="min-h-[44px]" href="#/barbero">Panel barbero</a></li>
         </ul>
         <p className="legal">Belleza-Ya está en construcción. Las pantallas de esta página son ejemplos.<br />© 2026 Belleza-Ya</p>
       </div>

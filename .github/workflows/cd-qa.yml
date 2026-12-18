@@ -43,6 +43,9 @@ jobs:
           path: |
             apps/api/dist
             apps/web/dist
+            apps/barberia/dist
+            apps/estetica/dist
             packages/shared/dist
+            packages/tenant-ui/dist
             infra/
           retention-days: 7
