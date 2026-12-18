@@ -10,6 +10,7 @@ const PREGUNTAS = [
   ['¿Mis clientes tienen que instalar algo o crear cuenta?', 'No. Reservan desde tu enlace con su nombre y su celular.'],
   ['¿Qué pasa si un mes no pago?', 'Hay unos días de gracia y después se pausan las reservas nuevas. Tus datos no se borran. Entras, pagas y sigues donde ibas.'],
   ['¿Hace facturación electrónica?', 'No. Belleza-Ya lleva el registro interno de tus ventas, pero no emite facturación electrónica ante la DIAN.'],
+  ['¿Funciona para barberías y estudios de uñas o belleza?', 'Sí. Al suscribirte accedes al portal dedicado de tu rubro (Barberías o Uñas y Estética) con estética, servicios y agenda ajustados a tu negocio.'],
 ] as const;
 
 export function Preguntas() {

@@ -26,6 +26,7 @@ import type {
 } from './store-port.js';
 export { getBarberDashboardOp } from './memory-dashboard-op.js';
 export { completeAppointmentOp, updateAppointmentStatusOp } from './memory-checkout-op.js';
+export { createCatalogItemOp, updateTenantSettingsOp } from './memory-settings-op.js';
 
 const VALID_BLOCK_REASONS = new Set<string>(Object.values(ScheduleBlockReason));
 
@@ -46,6 +47,7 @@ export function authenticateStaffOp(
     id: user.id,
     tenantId: tenant.id,
     tenantSlug: tenant.slug,
+    vertical: tenant.vertical,
     businessName: tenant.businessName,
     fullName: user.fullName,
     role: user.role,
