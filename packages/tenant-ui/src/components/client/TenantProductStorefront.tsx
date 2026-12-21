@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CatalogItemDto, TenantPublicSummary } from '@belleza-ya/shared';
 import type { ProductBagController } from '../../hooks/useProductBag.js';
+import { resolvePublicAssetUrl } from '../../services/asset-url.js';
 import { formatCop, normalizePhone } from '../../services/format.js';
 import { classifyProduct, ProductGlyph } from './ProductCategoryGlyph.js';
 
@@ -101,7 +102,7 @@ export function TenantProductStorefront({
               <div className="t-shop-media">
                 {product.imageUrl ? (
                   <img
-                    src={product.imageUrl}
+                    src={resolvePublicAssetUrl(product.imageUrl)}
                     alt={product.name}
                     loading="lazy"
                     className="t-shop-img"

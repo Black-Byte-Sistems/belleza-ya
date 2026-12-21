@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getAppBaseUrl, stripAppBasePath } from '../services/asset-url.js';
 import {
   extractSubdomainTenantSlug,
   isReservedPathRoot,
@@ -34,8 +35,12 @@ function resolveEnvTenantSlug(): string | null {
   return isValidTenantSlug(raw) ? raw.trim().toLowerCase() : null;
 }
 
-function parseCleanPathname(pathname: string): { view: VerticalAppView; tenantSlug: string | null; reviewToken: string | null } {
-  const segs = pathname.split('/').filter(Boolean);
+function parseCleanPathname(
+  pathname: string,
+  baseUrl: string,
+): { view: VerticalAppView; tenantSlug: string | null; reviewToken: string | null } {
+  const relativePath = stripAppBasePath(pathname, baseUrl);
+  const segs = relativePath.split('/').filter(Boolean);
   const first = segs[0]?.trim() ?? '';
   if (!first) return { view: 'client', tenantSlug: null, reviewToken: null };
 
@@ -66,9 +71,10 @@ export function resolveVerticalRoute(
   loc: VerticalRouteLocation,
   saasRootDomain: string = resolveConfiguredRootDomain(),
   envTenantSlug: string | null = resolveEnvTenantSlug(),
+  baseUrl: string = getAppBaseUrl(),
 ): VerticalRouteState {
   const cleanHash = loc.hash.trim();
-  const pathMatch = parseCleanPathname(loc.pathname);
+  const pathMatch = parseCleanPathname(loc.pathname, baseUrl);
   const subSlug = extractSubdomainTenantSlug(loc.hostname, saasRootDomain);
   const querySlug = resolveQueryTenantSlug(loc.search);
   const defaultSlug = subSlug ?? pathMatch.tenantSlug ?? querySlug ?? envTenantSlug;
@@ -106,7 +112,7 @@ export function parseVerticalRoute(hash: string): VerticalRouteState {
 
 export function navigateToVerticalHash(hash: string): void {
   const target = hash.startsWith('#') ? hash : `#${hash}`;
-  if (target.startsWith('#/b/')) {
+  if (target.startsWith('#/b/') && getAppBaseUrl() === '/') {
     const cleanSlug = target.slice(4).replace(/^\/+/, '');
     if (isValidTenantSlug(cleanSlug) && !window.location.hash.startsWith('#/')) {
       window.history.pushState(null, '', `/${cleanSlug}`);

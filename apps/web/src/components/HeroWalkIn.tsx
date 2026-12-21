@@ -1,5 +1,5 @@
 import type { CSSProperties, RefObject } from 'react';
-import { BRAND_NAME } from '../config/brand.js';
+import { BRAND_NAME, publicAsset } from '../config/brand.js';
 
 interface HeroWalkInProps {
   readonly trackRef: RefObject<HTMLElement | null>;
@@ -54,7 +54,7 @@ export function HeroWalkIn({
         <div className="hs-chair-layer">
           <img
             className="hs-chair-img"
-            src="/media/cinema/walkin-chair.jpg"
+            src={publicAsset('media/cinema/walkin-chair.jpg')}
             alt="Interior de barbería en nogal oscuro y latón cálido con barbero atendiendo en silla"
             fetchPriority="high"
           />
