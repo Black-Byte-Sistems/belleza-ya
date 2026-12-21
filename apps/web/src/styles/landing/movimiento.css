@@ -1,8 +1,6 @@
 @media (prefers-reduced-motion: reduce) {
   .hs-cue-chev,
   .hs-steam,
-  .hs-burger,
-  .hs-nav-book,
   .hs-cue-text { animation: none !important; }
   .hs-rev { opacity: 1 !important; transform: none !important; }
 }

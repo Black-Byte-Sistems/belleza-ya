@@ -80,7 +80,7 @@ export function BarberAgendaList({
       </div>
 
       {isOwner && activeStaff.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:[scrollbar-width:thin]">
           <button
             type="button"
             aria-pressed={staffFilter === 'all'}
@@ -141,11 +141,11 @@ export function BarberAgendaList({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-etiqueta text-sm font-bold text-acento-texto">{formatTimeFromIso(appt.startIso)}</span>
                         <strong className="text-base text-crema">{appt.customerName}</strong>
-                        <span className={`rounded-full px-2.5 py-0.5 font-etiqueta text-[11px] uppercase ${open ? 'bg-neon-azul/15 text-neon-azul' : 'bg-panel text-suave'}`}>
+                        <span className={`rounded-full px-2.5 py-0.5 font-etiqueta text-xs uppercase ${open ? 'bg-neon-azul/15 text-neon-azul' : 'bg-panel text-suave'}`}>
                           {STATUS_LABEL[appt.status]}
                         </span>
                         {open && freeReady && (
-                          <span className="rounded-full bg-acento/20 px-2.5 py-0.5 font-etiqueta text-[11px] text-acento-texto uppercase">
+                          <span className="rounded-full bg-acento/20 px-2.5 py-0.5 font-etiqueta text-xs text-acento-texto uppercase">
                             6.° gratis listo
                           </span>
                         )}

@@ -3,25 +3,19 @@ import { BARBER_DEMO_URL, BRAND_NAME, ESTETICA_DEMO_URL } from '../config/brand.
 
 interface NavegacionProps {
   readonly light: boolean;
-  readonly wordmarkOpacity: number;
   readonly onNavigate: (target: string) => void;
   readonly onMenuToggle: (open: boolean) => void;
 }
 
 const MENU_ITEMS = [
-  { label: 'Historia', target: '#historia' },
-  { label: 'Orden', target: '#desorden' },
+  { label: 'Demos', target: '#portales' },
+  { label: 'Cómo funciona', target: '#como-funciona' },
   { label: 'Funciones', target: '#funciones' },
   { label: 'Planes', target: '#planes' },
   { label: 'Preguntas', target: '#preguntas' },
 ] as const;
 
-export function Navegacion({
-  light,
-  wordmarkOpacity,
-  onNavigate,
-  onMenuToggle,
-}: NavegacionProps) {
+export function Navegacion({ light, onNavigate, onMenuToggle }: NavegacionProps) {
   const [open, setOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
 
@@ -50,6 +44,29 @@ export function Navegacion({
   return (
     <>
       <header className={`hs-nav${light ? ' is-light' : ''}${open ? ' is-open' : ''}`}>
+        <a
+          href="#inicio"
+          className="hs-wordmark"
+          onClick={(ev) => {
+            ev.preventDefault();
+            handleNavClick('#inicio');
+          }}
+        >
+          {BRAND_NAME}
+        </a>
+
+        <nav className="hs-nav-links" aria-label="Secciones">
+          {MENU_ITEMS.map((item) => (
+            <button key={item.target} type="button" onClick={() => handleNavClick(item.target)}>
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <button type="button" className="hs-nav-book" onClick={() => handleNavClick('#probar')}>
+          Quiero probar
+        </button>
+
         <button
           ref={burgerRef}
           type="button"
@@ -63,29 +80,13 @@ export function Navegacion({
           <i aria-hidden="true" />
           <i aria-hidden="true" />
         </button>
-
-        <button type="button" className="hs-nav-book" onClick={() => handleNavClick('#probar')}>
-          Crear enlace
-        </button>
-
-        <a
-          href="#inicio"
-          className="hs-wordmark"
-          style={{ opacity: light || open ? 1 : wordmarkOpacity }}
-          onClick={(ev) => {
-            ev.preventDefault();
-            handleNavClick('#inicio');
-          }}
-        >
-          {BRAND_NAME}
-        </a>
       </header>
 
       <nav
         id="hs-menu-overlay"
         className={`hs-menu${open ? ' is-open' : ''}`}
         aria-label="Menú principal"
-        aria-hidden={!open}
+        inert={!open}
       >
         <ul className="hs-menu-list">
           {MENU_ITEMS.map((item, idx) => (
@@ -93,7 +94,6 @@ export function Navegacion({
               <button
                 type="button"
                 className="hs-menu-link"
-                tabIndex={open ? 0 : -1}
                 style={{ transitionDelay: open ? `${idx * 0.06}s` : '0s' }}
                 onClick={() => handleNavClick(item.target)}
               >
@@ -104,13 +104,8 @@ export function Navegacion({
         </ul>
 
         <div className="hs-menu-foot">
-          <span>Portales demo en vivo:</span>
-          <a href={BARBER_DEMO_URL} tabIndex={open ? 0 : -1}>
-            Barbería La Esquina →
-          </a>
-          <a href={ESTETICA_DEMO_URL} tabIndex={open ? 0 : -1}>
-            Atelier Luna Nails →
-          </a>
+          <a href={BARBER_DEMO_URL}>Demo de barbería →</a>
+          <a href={ESTETICA_DEMO_URL}>Demo de estética →</a>
         </div>
       </nav>
     </>

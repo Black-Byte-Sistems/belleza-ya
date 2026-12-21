@@ -34,10 +34,10 @@ export function DemoRoleQuickAccess({
   return (
     <div className="space-y-3 border-t border-linea pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-etiqueta text-[11px] tracking-wider text-acento-texto uppercase">
+        <span className="font-etiqueta text-xs tracking-wider text-acento-texto uppercase">
           Acceso rápido de prueba · 1 clic
         </span>
-        <span className="font-etiqueta text-[10px] text-suave uppercase">Solo modo demo</span>
+        <span className="font-etiqueta text-xs text-suave uppercase">Solo modo demo</span>
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -61,7 +61,7 @@ export function DemoRoleQuickAccess({
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded-full px-2.5 py-0.5 font-etiqueta text-[10px] uppercase ${
+                  className={`rounded-full px-2.5 py-0.5 font-etiqueta text-xs uppercase ${
                     isOwner
                       ? 'bg-acento/18 font-bold text-acento-texto'
                       : 'border border-linea-fuerte bg-panel text-suave'
@@ -69,13 +69,13 @@ export function DemoRoleQuickAccess({
                 >
                   {badge}
                 </span>
-                <span className="font-etiqueta text-[10px] text-acento-texto uppercase transition-transform group-hover:translate-x-0.5">
+                <span className="font-etiqueta text-xs text-acento-texto uppercase transition-transform group-hover:translate-x-0.5">
                   Entrar →
                 </span>
               </div>
               <strong className="text-sm font-semibold text-crema">{cred.label}</strong>
               <p className="text-xs leading-snug text-suave">{cred.roleSummary}</p>
-              <span className="font-etiqueta text-[11px] text-suave/80">{cred.email}</span>
+              <span className="font-etiqueta text-xs text-suave/80">{cred.email}</span>
             </button>
           );
         })}

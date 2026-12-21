@@ -176,7 +176,7 @@ export function DesordenInteractivo() {
               strokeDashoffset="126"
             />
           </svg>
-          <span>Mantén presionado para ordenarlo</span>
+          <span>Mantén presionado para ordenar</span>
         </button>
       </div>
 

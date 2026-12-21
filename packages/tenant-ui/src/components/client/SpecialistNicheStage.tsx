@@ -108,7 +108,6 @@ export function SpecialistNicheStage({
             const isChosen = cam.activeIdx === idx;
             const isHovered = !zoomed && cam.hoveredIdx === idx;
             const shortName = member.fullName.trim().split(/\s+/)[0] ?? member.fullName;
-            const num = String(idx + 1).padStart(2, '0');
             return (
               <button
                 key={member.id}
@@ -153,9 +152,7 @@ export function SpecialistNicheStage({
 
                 <div className="niche-plaque">
                   <strong>{shortName}</strong>
-                  <span>
-                    N°{num} · {member.shiftStart}
-                  </span>
+                  <span>Desde {member.shiftStart}</span>
                 </div>
               </button>
             );
@@ -164,14 +161,11 @@ export function SpecialistNicheStage({
       </div>
 
       <div className="niche-shelf-copy">
-        <p className="niche-shelf-eyebrow">
-          {tenant.businessName} · {staff.length} {staff.length === 1 ? 'disponible' : 'disponibles'}
-        </p>
         <h1 className="niche-shelf-title">
           {variant === 'estetica' ? 'Elige a tu especialista' : 'Elige tu silla'}
         </h1>
         <p className="niche-shelf-hint">
-          Toca cualquier retrato iluminado para acercar la cámara y ver su horario.
+          Toca una foto para ver su horario y reservar.
         </p>
       </div>
 

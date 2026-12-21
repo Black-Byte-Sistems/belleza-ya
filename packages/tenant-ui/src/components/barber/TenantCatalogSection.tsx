@@ -109,7 +109,7 @@ export function TenantCatalogSection({
             <span className="font-etiqueta text-xs text-acento-texto uppercase">
               Editando {itemType === CatalogItemType.SERVICE ? 'servicio' : 'producto'}
             </span>
-            <button type="button" onClick={resetForm} className="cursor-pointer font-etiqueta text-[11px] text-suave uppercase hover:text-crema">
+            <button type="button" onClick={resetForm} className="min-h-[42px] cursor-pointer font-etiqueta text-xs text-suave uppercase hover:text-crema">
               Cancelar
             </button>
           </div>

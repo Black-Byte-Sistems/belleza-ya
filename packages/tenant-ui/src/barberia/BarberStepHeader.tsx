@@ -31,14 +31,14 @@ export function BarberStepHeader({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-etiqueta text-xs tracking-wider text-suave uppercase">
-          Paso <span className="font-bold text-acento-texto">{step}/4</span> · {STEP_LABELS[step]}
+        <p className="text-[15px] font-semibold text-crema">
+          <span className="text-acento-texto tabular-nums">{step} de 4</span> · {STEP_LABELS[step]}
         </p>
         {step > 1 && (
           <button
             type="button"
             onClick={() => onGoToStep((step - 1) as BookingStep)}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg border border-linea bg-panel px-3 font-etiqueta text-[11px] text-suave uppercase transition-colors hover:border-linea-fuerte hover:text-crema"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg border border-linea bg-panel px-3 font-etiqueta text-xs text-suave uppercase transition-colors hover:border-linea-fuerte hover:text-crema"
           >
             ← Atrás
           </button>

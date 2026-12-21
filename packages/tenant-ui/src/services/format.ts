@@ -47,8 +47,8 @@ export function getNextDays(count = 7): readonly DayOption[] {
     const weekday = WEEKDAYS[d.getDay()] ?? '';
     const month = MONTHS[d.getMonth()] ?? '';
     const dayNum = d.getDate();
-    const shortLabel = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : `${weekday} ${dayNum}`;
-    const fullLabel = `${weekday} ${dayNum} ${month}`;
+    const shortLabel = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : weekday;
+    const fullLabel = `${dayNum} ${month}`;
     items.push({ dateKey, shortLabel, fullLabel });
   }
   return items;

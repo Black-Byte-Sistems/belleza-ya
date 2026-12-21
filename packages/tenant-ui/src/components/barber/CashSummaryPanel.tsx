@@ -1,6 +1,8 @@
 import { UserRole, type AuthSessionUser, type CatalogItemDto, type DailyCashSummaryDto } from '@belleza-ya/shared';
-import { formatCop } from '../../services/format.js';
+import { formatSelectedDayHeading } from '../../services/calendar-grid.js';
+import { formatCop, toLocalDateKey } from '../../services/format.js';
 import type { VerticalCopyPreset } from '../../types/index.js';
+import { StaffPayoutCards } from './StaffPayoutCards.js';
 
 interface CashSummaryPanelProps {
   readonly preset: VerticalCopyPreset;
@@ -43,7 +45,7 @@ export function CashSummaryPanel({ preset, user, summary, products }: CashSummar
             {isOwner ? `Caja y liquidación por ${preset.specialistSingular.toLowerCase()}` : 'Tus comisiones de hoy'}
           </h2>
         </div>
-        <span className="font-etiqueta text-xs text-suave">{summary.date}</span>
+        <span className="font-etiqueta text-xs text-suave">{formatSelectedDayHeading(summary.date, toLocalDateKey(new Date()))}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -54,7 +56,7 @@ export function CashSummaryPanel({ preset, user, summary, products }: CashSummar
               c.highlight ? 'border-acento bg-acento/15' : 'border-linea bg-panel-2'
             }`}
           >
-            <p className="font-etiqueta text-[11px] text-suave uppercase">{c.label}</p>
+            <p className="font-etiqueta text-xs text-suave uppercase">{c.label}</p>
             <p className={`mt-1 font-display text-2xl sm:text-3xl ${c.highlight ? 'text-acento-texto' : 'text-crema'}`}>
               {formatCop(c.value)}
             </p>
@@ -62,10 +64,12 @@ export function CashSummaryPanel({ preset, user, summary, products }: CashSummar
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-linea">
+      <StaffPayoutCards rows={rows} />
+
+      <div className="hidden overflow-x-auto rounded-xl border border-linea md:block">
         <table className="w-full min-w-[620px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-linea bg-panel-2 font-etiqueta text-[11px] text-suave uppercase">
+            <tr className="border-b border-linea bg-panel-2 font-etiqueta text-xs text-suave uppercase">
               <th className="px-3.5 py-2.5">{preset.specialistSingular}</th>
               <th className="px-3 py-2.5">Atendidos</th>
               <th className="px-3 py-2.5">Servicios</th>

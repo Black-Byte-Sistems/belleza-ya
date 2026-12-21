@@ -72,7 +72,7 @@ export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: D
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-base font-semibold text-crema">{member.fullName}</strong>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-etiqueta text-[11px] uppercase ${
+                    className={`rounded-full px-2.5 py-0.5 font-etiqueta text-xs uppercase ${
                       isOwner ? 'bg-acento/20 text-acento-texto' : 'bg-panel text-suave'
                     }`}
                   >

@@ -50,16 +50,16 @@ export function BarberPosterStage({ preset, barber }: BarberPosterStageProps) {
           )}
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 p-3">
-            <span className="rounded-md border border-linea-fuerte bg-canvas/80 px-2 py-1 font-etiqueta text-[10px] tracking-wider text-suave uppercase backdrop-blur-sm">
+            <span className="rounded-md border border-linea-fuerte bg-canvas/80 px-2 py-1 font-etiqueta text-xs tracking-wider text-suave uppercase backdrop-blur-sm">
               {roleLabel}
             </span>
-            <span className="rounded-md border border-linea bg-canvas/80 px-2 py-1 font-etiqueta text-[10px] text-crema tabular-nums backdrop-blur-sm">
+            <span className="rounded-md border border-linea bg-canvas/80 px-2 py-1 font-etiqueta text-xs text-crema tabular-nums backdrop-blur-sm">
               {barber.shiftStart} – {barber.shiftEnd}
             </span>
           </div>
 
           <div className="relative z-10 mt-auto space-y-1.5 bg-gradient-to-t from-canvas/95 via-canvas/75 to-transparent p-3.5 pt-10">
-            <span className="inline-flex rounded-full border border-acento/60 bg-panel/90 px-2.5 py-0.5 font-etiqueta text-[11px] font-semibold tracking-wider text-acento-texto uppercase">
+            <span className="inline-flex rounded-full border border-acento/60 bg-panel/90 px-2.5 py-0.5 font-etiqueta text-xs font-semibold tracking-wider text-acento-texto uppercase">
               {barber.specialty || preset.specialistSingular}
             </span>
             <h1 className="font-display text-3xl leading-none tracking-wide text-crema uppercase sm:text-4xl">
