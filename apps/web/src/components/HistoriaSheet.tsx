@@ -1,4 +1,4 @@
-import { BARBER_DEMO_URL, BRAND_NAME, ESTETICA_DEMO_URL } from '../config/brand.js';
+import { BARBER_DEMO_URL, BRAND_NAME, ESTETICA_DEMO_URL, publicAsset } from '../config/brand.js';
 
 interface HistoriaSheetProps {
   readonly onGoBook: () => void;
@@ -36,7 +36,7 @@ export function HistoriaSheet({ onGoBook }: HistoriaSheetProps) {
 
       <div className="hs-story-media hs-rev">
         <img
-          src="/media/cinema/craft-story.jpg"
+          src={publicAsset('media/cinema/craft-story.jpg')}
           alt="Navaja de latón, tijeras japonesas, toalla tibia y frascos sobre nogal y travertino"
           loading="lazy"
         />
