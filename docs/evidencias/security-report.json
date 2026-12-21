@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-21T19:52:07.777Z",
+  "target": "local-ephemeral",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "results": [
+    {
+      "name": "OWASP headers + HSTS on /api/health",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "OWASP headers verified"
+    },
+    {
+      "name": "Strict CORS omits ACAO for untrusted Origin",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "Untrusted Origin rejected"
+    },
+    {
+      "name": "WAF blocks scanner UA (nuclei) & probe path (/.env)",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "Scanner + probe blocked with 403"
+    },
+    {
+      "name": "WAF blocks SQLi/XSS & honeypot _hp_website",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "XSS + honeypot blocked with 400"
+    },
+    {
+      "name": "Malformed JSON returns clean 400 without stack trace",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "Clean 400 JSON"
+    },
+    {
+      "name": "Protected panel rejects missing & forged JWT (401)",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "401 enforced"
+    },
+    {
+      "name": "Anti-enumeration: /api/v1/tenants disabled (403)",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "403 enforced"
+    },
+    {
+      "name": "Auth brute-force rate limiter triggers 429",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "429 triggered on auth"
+    },
+    {
+      "name": "Global maintenance circuit-breaker (503) & restore",
+      "passed": true,
+      "durationMs": 0,
+      "detail": "503 gated + exempt health + restored"
+    }
+  ]
+}

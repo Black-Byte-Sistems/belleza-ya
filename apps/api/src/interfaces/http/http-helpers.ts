@@ -4,30 +4,66 @@ import { StoreError } from '../../domain/errors.js';
 import { toCoDateString } from '../../domain/slots.js';
 
 const VALID_PAYMENT_METHODS = new Set<string>(Object.values(PaymentMethod));
+const LOCAL_SUBDOMAIN_RE = /^http:\/\/[a-z0-9-]{2,63}\.localhost(?::\d{2,5})?$/i;
+const DB_UNAVAILABLE_CODES = new Set(['ECONNREFUSED', 'ETIMEDOUT', '57P01', '57P03', '08006', '08001']);
 
-function resolveAllowedOrigin(requestOrigin: string | undefined, configured: string): string {
+function isAllowedTenantSubdomain(origin: string, saasRootDomain: string, nodeEnv: string): boolean {
+  if (nodeEnv !== 'production' && LOCAL_SUBDOMAIN_RE.test(origin)) {
+    return true;
+  }
+  const cleanRoot = saasRootDomain.trim().toLowerCase().replace(/^\.+/, '');
+  if (!cleanRoot) return false;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === cleanRoot || host.endsWith(`.${cleanRoot}`);
+  } catch {
+    return false;
+  }
+}
+
+function resolveAllowedOrigin(
+  requestOrigin: string | undefined,
+  configured: string,
+  saasRootDomain: string,
+  nodeEnv: string,
+): string | null {
+  if (!requestOrigin) return null;
   const trimmed = configured.trim();
   if (trimmed === '*') return '*';
   const allowed = trimmed.split(',').map((item) => item.trim()).filter(Boolean);
-  if (requestOrigin && allowed.includes(requestOrigin)) {
+  if (allowed.includes(requestOrigin)) {
     return requestOrigin;
   }
-  return allowed[0] ?? 'http://localhost:5173';
+  if (isAllowedTenantSubdomain(requestOrigin, saasRootDomain, nodeEnv)) {
+    return requestOrigin;
+  }
+  return null;
 }
 
-export function createCorsMiddleware(corsOrigin: string) {
+/** Strict CORS middleware: never emits Access-Control-Allow-Origin for unauthorized origins. */
+export function createCorsMiddleware(
+  corsOrigin: string,
+  saasRootDomain: string = 'trazzo.co',
+  nodeEnv: string = 'development',
+) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const requestOrigin = req.get('origin');
-    const allowedOrigin = resolveAllowedOrigin(requestOrigin, corsOrigin);
-    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
-    if (allowedOrigin !== '*') {
-      res.setHeader('Vary', 'Origin');
+    const allowedOrigin = resolveAllowedOrigin(requestOrigin, corsOrigin, saasRootDomain, nodeEnv);
+    res.setHeader('Vary', 'Origin');
+
+    if (allowedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Authorization, Content-Type, X-Idempotency-Key, X-Platform-Admin-Key',
+      );
     }
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Idempotency-Key');
 
     if (req.method === 'OPTIONS') {
-      res.status(204).end();
+      res.status(allowedOrigin || !requestOrigin ? 204 : 403).end();
       return;
     }
     next();
@@ -39,8 +75,17 @@ export function handleRouteError(res: Response, err: unknown): void {
     res.status(err.statusCode).json({ error: err.message });
     return;
   }
-  console.error('[belleza-ya-api] unexpected route error:', err instanceof Error ? err.message : 'unknown');
-  res.status(500).json({ error: 'Internal server error' });
+  const pgCode = err && typeof err === 'object' ? (err as { code?: string }).code : undefined;
+  if (pgCode && DB_UNAVAILABLE_CODES.has(pgCode)) {
+    res.status(503).json({ error: 'Service database temporarily unavailable', code: 'DB_UNAVAILABLE' });
+    return;
+  }
+  if (pgCode === '23505' || pgCode === '23P01') {
+    res.status(409).json({ error: 'Resource conflict with existing record', code: 'CONFLICT' });
+    return;
+  }
+  console.error('[trazzo-api] unexpected route error:', err instanceof Error ? err.message : 'unknown');
+  res.status(500).json({ error: 'Internal server error', code: 'INTERNAL_ERROR' });
 }
 
 export function resolveQueryDate(raw: unknown): string {

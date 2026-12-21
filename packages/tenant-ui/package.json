@@ -13,6 +13,7 @@
   "scripts": {
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test tests/*.test.mjs",
     "build": "tsc"
   },
   "dependencies": {

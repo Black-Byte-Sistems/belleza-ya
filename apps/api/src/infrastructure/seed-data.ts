@@ -9,6 +9,8 @@ export interface SeedStaffSpec {
   readonly fullName: string;
   readonly email: string;
   readonly role: UserRole;
+  readonly specialty?: string | null;
+  readonly avatarUrl?: string | null;
   readonly canAcceptAppointments: boolean;
   readonly serviceCommissionBps: number;
   readonly productCommissionBps: number;
@@ -36,12 +38,17 @@ const BARBER_TENANTS: readonly TenantPublicSummary[] = [
     hoursLabel: '09:00 - 19:00',
     acceptsWompi: true,
     nequiQrPhone: '3001112233',
+    depositPercent: 30,
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Calle+70+%235-21+Bogota',
+    remindersEnabled: true,
+    reviewsEnabled: true,
+    reactivationDays: 30,
     branding: {
       themeId: TenantBrandThemeId.NEON_BARBER,
       accentHex: null,
       logoUrl: null,
       tagline: 'Fade clásico, barba y estilo urbano',
-      customFields: { especialidad: 'Barbería tradicional y fades' },
+      customFields: { especialidad: 'Barbería tradicional y fades', direccion: 'Calle 70 #5-21, Local 3 · Bogotá' },
     },
   },
   {
@@ -54,12 +61,17 @@ const BARBER_TENANTS: readonly TenantPublicSummary[] = [
     hoursLabel: '09:00 - 18:00',
     acceptsWompi: false,
     nequiQrPhone: '3119998877',
+    depositPercent: 0,
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Cra+43A+%2310-18+Medellin',
+    remindersEnabled: true,
+    reviewsEnabled: true,
+    reactivationDays: 30,
     branding: {
       themeId: TenantBrandThemeId.OBSIDIAN_GOLD,
       accentHex: null,
       logoUrl: null,
       tagline: 'Estudio masculino y perfilado ejecutivo',
-      customFields: {},
+      customFields: { direccion: 'Cra. 43A #10-18 · Medellín' },
     },
   },
 ];
@@ -75,6 +87,8 @@ const BARBER_STAFF: readonly SeedStaffSpec[] = [
     fullName: 'Andrés',
     email: 'andres@laesquina.co',
     role: UserRole.OWNER,
+    specialty: 'Maestro fade & navaja',
+    avatarUrl: '/media/staff/andres.jpg',
     canAcceptAppointments: true,
     serviceCommissionBps: 5000,
     productCommissionBps: 1000,
@@ -88,6 +102,8 @@ const BARBER_STAFF: readonly SeedStaffSpec[] = [
     fullName: 'Camilo',
     email: 'camilo@laesquina.co',
     role: UserRole.STAFF,
+    specialty: 'Fades urbanos y diseño',
+    avatarUrl: '/media/staff/camilo.jpg',
     canAcceptAppointments: true,
     serviceCommissionBps: 4500,
     productCommissionBps: 1000,
@@ -101,6 +117,8 @@ const BARBER_STAFF: readonly SeedStaffSpec[] = [
     fullName: 'Yeison',
     email: 'yeison@laesquina.co',
     role: UserRole.STAFF,
+    specialty: 'Barba ritual & perfilado',
+    avatarUrl: '/media/staff/yeison.jpg',
     canAcceptAppointments: true,
     serviceCommissionBps: 5000,
     productCommissionBps: 1500,
@@ -114,6 +132,8 @@ const BARBER_STAFF: readonly SeedStaffSpec[] = [
     fullName: 'Mateo',
     email: 'mateo@cortereal.co',
     role: UserRole.OWNER,
+    specialty: 'Dirección & corte clásico',
+    avatarUrl: null,
     canAcceptAppointments: false,
     serviceCommissionBps: 5000,
     productCommissionBps: 1000,
@@ -127,6 +147,8 @@ const BARBER_STAFF: readonly SeedStaffSpec[] = [
     fullName: 'Sofía',
     email: 'sofia@cortereal.co',
     role: UserRole.STAFF,
+    specialty: 'Tijera editorial & textura',
+    avatarUrl: '/media/staff/sofia.jpg',
     canAcceptAppointments: true,
     serviceCommissionBps: 5000,
     productCommissionBps: 1200,

@@ -61,6 +61,11 @@ export interface TenantPublicSummary {
   readonly hoursLabel: string;
   readonly acceptsWompi: boolean;
   readonly nequiQrPhone: string | null;
+  readonly depositPercent: number;
+  readonly mapsUrl: string | null;
+  readonly remindersEnabled: boolean;
+  readonly reviewsEnabled: boolean;
+  readonly reactivationDays: number;
   readonly branding: TenantBrandingConfig;
 }
 
@@ -71,6 +76,11 @@ export interface UpdateTenantSettingsPayload {
   readonly defaultCloseTime?: string | undefined;
   readonly nequiQrPhone?: string | null | undefined;
   readonly loyaltyThreshold?: number | undefined;
+  readonly depositPercent?: number | undefined;
+  readonly mapsUrl?: string | null | undefined;
+  readonly remindersEnabled?: boolean | undefined;
+  readonly reviewsEnabled?: boolean | undefined;
+  readonly reactivationDays?: number | undefined;
   readonly branding?: Partial<TenantBrandingConfig> | undefined;
 }
 
@@ -81,6 +91,7 @@ export interface CreateCatalogItemPayload {
   readonly costPriceCents: number;
   readonly salePriceCents: number;
   readonly stockQuantity: number;
+  readonly imageUrl?: string | null | undefined;
 }
 
 export interface CatalogItemDto {
@@ -92,6 +103,7 @@ export interface CatalogItemDto {
   readonly salePriceCents: number;
   readonly stockQuantity: number;
   readonly lowStockAlert: boolean;
+  readonly imageUrl?: string | null | undefined;
 }
 
 export interface BarberRosterDto {
@@ -99,6 +111,8 @@ export interface BarberRosterDto {
   readonly tenantId: string;
   readonly fullName: string;
   readonly role: UserRole;
+  readonly specialty?: string | null;
+  readonly avatarUrl?: string | null;
   readonly canAcceptAppointments: boolean;
   readonly serviceCommissionBps: number;
   readonly productCommissionBps: number;
@@ -132,6 +146,7 @@ export interface AppointmentDto {
   readonly staffName: string;
   readonly customerName: string;
   readonly customerPhone: string;
+  readonly customerEmail?: string | null;
   readonly serviceId: string;
   readonly serviceName: string;
   readonly startIso: string;
@@ -140,10 +155,13 @@ export interface AppointmentDto {
   readonly paymentMethod: PaymentMethod;
   readonly paymentStatus: PaymentStatus;
   readonly servicePriceCents: number;
+  readonly depositCents: number;
+  readonly balanceDueCents: number;
   readonly extrasTotalCents: number;
   readonly tipCents: number;
   readonly totalCents: number;
   readonly freeRewardApplied: boolean;
+  readonly reviewToken?: string | null;
 }
 
 export interface BarberCommissionLedgerDto {
@@ -165,27 +183,4 @@ export interface DailyCashSummaryDto {
   readonly tipsCents: number;
   readonly totalCents: number;
   readonly byBarber: readonly BarberCommissionLedgerDto[];
-}
-
-export interface AuthSessionUser {
-  readonly id: string;
-  readonly tenantId: string;
-  readonly tenantSlug: string;
-  readonly vertical: BusinessVertical;
-  readonly businessName: string;
-  readonly fullName: string;
-  readonly role: UserRole;
-  readonly canAcceptAppointments: boolean;
-}
-
-export interface AuthSessionDto {
-  readonly token: string;
-  readonly user: AuthSessionUser;
-}
-
-export interface ApiHealthResponse {
-  readonly status: 'ok';
-  readonly service: string;
-  readonly environment: string;
-  readonly timestampIso: string;
 }

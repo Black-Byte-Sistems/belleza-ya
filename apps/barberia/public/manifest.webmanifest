@@ -1,13 +1,13 @@
 {
-  "name": "Belleza-Ya Barbería",
-  "short_name": "BY Barbería",
+  "name": "Trazzo Barbería",
+  "short_name": "Trazzo Barber",
   "description": "Reservas sin clave, turnos diarios, caja y comisiones para barberías.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#140B12",
-  "theme_color": "#140B12",
+  "background_color": "#08090C",
+  "theme_color": "#08090C",
   "lang": "es-CO",
   "icons": [
     {

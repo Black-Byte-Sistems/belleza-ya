@@ -6,6 +6,7 @@ import {
   PaymentStatus,
   type LoyaltyState,
 } from '@belleza-ya/shared';
+import { computeDepositCents, validateOptionalEmail } from '../domain/automations.js';
 import { StoreError } from '../domain/errors.js';
 import { formatMsAsCoIso, parseCoDateTimeToMs, toCoDateString } from '../domain/slots.js';
 import {
@@ -31,6 +32,7 @@ export function bookAppointmentOp(
   }
   const customerName = input.customerName.trim();
   const phone = normalizePhone(input.customerPhone);
+  const customerEmail = validateOptionalEmail(input.customerEmail);
   if (customerName.length < 2 || phone.length < 7) {
     throw new StoreError(400, 'Valid customerName and customerPhone are required');
   }
@@ -90,10 +92,15 @@ export function bookAppointmentOp(
       tenantId: tenant.id,
       fullName: customerName,
       phone,
+      email: customerEmail,
       stampsCount: 0,
       hasFreeReward: false,
+      lastVisitAtIso: null,
+      lastReactivationSentAtIso: null,
     };
     state.customers.set(customerKey, customer);
+  } else if (customerEmail) {
+    customer.email = customerEmail;
   }
 
   state.consentLogs.push({
@@ -105,6 +112,7 @@ export function bookAppointmentOp(
     acceptedAtIso: new Date().toISOString(),
   });
 
+  const depositCents = computeDepositCents(service.salePriceCents, tenant.depositPercent, input.paymentMethod);
   const record: AppointmentRecord = {
     id: randomUUID(),
     tenantId: tenant.id,
@@ -112,6 +120,7 @@ export function bookAppointmentOp(
     customerId: customer.id,
     customerName: customer.fullName,
     customerPhone: customer.phone,
+    customerEmail: customerEmail ?? customer.email,
     serviceId: service.id,
     startIso: formatMsAsCoIso(startMs),
     endIso: formatMsAsCoIso(endMs),
@@ -122,12 +131,24 @@ export function bookAppointmentOp(
     paymentMethod: input.paymentMethod,
     paymentStatus: PaymentStatus.PENDING,
     servicePriceCents: service.salePriceCents,
+    depositCents,
     extrasTotalCents: 0,
     tipCents: 0,
     totalCents: service.salePriceCents,
     freeRewardApplied: false,
+    reviewToken: null,
+    reminder24hSentAtIso: null,
+    reminder2hSentAtIso: null,
   };
   state.appointments.push(record);
+
+  for (let i = state.automationLogs.length - 1; i >= 0; i -= 1) {
+    const log = state.automationLogs[i]!;
+    if (log.tenantId === tenant.id && log.customerId === customer.id && log.kind === 'reactivation_30d' && !log.returnedAppointmentId) {
+      state.automationLogs[i] = { ...log, returnedAppointmentId: record.id };
+      break;
+    }
+  }
 
   const loyalty: LoyaltyState = {
     stampsCount: customer.stampsCount,

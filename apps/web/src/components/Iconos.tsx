@@ -1,27 +1,45 @@
-// Íconos dibujados a mano (trazo de 2 px), decorativos: siempre aria-hidden.
-export function Flecha() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 9h12M10 4l5 5-5 5" />
-    </svg>
-  );
-}
-
-export function IconoBajar() {
-  return (
-    <svg viewBox="0 0 16 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 2v17M2 13l6 6 6-6" />
-    </svg>
-  );
-}
-
-/** La navaja de la marca: cachas rojas, hoja crema y el pasador amarillo. */
 export function Marca() {
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M4 17c9 2 18 8 27 16l-4 6C19 32 11 27 2 24z" fill="#FF3B46" />
-      <path d="M27 34l12-23 7 3-11 24z" fill="#F6EEE6" />
-      <circle cx="30" cy="35" r="2.6" fill="#FFD21F" />
+    <svg className="marca-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M5 7h18l-2.5 3.5H15.2L11.6 22H7.5l3.6-11.5H5V7Z" fill="#F6F3EE" />
+      <path d="M16.5 19.5 23 11.5l1.6 1.5-6.5 8-1.6-1.5Z" fill="#D99B38" />
+    </svg>
+  );
+}
+
+export function Flecha() {
+  return (
+    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 9h11m-4.5-4.5L14.5 9 10 13.5"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SplitArrowsIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 6.5 3 10l3.5 3.5M13.5 6.5 17 10l-3.5 3.5M3.5 10h13"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function LockIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

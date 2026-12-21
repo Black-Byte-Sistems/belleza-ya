@@ -4,10 +4,14 @@ import type {
   CreateCatalogItemPayload,
   TenantBrandThemeId,
   TenantPublicSummary,
+  UpdateCatalogItemPayload,
   UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
 import type { VerticalCopyPreset } from '../../types/index.js';
+import { TenantAutomationFields } from './TenantAutomationFields.js';
 import { TenantCatalogSection } from './TenantCatalogSection.js';
+import { TenantShareLinkCard } from './TenantShareLinkCard.js';
+import { TenantThemePicker } from './TenantThemePicker.js';
 
 interface TenantSettingsPanelProps {
   readonly preset: VerticalCopyPreset;
@@ -16,6 +20,8 @@ interface TenantSettingsPanelProps {
   readonly products: readonly CatalogItemDto[];
   readonly onUpdateSettings: (patch: UpdateTenantSettingsPayload) => Promise<void>;
   readonly onCreateCatalogItem: (item: CreateCatalogItemPayload) => Promise<void>;
+  readonly onUpdateCatalogItem: (itemId: string, patch: UpdateCatalogItemPayload) => Promise<void>;
+  readonly onDeleteCatalogItem: (itemId: string) => Promise<void>;
 }
 
 export function TenantSettingsPanel({
@@ -25,12 +31,20 @@ export function TenantSettingsPanel({
   products,
   onUpdateSettings,
   onCreateCatalogItem,
+  onUpdateCatalogItem,
+  onDeleteCatalogItem,
 }: TenantSettingsPanelProps) {
   const [businessName, setBusinessName] = useState(tenant.businessName);
   const [tagline, setTagline] = useState(tenant.branding.tagline ?? '');
   const [logoUrl, setLogoUrl] = useState(tenant.branding.logoUrl ?? '');
+  const [address, setAddress] = useState(tenant.branding.customFields.direccion ?? '');
   const [nequiPhone, setNequiPhone] = useState(tenant.nequiQrPhone ?? '');
   const [themeId, setThemeId] = useState<TenantBrandThemeId>(tenant.branding.themeId);
+  const [mapsUrl, setMapsUrl] = useState(tenant.mapsUrl ?? '');
+  const [depositPercent, setDepositPercent] = useState(tenant.depositPercent);
+  const [reactivationDays, setReactivationDays] = useState(tenant.reactivationDays);
+  const [remindersEnabled, setRemindersEnabled] = useState(tenant.remindersEnabled);
+  const [reviewsEnabled, setReviewsEnabled] = useState(tenant.reviewsEnabled);
   const [customNoteKey, setCustomNoteKey] = useState('especialidad');
   const [customNoteVal, setCustomNoteVal] = useState(tenant.branding.customFields.especialidad ?? '');
   const [saving, setSaving] = useState(false);
@@ -40,9 +54,15 @@ export function TenantSettingsPanel({
     setBusinessName(tenant.businessName);
     setTagline(tenant.branding.tagline ?? '');
     setLogoUrl(tenant.branding.logoUrl ?? '');
+    setAddress(tenant.branding.customFields.direccion ?? '');
     setNequiPhone(tenant.nequiQrPhone ?? '');
     setThemeId(tenant.branding.themeId);
-    const firstKey = Object.keys(tenant.branding.customFields)[0] ?? 'especialidad';
+    setMapsUrl(tenant.mapsUrl ?? '');
+    setDepositPercent(tenant.depositPercent);
+    setReactivationDays(tenant.reactivationDays);
+    setRemindersEnabled(tenant.remindersEnabled);
+    setReviewsEnabled(tenant.reviewsEnabled);
+    const firstKey = Object.keys(tenant.branding.customFields).find((k) => k !== 'direccion') ?? 'especialidad';
     setCustomNoteKey(firstKey);
     setCustomNoteVal(tenant.branding.customFields[firstKey] ?? '');
   }, [tenant]);
@@ -53,12 +73,22 @@ export function TenantSettingsPanel({
     setSaving(true);
     try {
       const nextCustomFields = { ...tenant.branding.customFields };
+      if (address.trim()) {
+        nextCustomFields.direccion = address.trim();
+      } else {
+        delete nextCustomFields.direccion;
+      }
       if (customNoteKey.trim() && customNoteVal.trim()) {
         nextCustomFields[customNoteKey.trim()] = customNoteVal.trim();
       }
       await onUpdateSettings({
         businessName: businessName.trim(),
         nequiQrPhone: nequiPhone.trim() || null,
+        mapsUrl: mapsUrl.trim() || null,
+        depositPercent,
+        reactivationDays,
+        remindersEnabled,
+        reviewsEnabled,
         branding: {
           themeId,
           logoUrl: logoUrl.trim() || null,
@@ -85,6 +115,8 @@ export function TenantSettingsPanel({
         </h2>
       </div>
 
+      <TenantShareLinkCard tenant={tenant} />
+
       <form onSubmit={handleSaveBrand} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1" htmlFor="cfg-business-name">
@@ -103,33 +135,21 @@ export function TenantSettingsPanel({
             <span className="font-etiqueta text-xs text-suave uppercase">URL Logo (opcional https://)</span>
             <input id="cfg-logo-url" name="logoUrl" type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
           </label>
+          <label className="block space-y-1 sm:col-span-2" htmlFor="cfg-address">
+            <span className="font-etiqueta text-xs text-suave uppercase">Dirección visible en el ticket de reserva</span>
+            <input id="cfg-address" name="address" type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ej. Calle 70 #5-21, Local 3 · Bogotá" className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
+          </label>
         </div>
 
-        <div className="space-y-2">
-          <span className="font-etiqueta text-xs text-suave uppercase">Paleta visual del comercio</span>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {preset.availableThemes.map((theme) => {
-              const selected = themeId === theme.id;
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setThemeId(theme.id)}
-                  className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                    selected ? 'border-acento bg-acento/12 text-crema' : 'border-linea bg-panel-2 text-suave hover:border-linea-fuerte'
-                  }`}
-                >
-                  <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full border border-white/30" style={{ backgroundColor: theme.previewSwatchHex }} />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-crema">{theme.label}</span>
-                    <span className="block text-xs text-suave">{theme.description}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <TenantThemePicker themes={preset.availableThemes} selectedThemeId={themeId} onSelect={setThemeId} />
+
+        <TenantAutomationFields
+          mapsUrl={mapsUrl} onMapsUrlChange={setMapsUrl}
+          depositPercent={depositPercent} onDepositPercentChange={setDepositPercent}
+          reactivationDays={reactivationDays} onReactivationDaysChange={setReactivationDays}
+          remindersEnabled={remindersEnabled} onRemindersChange={setRemindersEnabled}
+          reviewsEnabled={reviewsEnabled} onReviewsChange={setReviewsEnabled}
+        />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1" htmlFor="cfg-jsonb-key">
@@ -157,6 +177,8 @@ export function TenantSettingsPanel({
         services={services}
         products={products}
         onCreateCatalogItem={onCreateCatalogItem}
+        onUpdateCatalogItem={onUpdateCatalogItem}
+        onDeleteCatalogItem={onDeleteCatalogItem}
       />
     </section>
   );

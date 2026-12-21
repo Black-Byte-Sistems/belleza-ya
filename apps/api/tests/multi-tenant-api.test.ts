@@ -23,10 +23,8 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     assert.equal(preflight.status, 204);
     assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /X-Idempotency-Key/);
 
-    const list = await apiJson<{ tenants: TenantPublicSummary[] }>(baseUrl, '/api/v1/tenants');
-    assert.equal(list.body.tenants.length, 4);
-    const barberList = await apiJson<{ tenants: TenantPublicSummary[] }>(baseUrl, `/api/v1/tenants?vertical=${BusinessVertical.BARBER}`);
-    assert.equal(barberList.body.tenants.length, 2);
+    const listBlocked = await apiJson(baseUrl, '/api/v1/tenants');
+    assert.equal(listBlocked.status, 403);
 
     const esquina = await apiJson<TenantDetailsDto>(baseUrl, `/api/v1/tenants/barberia-la-esquina?date=${workDate}`);
     const corteReal = await apiJson<TenantDetailsDto>(baseUrl, `/api/v1/tenants/studio-corte-real?date=${workDate}`);
@@ -47,7 +45,8 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     });
     assert.equal(wompiDisallowed.status, 400);
 
-    const mateoAuth = await loginStaff(baseUrl, 'studio-corte-real', 'mateo@cortereal.co');
+    const mateoAuth = await loginStaff(baseUrl, undefined, 'mateo@cortereal.co');
+    assert.equal(mateoAuth.user.tenantSlug, 'studio-corte-real');
     const toggleMateo = await apiJson(baseUrl, '/api/v1/barber/roster', {
       method: 'PUT',
       headers: { Authorization: `Bearer ${mateoAuth.token}` },
@@ -70,7 +69,7 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     const andres = esquina.body.barbers.find((b) => b.fullName === 'Andrés')!;
     const camilo = esquina.body.barbers.find((b) => b.fullName === 'Camilo')!;
     const service = esquina.body.services[0]!;
-    const camiloAuth = await loginStaff(baseUrl, 'barberia-la-esquina', 'camilo@laesquina.co');
+    const camiloAuth = await loginStaff(baseUrl, undefined, 'camilo@laesquina.co');
 
     assert.equal((await apiJson(baseUrl, `/api/v1/barber/dashboard?date=${workDate}`)).status, 401);
     assert.equal((await apiJson(baseUrl, '/api/v1/barber/roster', {
@@ -112,7 +111,7 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     const slotsRes = await apiJson<AvailableSlotsResponseDto>(baseUrl, `/api/v1/tenants/barberia-la-esquina/slots?date=${workDate}&staffId=${camilo.id}&serviceId=${service.id}`);
     assert.equal(slotsRes.body.slots.find((s) => s.label === '10:00')?.available, false);
 
-    const andresAuth = await loginStaff(baseUrl, 'barberia-la-esquina', 'andres@laesquina.co');
+    const andresAuth = await loginStaff(baseUrl, undefined, 'andres@laesquina.co');
     const ownerBlock = await apiJson<StaffBlockDto>(baseUrl, '/api/v1/barber/blocks', {
       method: 'POST', headers: { Authorization: `Bearer ${andresAuth.token}` },
       body: JSON.stringify({ staffId: andres.id, startIso: `${workDate}T12:00:00-05:00`, endIso: `${workDate}T13:00:00-05:00`, reason: ScheduleBlockReason.LUNCH }),
@@ -128,8 +127,8 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     const andres = esquina.body.barbers.find((b) => b.fullName === 'Andrés')!;
     const corte = esquina.body.services.find((s) => s.name === 'Corte clásico')!;
     const pomada = esquina.body.products.find((p) => p.name === 'Pomada')!;
-    const andresAuth = await loginStaff(baseUrl, 'barberia-la-esquina', 'andres@laesquina.co');
-    const camiloAuth = await loginStaff(baseUrl, 'barberia-la-esquina', 'camilo@laesquina.co');
+    const andresAuth = await loginStaff(baseUrl, undefined, 'andres@laesquina.co');
+    const camiloAuth = await loginStaff(baseUrl, undefined, 'camilo@laesquina.co');
     const phone = '3207778899';
 
     const appts: AppointmentDto[] = [];

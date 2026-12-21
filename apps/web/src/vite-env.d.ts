@@ -5,6 +5,10 @@ interface ImportMetaEnv {
   readonly VITE_WHATSAPP_NUMERO?: string;
   /** URL base de la API REST (ej. http://localhost:4000). Vacía o inalcanzable = modo muestra interactivo. */
   readonly VITE_API_URL?: string;
+  /** URL pública o local del portal dedicado a barberías urbanas. */
+  readonly VITE_BARBERIA_URL?: string;
+  /** URL pública o local del portal dedicado a estudios de estética, uñas y belleza. */
+  readonly VITE_ESTETICA_URL?: string;
 }
 
 interface ImportMeta {
