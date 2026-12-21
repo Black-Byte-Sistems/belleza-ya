@@ -1,3 +1,4 @@
+import { resolvePublicAssetUrl } from '../services/asset-url.js';
 import { getBusinessMonogram } from '../services/format.js';
 
 interface AtelierCornerSprigProps {
@@ -127,7 +128,7 @@ export function AtelierPortraitArch({ avatarUrl, fullName, compact = false, clas
   return (
     <div className={`atelier-arch ${className}`}>
       {avatarUrl ? (
-        <img src={avatarUrl} alt={fullName} className="h-full w-full object-cover object-top" />
+        <img src={resolvePublicAssetUrl(avatarUrl)} alt={fullName} className="h-full w-full object-cover object-top" />
       ) : (
         <AtelierArchMotif initials={getBusinessMonogram(fullName)} compact={compact} />
       )}

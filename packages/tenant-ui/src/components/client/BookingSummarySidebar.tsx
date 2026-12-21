@@ -5,6 +5,7 @@ import type {
   TimeSlotDto,
 } from '@belleza-ya/shared';
 import type { ProductBagController } from '../../hooks/useProductBag.js';
+import { resolvePublicAssetUrl } from '../../services/asset-url.js';
 import { formatCop } from '../../services/format.js';
 
 interface BookingSummarySidebarProps {
@@ -46,7 +47,7 @@ export function BookingSummarySidebar({
         {specialist && (
           <div className="t-side-person">
             {specialist.avatarUrl ? (
-              <img src={specialist.avatarUrl} alt={specialist.fullName} className="t-side-avatar" />
+              <img src={resolvePublicAssetUrl(specialist.avatarUrl)} alt={specialist.fullName} className="t-side-avatar" />
             ) : (
               <span className="t-side-avatar t-side-avatar--init" aria-hidden="true">
                 {specialist.fullName.slice(0, 2).toUpperCase()}
@@ -100,7 +101,7 @@ export function BookingSummarySidebar({
                 {selectedLines.map(({ product, qty }) => (
                   <li key={product.id} className="t-side-bag-item">
                     {product.imageUrl ? (
-                      <img src={product.imageUrl} alt={product.name} className="t-side-thumb" />
+                      <img src={resolvePublicAssetUrl(product.imageUrl)} alt={product.name} className="t-side-thumb" />
                     ) : null}
                     <div className="min-w-0 flex-1">
                       <p className="t-side-bag-name">{product.name}</p>

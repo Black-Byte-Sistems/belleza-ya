@@ -7,6 +7,7 @@ import {
   type TenantPublicSummary,
   type UpdateStaffProfilePayload,
 } from '@belleza-ya/shared';
+import { resolvePublicAssetUrl } from '../../services/asset-url.js';
 import { getBusinessMonogram } from '../../services/format.js';
 import {
   buildStaffPortraitPrompt,
@@ -151,7 +152,7 @@ export function StaffPhotoPromptStudio({
         <form onSubmit={handleSave} className="space-y-4 rounded-2xl border border-linea bg-panel-2 p-4 lg:col-span-5">
           <div className="relative mx-auto aspect-[3/4] max-w-[230px] overflow-hidden rounded-2xl border border-linea-fuerte bg-panel">
             {avatarUrl ? (
-              <img src={avatarUrl} alt={`Vista previa de ${target?.fullName ?? user.fullName}`} className="h-full w-full object-cover object-top" />
+              <img src={resolvePublicAssetUrl(avatarUrl)} alt={`Vista previa de ${target?.fullName ?? user.fullName}`} className="h-full w-full object-cover object-top" />
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
                 <span className="font-display text-5xl text-crema/45">{getBusinessMonogram(target?.fullName ?? user.fullName)}</span>

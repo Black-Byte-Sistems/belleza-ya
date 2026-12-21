@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { BarberRosterDto, TenantPublicSummary } from '@belleza-ya/shared';
 import { useNicheCamera } from '../../hooks/useNicheCamera.js';
+import { resolvePublicAssetUrl } from '../../services/asset-url.js';
 import type { VerticalCopyPreset } from '../../types/index.js';
 import { SpecialistDetailPanel } from './SpecialistDetailPanel.js';
 
@@ -35,8 +36,9 @@ export function SpecialistNicheStage({
   const cam = useNicheCamera(staff.length);
   const zoomed = cam.activeIdx !== null;
   const activeSpecialist = cam.activeIdx !== null ? (staff[cam.activeIdx] ?? null) : null;
-  const backdropUrl =
-    variant === 'estetica' ? '/media/studio-wall-estetica.jpg' : '/media/studio-wall-barber.jpg';
+  const backdropUrl = resolvePublicAssetUrl(
+    variant === 'estetica' ? '/media/studio-wall-estetica.jpg' : '/media/studio-wall-barber.jpg',
+  );
 
   const handleOpen = (idx: number): void => {
     const member = staff[idx];
@@ -132,7 +134,7 @@ export function SpecialistNicheStage({
                   {member.avatarUrl ? (
                     <img
                       className="niche-photo"
-                      src={member.avatarUrl}
+                      src={resolvePublicAssetUrl(member.avatarUrl)}
                       alt={`Retrato de ${member.fullName}`}
                     />
                   ) : (
@@ -145,7 +147,7 @@ export function SpecialistNicheStage({
 
                 {member.avatarUrl ? (
                   <div className="niche-refl" aria-hidden="true">
-                    <img src={member.avatarUrl} alt="" />
+                    <img src={resolvePublicAssetUrl(member.avatarUrl)} alt="" />
                   </div>
                 ) : null}
 

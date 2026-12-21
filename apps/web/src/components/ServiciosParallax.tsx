@@ -4,6 +4,7 @@ import {
   BARBER_DISPLAY_HOST,
   ESTETICA_DEMO_URL,
   ESTETICA_DISPLAY_HOST,
+  publicAsset,
 } from '../config/brand.js';
 
 interface ServiceItem {
@@ -20,7 +21,7 @@ const ITEMS: readonly ServiceItem[] = [
     title: 'Barbería urbana',
     caption: 'Sillas, horarios por barbero, galería interactiva de equipo y caja en tiempo real.',
     tag: BARBER_DISPLAY_HOST,
-    photo: '/media/hero-split/caballeros-studio.jpg',
+    photo: publicAsset('media/hero-split/caballeros-studio.jpg'),
     href: BARBER_DEMO_URL,
     alt: 'Barbero ejecutando un degradado limpio en barbería moderna',
   },
@@ -28,7 +29,7 @@ const ITEMS: readonly ServiceItem[] = [
     title: 'Estética y uñas',
     caption: 'Agenda para sesiones largas de Soft Gel, manicure spa, cejas y pestañas sin claves.',
     tag: ESTETICA_DISPLAY_HOST,
-    photo: '/media/hero-split/senoritas-studio.jpg',
+    photo: publicAsset('media/hero-split/senoritas-studio.jpg'),
     href: ESTETICA_DEMO_URL,
     alt: 'Especialista realizando Soft Gel en estudio de piedra travertino',
   },
@@ -36,7 +37,7 @@ const ITEMS: readonly ServiceItem[] = [
     title: 'Anticipo 30 % directo',
     caption: 'Tu cliente abona por Wompi o Nequi QR directo a tu cuenta; quien paga, llega puntual.',
     tag: 'Wompi · Nequi · Efectivo',
-    photo: '/media/hero-barberia/escena-3.jpg',
+    photo: publicAsset('media/hero-barberia/escena-3.jpg'),
     href: '#tarifas',
     alt: 'Estación de barbería lista para recibir al cliente puntual',
   },
@@ -44,7 +45,7 @@ const ITEMS: readonly ServiceItem[] = [
     title: 'Reseñas y retorno 30d',
     caption: 'Recordatorios 24 h y 2 h antes, reseña verificada al cerrar y retorno automático al mes.',
     tag: '24 h · 2 h · 30 días',
-    photo: '/media/hero-estetica/escena-4.jpg',
+    photo: publicAsset('media/hero-estetica/escena-4.jpg'),
     href: '#apps',
     alt: 'Clienta satisfecha tras su cita lista para regresar',
   },

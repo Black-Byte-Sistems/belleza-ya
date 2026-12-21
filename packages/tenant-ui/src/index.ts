@@ -19,4 +19,5 @@ export { TenantProductStorefront } from './components/client/TenantProductStoref
 export { buildMonthGrid, shiftDateKey, formatSelectedDayHeading } from './services/calendar-grid.js';
 export { MaintenanceScreen } from './components/shared/MaintenanceScreen.js';
 export { useMaintenanceGate } from './hooks/useMaintenanceGate.js';
+export { setAppBaseUrl, getAppBaseUrl, resolvePublicAssetUrl, stripAppBasePath } from './services/asset-url.js';
 export type * from './types/index.js';
