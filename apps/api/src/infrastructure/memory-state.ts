@@ -1,6 +1,7 @@
 import {
   AppointmentStatus,
   CatalogItemType,
+  isOpenOnDate,
   type AppointmentDto,
   type BarberRosterDto,
   type CatalogItemDto,
@@ -83,13 +84,14 @@ export function requireTenantById(state: MemoryState, tenantId: string): TenantP
 }
 
 export function resolveRoster(state: MemoryState, staff: StaffRecord, workDate: string): RosterOverride {
-  return (
-    state.rosters.get(`${staff.tenantId}:${staff.id}:${workDate}`) ?? {
-      isWorkingToday: staff.defaultIsWorking,
-      shiftStart: staff.defaultShiftStart,
-      shiftEnd: staff.defaultShiftEnd,
-    }
-  );
+  const override = state.rosters.get(`${staff.tenantId}:${staff.id}:${workDate}`);
+  if (override) return override;
+  const { openDaysLabel } = requireTenantById(state, staff.tenantId);
+  return {
+    isWorkingToday: staff.defaultIsWorking && isOpenOnDate(openDaysLabel, workDate),
+    shiftStart: staff.defaultShiftStart,
+    shiftEnd: staff.defaultShiftEnd,
+  };
 }
 
 export function toBarberRosterDto(staff: StaffRecord, workDate: string, roster: RosterOverride): BarberRosterDto {
@@ -159,6 +161,7 @@ export function hasScheduleOverlap(
   staffId: string,
   startMs: number,
   endMs: number,
+  ignoredAppointmentId?: string,
 ): boolean {
   const blockOverlap = state.blocks.some(
     (b) =>
@@ -172,6 +175,7 @@ export function hasScheduleOverlap(
     (a) =>
       a.tenantId === tenantId &&
       a.staffId === staffId &&
+      a.id !== ignoredAppointmentId &&
       (a.status === AppointmentStatus.PENDING || a.status === AppointmentStatus.CONFIRMED) &&
       rangesOverlap(startMs, endMs, Date.parse(a.startIso), Date.parse(a.endIso)),
   );

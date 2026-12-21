@@ -160,6 +160,15 @@ export function BarberAgendaList({
 
                     {open ? (
                       <div className="flex flex-wrap gap-2">
+                        {appt.status === AppointmentStatus.PENDING && (
+                          <button
+                            type="button"
+                            onClick={() => void onUpdateStatus(appt.id, AppointmentStatus.CONFIRMED)}
+                            className="min-h-[44px] cursor-pointer rounded-xl border border-neon-azul bg-neon-azul/15 px-3 font-etiqueta text-xs text-crema uppercase hover:bg-neon-azul/25"
+                          >
+                            Ya pagó · Confirmar
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onStartCheckout(appt)}
@@ -174,9 +183,23 @@ export function BarberAgendaList({
                         >
                           No asistió
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => void onUpdateStatus(appt.id, AppointmentStatus.CANCELLED)}
+                          className="min-h-[44px] cursor-pointer rounded-xl border border-linea-fuerte bg-panel px-3 font-etiqueta text-xs text-suave uppercase hover:border-neon-rojo hover:text-crema"
+                        >
+                          Cancelar
+                        </button>
                       </div>
+                    ) : appt.status !== AppointmentStatus.COMPLETED ? (
+                      <button
+                        type="button"
+                        onClick={() => void onUpdateStatus(appt.id, AppointmentStatus.CONFIRMED)}
+                        className="min-h-[44px] cursor-pointer rounded-xl border border-linea-fuerte bg-panel px-3 font-etiqueta text-xs text-crema uppercase hover:border-acento"
+                      >
+                        Reactivar
+                      </button>
                     ) : (
-                      appt.status === AppointmentStatus.COMPLETED &&
                       appt.reviewToken && (
                         <a
                           href={`#/resena/${appt.reviewToken}`}

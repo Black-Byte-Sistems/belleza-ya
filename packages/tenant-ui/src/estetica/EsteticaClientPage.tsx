@@ -1,5 +1,6 @@
 import { BookingSummarySidebar } from '../components/client/BookingSummarySidebar.js';
 import { ProductCatalogDrawer } from '../components/client/ProductCatalogDrawer.js';
+import { ServiceUnavailable } from '../components/client/ServiceUnavailable.js';
 import { TenantProductStorefront } from '../components/client/TenantProductStorefront.js';
 import { useBookingFlow } from '../hooks/useBookingFlow.js';
 import type { BookingStep, VerticalCopyPreset } from '../types/index.js';
@@ -47,10 +48,12 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
         </div>
       )}
 
-      {flow.loadError ? (
+      {flow.loadError?.unavailable ? (
+        <ServiceUnavailable message={flow.loadError.message} onRetry={flow.retryLoad} />
+      ) : flow.loadError ? (
         <div className="atelier-card-deco mx-auto max-w-2xl rounded-3xl p-6 text-center">
           <h2 className="font-display text-2xl font-semibold text-crema">No encontramos este estudio</h2>
-          <p className="mt-2 text-sm text-suave">{flow.loadError}</p>
+          <p className="mt-2 text-sm text-suave">{flow.loadError.message}</p>
           <a href={preset.clientRouteHash} onClick={() => onNavigate?.(preset.clientRouteHash)} className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-acento px-6 text-sm font-semibold text-tinta hover:bg-acento-hover">
             Ir al estudio principal
           </a>
@@ -123,6 +126,7 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
                     selectedSlot={flow.selectedSlot}
                     onSelectSlot={flow.setSelectedSlot}
                     loadingSlots={flow.loadingSlots}
+                    slotsError={flow.slotsError}
                     specialistName={flow.selectedBarber?.fullName ?? preset.specialistSingular}
                     onBack={() => flow.setStep(2)}
                     onContinue={() => flow.advanceWithCurtain('Preparando tu invitación', 4)}

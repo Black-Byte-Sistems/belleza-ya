@@ -5,7 +5,7 @@ import {
   type StaffBlockDto,
   type TimeSlotDto,
 } from '@belleza-ya/shared';
-import { addMinutesIso, formatTimeFromIso, toLocalDateKey, toLocalIso } from './format.js';
+import { addMinutesIso, formatTimeFromIso, toLocalIso } from './format.js';
 
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -39,7 +39,6 @@ export function computeAvailableSlots(params: ComputeSlotsParams): readonly Time
   const endMin = toMinutes(roster.shiftEnd);
   if (endMin <= startMin) return [];
 
-  const isToday = workDate === toLocalDateKey(new Date(nowMs));
   const activeAppointments = appointments.filter(
     (a) =>
       a.staffId === roster.id &&
@@ -54,7 +53,7 @@ export function computeAvailableSlots(params: ComputeSlotsParams): readonly Time
     const slotStartMs = new Date(startIso).getTime();
     const slotEndMs = new Date(endIso).getTime();
 
-    const isPast = isToday && slotStartMs <= nowMs;
+    const isPast = slotStartMs <= nowMs;
     const busyAppointment = activeAppointments.some((a) =>
       overlaps(slotStartMs, slotEndMs, new Date(a.startIso).getTime(), new Date(a.endIso).getTime()),
     );

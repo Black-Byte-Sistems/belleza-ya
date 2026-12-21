@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PaymentMethod, type LoyaltyState, type TenantReviewsSummaryDto, type TimeSlotDto } from '@belleza-ya/shared';
+import { PaymentMethod, type BarberRosterDto, type LoyaltyState, type TenantReviewsSummaryDto, type TimeSlotDto } from '@belleza-ya/shared';
 import { apiClient } from '../services/api-client.js';
+import { isServiceUnavailable } from '../services/api-errors.js';
 import { getNextDays, normalizePhone } from '../services/format.js';
 import { applyTenantBrandingToDocument } from '../services/vertical-presets.js';
 import { useProductBag } from './useProductBag.js';
@@ -16,14 +17,15 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
   const activeSlug = routeSlug ?? preset.defaultTenantSlug;
   const [step, setStep] = useState<BookingStep>(1);
   const [curtainText, setCurtainText] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState(days[0]?.dateKey ?? '');
+  const [selectedDate, setSelectedDateKey] = useState(days[0]?.dateKey ?? '');
   const [bootstrap, setBootstrap] = useState<TenantBootstrapData | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ readonly message: string; readonly unavailable: boolean } | null>(null);
   const [serviceId, setServiceId] = useState('');
-  const [barberId, setBarberId] = useState('');
+  const [selectedBarber, setSelectedBarber] = useState<BarberRosterDto | null>(null);
   const [slots, setSlots] = useState<readonly TimeSlotDto[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlotDto | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -36,6 +38,7 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<BookingReceipt | null>(null);
   const timerRef = useRef<number | null>(null);
+  const dateChosenRef = useRef(false);
 
   useEffect(() => () => { if (timerRef.current) window.clearTimeout(timerRef.current); }, []);
   useEffect(() => { applyTenantBrandingToDocument(bootstrap?.tenant.branding); }, [bootstrap?.tenant.branding]);
@@ -43,17 +46,26 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
   const loadBootstrap = useCallback(async (slug: string, dateKey: string) => {
     try {
       const data = await apiClient.getTenantBootstrap(slug, dateKey);
+      const active = data.roster.filter((b) => b.canAcceptAppointments && b.isWorkingToday);
+      const nextDay = days[days.findIndex((d) => d.dateKey === dateKey) + 1];
+      if (active.length === 0 && nextDay && !dateChosenRef.current) {
+        setSelectedDateKey(nextDay.dateKey);
+        return;
+      }
       setBootstrap(data);
       setLoadError(null);
       setServiceId((prev) => (data.services.some((s) => s.id === prev) ? prev : data.services[0]?.id ?? ''));
-      const active = data.roster.filter((b) => b.canAcceptAppointments && b.isWorkingToday);
-      setBarberId((prev) => (active.some((b) => b.id === prev) ? prev : active[0]?.id ?? ''));
+      setSelectedBarber((prev) =>
+        active.find((b) => b.id === prev?.id) ?? (prev?.tenantId === data.tenant.id ? prev : active[0]) ?? null);
       void apiClient.getTenantReviews(slug).then(setReviewsSummary).catch(() => setReviewsSummary(null));
     } catch (err) {
       setBootstrap(null);
-      setLoadError(err instanceof Error ? err.message : 'No encontramos este negocio.');
+      setLoadError({
+        message: err instanceof Error ? err.message : 'No encontramos este negocio.',
+        unavailable: isServiceUnavailable(err),
+      });
     }
-  }, []);
+  }, [days]);
 
   useEffect(() => {
     void loadBootstrap(activeSlug, selectedDate);
@@ -64,7 +76,7 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
     () => (bootstrap?.roster ?? []).filter((b) => b.canAcceptAppointments && b.isWorkingToday),
     [bootstrap?.roster],
   );
-  const selectedBarber = activeStaff.find((b) => b.id === barberId) ?? activeStaff[0] ?? null;
+  const barberId = selectedBarber?.id ?? '';
   const selectedService = bootstrap?.services.find((s) => s.id === serviceId) ?? null;
   const productBag = useProductBag(bootstrap?.products ?? []);
   const phoneDigits = normalizePhone(phone);
@@ -77,12 +89,19 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
     }
     let alive = true;
     setLoadingSlots(true);
+    setSlotsError(null);
     apiClient
       .getSlots(bootstrap.tenant.id, barberId, selectedDate, selectedService.durationMinutes ?? 30, bootstrap.tenant.slug, selectedService.id)
       .then((res) => {
         if (!alive) return;
         setSlots(res);
         setSelectedSlot((prev) => (prev && res.some((s) => s.startIso === prev.startIso && s.available) ? prev : null));
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setSlots([]);
+        setSelectedSlot(null);
+        setSlotsError(err instanceof Error ? err.message : 'No pudimos consultar los horarios.');
       })
       .finally(() => { if (alive) setLoadingSlots(false); });
     return () => { alive = false; };
@@ -148,7 +167,7 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
         paymentMethod,
         consentAccepted: consent,
         _hp_website: honeypot,
-      });
+      }, bootstrap.tenant);
       setReceipt(done);
       advanceWithCurtain('¡CITA AGENDADA!');
     } catch (err) {
@@ -157,6 +176,19 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
       setSubmitting(false);
     }
   }, [bootstrap, selectedSlot, selectedService, selectedBarber, name, phoneDigits, email, consent, paymentMethod, honeypot, advanceWithCurtain]);
+
+  const setSelectedDate = useCallback((dateKey: string): void => {
+    dateChosenRef.current = true;
+    setSelectedDateKey(dateKey);
+  }, []);
+  const setBarberId = useCallback(
+    (id: string): void => setSelectedBarber(activeStaff.find((b) => b.id === id) ?? null),
+    [activeStaff],
+  );
+  const retryLoad = useCallback((): void => {
+    setLoadError(null);
+    void loadBootstrap(activeSlug, selectedDate);
+  }, [activeSlug, selectedDate, loadBootstrap]);
 
   const resetBooking = useCallback((): void => {
     setReceipt(null);
@@ -167,9 +199,9 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
   }, [productBag]);
 
   return {
-    days, step, setStep, curtainText, bootstrap, loadError, reviewsSummary, activeStaff, selectedBarber,
+    days, step, setStep, curtainText, bootstrap, loadError, retryLoad, reviewsSummary, activeStaff, selectedBarber,
     selectedService, selectedDate, setSelectedDate, serviceId, setServiceId, barberId, setBarberId,
-    slots, selectedSlot, setSelectedSlot, loadingSlots, name, setName, phone, setPhone, phoneDigits,
+    slots, selectedSlot, setSelectedSlot, loadingSlots, slotsError, name, setName, phone, setPhone, phoneDigits,
     email, setEmail, paymentMethod, setPaymentMethod, consent, setConsent, honeypot, setHoneypot,
     loyalty, formError, setFormError, submitting, receipt, productBag, advanceWithCurtain, submitBooking, resetBooking,
   };

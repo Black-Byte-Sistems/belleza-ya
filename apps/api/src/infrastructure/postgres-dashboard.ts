@@ -3,6 +3,7 @@ import { CatalogItemType, UserRole, type LoyaltyState, type PaymentMethod } from
 import { computeDailyCashSummary, type CompletedInvoiceSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString } from '../domain/slots.js';
+import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {
   mapAppointmentRow,
   mapBlockRow,
@@ -34,6 +35,7 @@ export async function pgGetBarberDashboard(
   const apptStaffFilter = isOwner ? '' : 'AND a.staff_id = $3';
 
   return withTenantTx(pool, tenant.id, async (client) => {
+    await pgReleaseExpiredHolds(client, tenant.id);
     const allStaff = await queryStaffWithRoster(client, tenant.id, params.date);
     const visibleStaff = allStaff.filter((s) => isOwner || s.id === params.actorUserId);
     const barbers = visibleStaff.map((s) => mapRosterRow(s, tenant, params.date));
@@ -74,7 +76,7 @@ export async function pgGetBarberDashboard(
     );
 
     const catRes = await client.query<CatalogRow>(
-      `SELECT id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity
+      `SELECT id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity, image_url
        FROM catalog_items WHERE tenant_id = $1 AND is_active = TRUE ORDER BY name ASC`,
       [tenant.id],
     );
@@ -99,7 +101,7 @@ export async function pgGetBarberDashboard(
        LEFT JOIN invoice_items ii ON ii.invoice_id = i.id
        LEFT JOIN catalog_items ci ON ci.id = ii.catalog_item_id
        WHERE i.tenant_id = $1 AND lower(a.slot_range)::date = $2::date ${apptStaffFilter}
-       GROUP BY a.staff_id, i.collected_by_staff_id, i.payment_method, i.total_cents, i.tip_cents`,
+       GROUP BY i.id, a.staff_id, i.collected_by_staff_id, i.payment_method, i.total_cents, i.tip_cents`,
       scopedArgs,
     );
     const invoices: CompletedInvoiceSummary[] = invRes.rows.map((r) => ({

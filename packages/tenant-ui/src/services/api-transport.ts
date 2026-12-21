@@ -1,4 +1,5 @@
 import type { MaintenanceStatusDto } from '@belleza-ya/shared';
+import { ApiHttpError, ApiNetworkError } from './api-errors.js';
 import { previewStore, resetPreviewState, subscribePreview } from './preview-store.js';
 import type { DataSourceMode } from '../types/index.js';
 
@@ -8,10 +9,11 @@ function resolveApiBase(): string {
 }
 
 const API_BASE = resolveApiBase();
+/** Long enough for the API host to wake up after being idle. */
+const REQUEST_TIMEOUT_MS = 30_000;
 const DEFAULT_MAINT_MSG =
   'Estamos aplicando mejoras en el servicio. Volvemos en unos minutos sin afectar tus citas ni tus datos.';
 
-let activeMode: DataSourceMode = 'preview';
 let maintenanceState: MaintenanceStatusDto | null = null;
 const modeListeners = new Set<() => void>();
 const maintenanceListeners = new Set<() => void>();
@@ -75,14 +77,8 @@ export async function fetchMaintenanceStatus(): Promise<MaintenanceStatusDto | n
   }
 }
 
-export function setApiSourceMode(next: DataSourceMode): void {
-  if (activeMode === next) return;
-  activeMode = next;
-  modeListeners.forEach((fn) => fn());
-}
-
 export function getApiSourceMode(): DataSourceMode {
-  return activeMode;
+  return API_BASE ? 'api' : 'preview';
 }
 
 export function notifyApiListeners(): void {
@@ -103,14 +99,15 @@ export function resetApiDemo(): void {
 }
 
 export async function fetchApiJson<T>(path: string, init?: RequestInit, token?: string): Promise<T> {
-  if (!API_BASE) throw new Error('NO_API_URL');
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 3500);
+    const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (init?.headers) Object.assign(headers, init.headers);
-    const res = await fetch(`${API_BASE}${path}`, { ...init, headers, signal: controller.signal });
+    const res = await fetch(`${API_BASE}${path}`, { ...init, headers, signal: controller.signal }).catch(() => {
+      throw new ApiNetworkError();
+    });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
@@ -129,35 +126,20 @@ export async function fetchApiJson<T>(path: string, init?: RequestInit, token?: 
         setMaintenanceNotice(notice);
         throw new MaintenanceModeError(notice);
       }
-      throw new Error(body.error ?? `HTTP_${res.status}`);
+      throw new ApiHttpError(res.status, body.error);
     }
-    setApiSourceMode('api');
     return (await res.json()) as T;
   } finally {
     window.clearTimeout(timer);
   }
 }
 
-export async function withApiFallback<T>(apiCall: () => Promise<T>, previewCall: () => T): Promise<T> {
-  if (!API_BASE) {
-    setApiSourceMode('preview');
-    return previewCall();
-  }
-  try {
-    return await apiCall();
-  } catch (err) {
-    if (err instanceof MaintenanceModeError) throw err;
-    const msg = err instanceof Error ? err.message : '';
-    const networkFailure =
-      msg === 'NO_API_URL' ||
-      err instanceof TypeError ||
-      (err instanceof DOMException && err.name === 'AbortError');
-    if (networkFailure) {
-      setApiSourceMode('preview');
-      return previewCall();
-    }
-    throw err;
-  }
+/**
+ * Uses the real API whenever one is configured. The in-browser demo only answers when there is no API:
+ * showing demo data after a failed request would confirm bookings the business never receives.
+ */
+export async function apiOrDemo<T>(apiCall: () => Promise<T>, demoCall: () => T): Promise<T> {
+  return API_BASE ? apiCall() : demoCall();
 }
 
 export { previewStore };

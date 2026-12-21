@@ -20,7 +20,7 @@ interface BarberPanelPageProps {
 }
 
 export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: BarberPanelPageProps) {
-  const { session, workspace, mode, authenticate, logout } = useBarberWorkspace(preset.vertical);
+  const { session, workspace, mode, notice, retry, runAction, authenticate, logout } = useBarberWorkspace(preset.vertical);
   const [activeTab, setActiveTab] = useState<PanelTabId>('agenda');
   const [checkoutTarget, setCheckoutTarget] = useState<AppointmentDto | null>(null);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -100,6 +100,17 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
         </div>
       </header>
 
+      {notice && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neon-rojo/60 bg-neon-rojo/15 px-4 py-3">
+          <p className="text-sm text-crema">{notice}</p>
+          {session && (
+            <button type="button" onClick={retry} className="min-h-[44px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-4 text-sm font-semibold text-crema hover:border-acento">
+              Actualizar
+            </button>
+          )}
+        </div>
+      )}
+
       {!session ? (
         <div className="pt-4">
           <BarberLoginCard
@@ -129,6 +140,7 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
               session={session}
               workspace={workspace}
               onStartCheckout={setCheckoutTarget}
+              onAction={runAction}
             />
             <CheckoutDrawer
               preset={preset}

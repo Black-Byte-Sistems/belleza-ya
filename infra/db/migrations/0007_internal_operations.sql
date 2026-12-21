@@ -74,15 +74,15 @@ ALTER TABLE tenant_expenses ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS tenant_supplies_isolation ON tenant_supplies;
 CREATE POLICY tenant_supplies_isolation ON tenant_supplies
-  USING (tenant_id = app_current_tenant_id())
-  WITH CHECK (tenant_id = app_current_tenant_id());
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
 
 DROP POLICY IF EXISTS tenant_assets_isolation ON tenant_assets;
 CREATE POLICY tenant_assets_isolation ON tenant_assets
-  USING (tenant_id = app_current_tenant_id())
-  WITH CHECK (tenant_id = app_current_tenant_id());
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
 
 DROP POLICY IF EXISTS tenant_expenses_isolation ON tenant_expenses;
 CREATE POLICY tenant_expenses_isolation ON tenant_expenses
-  USING (tenant_id = app_current_tenant_id())
-  WITH CHECK (tenant_id = app_current_tenant_id());
+  USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);

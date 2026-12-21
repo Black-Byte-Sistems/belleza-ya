@@ -1,9 +1,11 @@
 import type { Pool } from 'pg';
 import { AppointmentStatus, PaymentMethod, PaymentStatus, type LoyaltyState } from '@belleza-ya/shared';
 import { computeDepositCents, validateOptionalEmail } from '../domain/automations.js';
+import { assertSlotInFuture } from '../domain/booking-rules.js';
 import { StoreError } from '../domain/errors.js';
 import { formatMsAsCoIso, parseCoDateTimeToMs, toCoDateString } from '../domain/slots.js';
 import { normalizePhone } from './memory-state.js';
+import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {
   mapAppointmentRow,
   mapRosterRow,
@@ -47,6 +49,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       throw new StoreError(400, 'Wompi checkout is not enabled for this barbershop');
     }
 
+    assertSlotInFuture(startMs, Date.now());
     const workDate = toCoDateString(startMs);
     const staffRes = await client.query<StaffRow>(
       `SELECT u.id, u.tenant_id, u.full_name, u.email, u.password_hash, u.role, u.specialty, u.avatar_url, u.can_accept_appointments,
@@ -82,6 +85,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
 
     const startIso = formatMsAsCoIso(startMs);
     const endIso = formatMsAsCoIso(endMs);
+    await pgReleaseExpiredHolds(client, tenant.id);
     const blkConflict = await client.query(
       `SELECT 1 FROM staff_blocks WHERE tenant_id = $1 AND staff_id = $2
        AND block_range && tsrange(($3::timestamptz AT TIME ZONE 'America/Bogota'), ($4::timestamptz AT TIME ZONE 'America/Bogota'), '[)')`,
@@ -126,7 +130,8 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       tenant_id: tenant.id,
       staff_id: staffRow.id,
       staff_name: staffRow.full_name,
-      customer_name: customer.full_name,
+      // Echo only what this visitor typed: the phone may belong to an existing customer.
+      customer_name: customerName,
       customer_phone: customer.phone,
       customer_email: customerEmail,
       service_id: service.id,

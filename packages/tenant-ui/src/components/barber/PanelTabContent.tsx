@@ -31,6 +31,8 @@ interface PanelTabContentProps {
   readonly session: AuthSessionDto;
   readonly workspace: BarberWorkspaceData;
   readonly onStartCheckout: (appointment: AppointmentDto) => void;
+  /** Runs a one-tap action and shows its error in the panel instead of losing it. */
+  readonly onAction: (work: () => Promise<unknown>) => Promise<void>;
 }
 
 export function PanelTabContent({
@@ -39,6 +41,7 @@ export function PanelTabContent({
   session,
   workspace,
   onStartCheckout,
+  onAction,
 }: PanelTabContentProps) {
   const isOwner = session.user.role === UserRole.OWNER;
 
@@ -53,11 +56,11 @@ export function PanelTabContent({
           loyaltyByPhone={workspace.loyaltyByPhone}
           onStartCheckout={onStartCheckout}
           onUpdateStatus={(appointmentId, status: AppointmentStatus) =>
-            apiClient.updateAppointmentStatus(session, {
+            onAction(() => apiClient.updateAppointmentStatus(session, {
               tenantId: session.user.tenantId,
               appointmentId,
               status,
-            })
+            }))
           }
         />
       );
@@ -67,7 +70,7 @@ export function PanelTabContent({
           preset={preset}
           tenantId={session.user.tenantId}
           roster={workspace.roster}
-          onUpdateRoster={(input) => apiClient.updateDailyRoster(session, input)}
+          onUpdateRoster={(input) => onAction(() => apiClient.updateDailyRoster(session, input))}
         />
       ) : null;
     case 'blocks':
@@ -77,10 +80,8 @@ export function PanelTabContent({
           user={session.user}
           roster={workspace.roster}
           blocks={workspace.blocks}
-          onCreateBlock={async (input) => {
-            await apiClient.createChairBlock(session, input);
-          }}
-          onDeleteBlock={(blockId) => apiClient.deleteChairBlock(session, blockId)}
+          onCreateBlock={(input) => onAction(() => apiClient.createChairBlock(session, input))}
+          onDeleteBlock={(blockId) => onAction(() => apiClient.deleteChairBlock(session, blockId))}
         />
       );
     case 'cash':
@@ -97,15 +98,15 @@ export function PanelTabContent({
         <InternalOpsPanel
           vertical={preset.vertical}
           operations={workspace.internalOps}
-          onAdjustSupply={async (id, delta) => { await apiClient.adjustSupplyStock(session, id, delta); }}
+          onAdjustSupply={(id, delta) => onAction(() => apiClient.adjustSupplyStock(session, id, delta))}
           onCreateSupply={async (payload) => { await apiClient.createSupply(session, payload); }}
           onUpdateSupply={async (id, payload) => { await apiClient.updateSupply(session, id, payload); }}
           onDeleteSupply={async (id) => { await apiClient.deleteSupply(session, id); }}
-          onUpdateAssetCondition={async (id, condition) => { await apiClient.updateAssetCondition(session, id, condition); }}
+          onUpdateAssetCondition={(id, condition) => onAction(() => apiClient.updateAssetCondition(session, id, condition))}
           onCreateAsset={async (payload) => { await apiClient.createAsset(session, payload); }}
           onUpdateAsset={async (id, payload) => { await apiClient.updateAsset(session, id, payload); }}
           onDeleteAsset={async (id) => { await apiClient.deleteAsset(session, id); }}
-          onToggleExpenseStatus={async (id, status) => { await apiClient.updateExpenseStatus(session, id, status); }}
+          onToggleExpenseStatus={(id, status) => onAction(() => apiClient.updateExpenseStatus(session, id, status))}
           onCreateExpense={async (payload) => { await apiClient.createExpense(session, payload); }}
           onUpdateExpense={async (id, payload) => { await apiClient.updateExpense(session, id, payload); }}
           onDeleteExpense={async (id) => { await apiClient.deleteExpense(session, id); }}

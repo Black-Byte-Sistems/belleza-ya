@@ -3,6 +3,7 @@ import { computeDailyCashSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString, toCoDateString } from '../domain/slots.js';
 import { buildReviewsSummary, getAutomationSummaryOp } from './memory-automations-op.js';
+import { releaseExpiredHolds } from './memory-holds.js';
 import {
   requireTenantById,
   resolveRoster,
@@ -28,6 +29,7 @@ export function getBarberDashboardOp(
   }
   const tenant = requireTenantById(state, params.tenantId);
   const isOwner = params.actorRole === UserRole.OWNER;
+  releaseExpiredHolds(state, tenant.id, Date.now());
 
   const visibleStaff = state.staff.filter(
     (s) => s.tenantId === tenant.id && s.isActive && (isOwner || s.id === params.actorUserId),

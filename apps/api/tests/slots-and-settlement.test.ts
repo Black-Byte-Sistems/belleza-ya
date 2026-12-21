@@ -7,10 +7,12 @@ import { computeAvailableSlots } from '../src/domain/slots.js';
 
 describe('Domain: computeAvailableSlots', () => {
   const workDate = '2026-12-07';
+  const nowMs = Date.parse('2026-12-06T12:00:00-05:00');
 
   it('marks slots unavailable when overlapping blocks, active bookings, or shift boundaries', () => {
     const slots = computeAvailableSlots({
       workDate,
+      nowMs,
       shiftStart: '09:00',
       shiftEnd: '19:00',
       durationMinutes: 45,
@@ -51,6 +53,7 @@ describe('Domain: computeAvailableSlots', () => {
   it('returns empty grid when barber is not working', () => {
     const slots = computeAvailableSlots({
       workDate,
+      nowMs,
       shiftStart: '09:00',
       shiftEnd: '19:00',
       durationMinutes: 30,
@@ -134,7 +137,8 @@ describe('Domain: computeDailyCashSummary', () => {
     const andres = summary.byBarber.find((b) => b.staffId === 'b1');
     const camilo = summary.byBarber.find((b) => b.staffId === 'b2');
     assert.equal(andres?.collectedPersonalNequiCents, 25_000_00);
-    assert.equal(andres?.netPayoutCents, 2_000_00);
+    assert.equal(andres?.tipsCents, 5_000_00);
+    assert.equal(andres?.netPayoutCents, 7_000_00);
     assert.equal(camilo?.netPayoutCents, 23_850_00);
   });
 });

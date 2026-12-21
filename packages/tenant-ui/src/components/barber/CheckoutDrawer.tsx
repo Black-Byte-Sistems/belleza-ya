@@ -34,11 +34,13 @@ export function CheckoutDrawer({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
   const [applyFreeReward, setApplyFreeReward] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!appointment) return;
     setQuantities({});
     setTipCents(0);
+    setError(null);
     setPaymentMethod(appointment.paymentMethod);
     setApplyFreeReward(Boolean(loyalty?.hasFreeReward));
   }, [appointment, loyalty?.hasFreeReward]);
@@ -73,6 +75,7 @@ export function CheckoutDrawer({
 
   const handleConfirm = async (): Promise<void> => {
     setSaving(true);
+    setError(null);
     try {
       await onConfirm({
         tenantId: tenant.id,
@@ -85,6 +88,8 @@ export function CheckoutDrawer({
         applyFreeReward,
       });
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos registrar el cobro.');
     } finally {
       setSaving(false);
     }
@@ -147,6 +152,8 @@ export function CheckoutDrawer({
             ))}
           </div>
         </div>
+
+        {error && <p role="alert" className="rounded-xl border border-neon-rojo/60 bg-neon-rojo/15 p-3 text-sm text-crema">{error}</p>}
 
         <div className="flex items-center justify-between border-t border-linea pt-3">
           <div>

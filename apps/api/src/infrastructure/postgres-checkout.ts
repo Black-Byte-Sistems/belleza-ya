@@ -177,6 +177,14 @@ export async function pgUpdateAppointmentStatus(
       throw new StoreError(403, 'Not authorized to update another barber appointment');
     }
     if (row.status === AppointmentStatus.COMPLETED) throw new StoreError(409, 'Completed appointments cannot change status');
+    if (params.status === AppointmentStatus.CONFIRMED) {
+      const blocked = await client.query(
+        `SELECT 1 FROM staff_blocks b JOIN appointments a ON a.tenant_id = b.tenant_id AND a.staff_id = b.staff_id
+         WHERE a.tenant_id = $1 AND a.id = $2 AND b.block_range && a.slot_range`,
+        [params.tenantId, params.appointmentId],
+      );
+      if (blocked.rowCount) throw new StoreError(409, 'Requested time slot overlaps a chair block');
+    }
     await client.query(`UPDATE appointments SET status = $3 WHERE tenant_id = $1 AND id = $2`, [params.tenantId, params.appointmentId, params.status]);
     const full = await client.query<AppointmentRow>(
       `SELECT a.id, a.tenant_id, a.staff_id, u.full_name AS staff_name, c.full_name AS customer_name, c.phone AS customer_phone,

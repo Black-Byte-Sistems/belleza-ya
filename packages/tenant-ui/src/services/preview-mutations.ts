@@ -1,6 +1,7 @@
 import {
   AppointmentStatus,
   CatalogItemType,
+  PaymentMethod,
   PaymentStatus,
   type AppointmentDto,
   type CatalogItemDto,
@@ -9,9 +10,31 @@ import {
   type TenantPublicSummary,
   type UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
-import type { BookingInput, BookingReceipt, CheckoutInput } from '../types/index.js';
+import type { BookingInput, BookingReceipt, CheckoutInput, StatusUpdateInput } from '../types/index.js';
 import { computeDepositPreview, normalizePhone } from './format.js';
 import type { PreviewState } from './preview-seed.js';
+
+function hasActiveBooking(state: PreviewState, staffId: string, startMs: number, endMs: number, ignoredId?: string): boolean {
+  return state.appointments.some(
+    (a) =>
+      a.staffId === staffId &&
+      a.id !== ignoredId &&
+      (a.status === AppointmentStatus.PENDING || a.status === AppointmentStatus.CONFIRMED) &&
+      startMs < new Date(a.endIso).getTime() &&
+      new Date(a.startIso).getTime() < endMs,
+  );
+}
+
+export function applyStatusMutation(state: PreviewState, input: StatusUpdateInput): PreviewState {
+  const appt = state.appointments.find((a) => a.id === input.appointmentId);
+  if (!appt) throw new Error('Cita no encontrada.');
+  const startMs = new Date(appt.startIso).getTime();
+  const endMs = new Date(appt.endIso).getTime();
+  if (input.status === AppointmentStatus.CONFIRMED && hasActiveBooking(state, appt.staffId, startMs, endMs, appt.id)) {
+    throw new Error('Esa hora ya está ocupada. Elige otra.');
+  }
+  return { ...state, appointments: state.appointments.map((a) => (a.id === appt.id ? { ...a, status: input.status } : a)) };
+}
 
 export function applyBookingMutation(
   state: PreviewState,
@@ -27,15 +50,7 @@ export function applyBookingMutation(
 
   const startMs = new Date(input.startIso).getTime();
   const endMs = new Date(input.endIso).getTime();
-  const conflict = state.appointments.some(
-    (a) =>
-      a.tenantId === tenant.id &&
-      a.staffId === staff.id &&
-      (a.status === AppointmentStatus.PENDING || a.status === AppointmentStatus.CONFIRMED) &&
-      startMs < new Date(a.endIso).getTime() &&
-      new Date(a.startIso).getTime() < endMs,
-  );
-  if (conflict) throw new Error('Ese horario se acaba de ocupar. Elige otra hora.');
+  if (hasActiveBooking(state, staff.id, startMs, endMs)) throw new Error('Ese horario se acaba de ocupar. Elige otra hora.');
 
   const phone = normalizePhone(input.customerPhone);
   const { depositCents, balanceDueCents } = computeDepositPreview(
@@ -55,7 +70,7 @@ export function applyBookingMutation(
     serviceName: service.name,
     startIso: input.startIso,
     endIso: input.endIso,
-    status: AppointmentStatus.CONFIRMED,
+    status: input.paymentMethod === PaymentMethod.WOMPI ? AppointmentStatus.PENDING : AppointmentStatus.CONFIRMED,
     paymentMethod: input.paymentMethod,
     paymentStatus: PaymentStatus.PENDING,
     servicePriceCents: service.salePriceCents,
@@ -168,7 +183,11 @@ export function applyTenantSettingsMutation(
     return updatedTenant;
   });
   if (!updatedTenant) throw new Error('Negocio no encontrado.');
-  return { nextState: { ...state, tenants: nextTenants }, tenant: updatedTenant };
+  const nextStaff =
+    patch.defaultOpenTime && patch.defaultCloseTime
+      ? state.staff.map((s) => (s.tenantId === tenantId ? { ...s, shiftStart: patch.defaultOpenTime!, shiftEnd: patch.defaultCloseTime! } : s))
+      : state.staff;
+  return { nextState: { ...state, tenants: nextTenants, staff: nextStaff }, tenant: updatedTenant };
 }
 
 export function applyCreateCatalogMutation(

@@ -10,12 +10,13 @@ import {
   type TenantReviewsSummaryDto,
 } from '@belleza-ya/shared';
 import type { CompleteAppointmentResult, TenantDetailsDto } from '../src/infrastructure/store-port.js';
-import { apiJson, bookSlot, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
+import { apiJson, bookSlot, futureWeekday, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
 
 describe('Deposits, Maps settings, Verified Reviews & 24h/2h/30d Automations', () => {
   let server: Server;
   let baseUrl: string;
-  const workDate = '2026-12-07';
+  const workDate = futureWeekday(3);
+  const nextDate = futureWeekday(4);
 
   before(async () => {
     const started = await startTestServer();
@@ -127,7 +128,7 @@ describe('Deposits, Maps settings, Verified Reviews & 24h/2h/30d Automations', (
 
     const returnBooking = await bookSlot(baseUrl, 'atelier-luna-nails', {
       staffId: valentina.id, serviceId: semi.id, customerName: 'Sofía Mora', customerPhone: '3112223344',
-      startIso: '2026-12-08T10:00:00-05:00', paymentMethod: PaymentMethod.CASH,
+      startIso: `${nextDate}T10:00:00-05:00`, paymentMethod: PaymentMethod.CASH,
     });
     assert.equal(returnBooking.status, 201);
 

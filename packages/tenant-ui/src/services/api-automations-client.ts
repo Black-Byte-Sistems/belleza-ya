@@ -12,24 +12,24 @@ import {
   fetchApiJson,
   notifyApiListeners,
   previewStore,
-  withApiFallback,
+  apiOrDemo,
 } from './api-transport.js';
 
 export const automationsApiMethods = {
   async getTenantReviews(slug: string): Promise<TenantReviewsSummaryDto> {
-    return withApiFallback(
+    return apiOrDemo(
       () => fetchApiJson<TenantReviewsSummaryDto>(`/api/v1/tenants/${encodeURIComponent(slug)}/reviews`),
       () => previewStore.getTenantReviews(slug),
     );
   },
   async getReviewPrompt(token: string): Promise<ReviewPromptDetailsDto> {
-    return withApiFallback(
+    return apiOrDemo(
       () => fetchApiJson<ReviewPromptDetailsDto>(`/api/v1/reviews/by-token/${encodeURIComponent(token)}`),
       () => previewStore.getReviewPrompt(token),
     );
   },
   async submitReview(token: string, payload: CreateClientReviewPayload): Promise<ClientReviewDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ review: ClientReviewDto }>(`/api/v1/reviews/by-token/${encodeURIComponent(token)}`, {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -39,14 +39,14 @@ export const automationsApiMethods = {
     }, () => previewStore.submitReview(token, payload));
   },
   async runAutomations(session: AuthSessionDto): Promise<AutomationSummaryDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<AutomationSummaryDto>('/api/v1/barber/automations/run', { method: 'POST', body: '{}' }, session.token);
       notifyApiListeners();
       return res;
     }, () => previewStore.runAutomations(session.user.tenantId));
   },
   async updateStaffProfile(session: AuthSessionDto, payload: UpdateStaffProfilePayload): Promise<BarberRosterDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<BarberRosterDto>(
         '/api/v1/barber/staff/profile',
         { method: 'PATCH', body: JSON.stringify(payload) },

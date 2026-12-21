@@ -9,6 +9,7 @@ interface EsteticaStepScheduleProps {
   readonly selectedSlot: TimeSlotDto | null;
   readonly onSelectSlot: (slot: TimeSlotDto) => void;
   readonly loadingSlots: boolean;
+  readonly slotsError: string | null;
   readonly specialistName: string;
   readonly onBack: () => void;
   readonly onContinue: () => void;
@@ -22,6 +23,7 @@ export function EsteticaStepSchedule({
   selectedSlot,
   onSelectSlot,
   loadingSlots,
+  slotsError,
   specialistName,
   onBack,
   onContinue,
@@ -64,6 +66,8 @@ export function EsteticaStepSchedule({
           <p className="py-6 text-center text-sm text-suave">
             Consultando agenda disponible...
           </p>
+        ) : slotsError ? (
+          <p role="alert" className="py-6 text-center text-sm text-crema">{slotsError}</p>
         ) : slots.length === 0 || freeCount === 0 ? (
           <p className="py-6 text-center text-sm text-suave">
             No quedan espacios disponibles este día con {specialistName}. Prueba otra fecha arriba.
