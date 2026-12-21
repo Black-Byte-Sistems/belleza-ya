@@ -9,6 +9,8 @@ import {
 } from '@belleza-ya/shared';
 import type { BarberWorkspaceData, LoginInput, TenantBootstrapData } from '../types/index.js';
 import { getTodayDateKey, normalizePhone, toLocalDateKey } from './format.js';
+import { queryAutomationSummary, queryTenantReviews } from './preview-automations.js';
+import { queryInternalOps } from './preview-internal-ops.js';
 import { computeDailyCashSummary } from './preview-ledger.js';
 import type { PreviewState } from './preview-seed.js';
 import { computeAvailableSlots } from './slots.js';
@@ -24,6 +26,8 @@ export function getRosterForDateFromState(state: PreviewState, tenantId: string,
         tenantId: s.tenantId,
         fullName: s.fullName,
         role: s.role,
+        specialty: s.specialty ?? null,
+        avatarUrl: s.avatarUrl ?? null,
         canAcceptAppointments: canAccept,
         serviceCommissionBps: s.serviceCommissionBps,
         productCommissionBps: s.productCommissionBps,
@@ -40,8 +44,8 @@ export function queryTenants(state: PreviewState, vertical?: BusinessVertical): 
 }
 
 export function queryTenantBootstrap(state: PreviewState, slug: string, workDate: string): TenantBootstrapData {
-  const tenant = state.tenants.find((t) => t.slug === slug) ?? state.tenants[0];
-  if (!tenant) throw new Error('No hay negocios configurados.');
+  const tenant = state.tenants.find((t) => t.slug === slug);
+  if (!tenant) throw new Error('No encontramos este negocio en el enlace indicado.');
   const items = state.catalog.filter((c) => c.tenantId === tenant.id);
   return {
     tenant,
@@ -75,11 +79,23 @@ export function queryLoyalty(state: PreviewState, tenantId: string, phone: strin
 }
 
 export function authenticatePreviewStaff(state: PreviewState, input: LoginInput): AuthSessionDto {
-  const tenant = state.tenants.find((t) => t.slug === input.tenantSlug);
-  const staff = state.staff.find(
-    (s) => s.tenantId === tenant?.id && s.email.toLowerCase() === input.email.trim().toLowerCase() && s.password === input.password,
-  );
-  if (!tenant || !staff) throw new Error('Correo o contraseña incorrectos.');
+  const email = input.email.trim().toLowerCase();
+  const scopedTenant = input.tenantSlug
+    ? state.tenants.find((t) => t.slug === input.tenantSlug)
+    : undefined;
+  if (input.tenantSlug && !scopedTenant) {
+    throw new Error('Correo o contraseña incorrectos.');
+  }
+  const matches = state.staff.filter((s) => {
+    if (s.email.toLowerCase() !== email || s.password !== input.password) return false;
+    return scopedTenant ? s.tenantId === scopedTenant.id : true;
+  });
+  if (matches.length !== 1) {
+    throw new Error('Correo o contraseña incorrectos.');
+  }
+  const staff = matches[0]!;
+  const tenant = scopedTenant ?? state.tenants.find((t) => t.id === staff.tenantId);
+  if (!tenant) throw new Error('Correo o contraseña incorrectos.');
   return {
     token: `preview-${staff.id}`,
     user: {
@@ -116,5 +132,8 @@ export function queryWorkspace(state: PreviewState, tenantId: string, staffFilte
     blocks,
     cashSummary: computeDailyCashSummary(today, scopedStaff, appointments, state.extraCommissions),
     loyaltyByPhone,
+    reviewsSummary: queryTenantReviews(state, tenant.slug),
+    automationSummary: queryAutomationSummary(state, tenant),
+    ...(staffFilterId ? {} : { internalOps: queryInternalOps(state, tenantId) }),
   };
 }

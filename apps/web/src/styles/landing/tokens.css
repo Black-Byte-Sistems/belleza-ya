@@ -1,25 +1,26 @@
-/* Alias cortos de los colores del tema de Tailwind (index.css), para las reglas de coreografía de la portada.
-   La fuente de verdad de los colores y tipografías es el @theme: aquí solo se les da nombre corto. */
-:root{
-  --canvas:var(--color-canvas);
-  --panel:var(--color-panel);
-  --panel-2:var(--color-panel-2);
-  --neon-rojo:var(--color-neon-rojo);
-  --neon-azul:var(--color-neon-azul);
-  --accent:var(--color-acento);
-  --accent-hover:var(--color-acento-hover);
-  --accent-muted:rgba(255,210,31,.18);
-  --text-primary:var(--color-crema);
-  --text-secondary:var(--color-suave);
-  --line:var(--color-linea);
-  --line-strong:var(--color-linea-fuerte);
-  --tinta:var(--color-tinta);
-  --e-out:var(--ease-salida);
-  --e-io:var(--ease-vaiven);
-  --tshadow:0 1px 2px rgba(10,4,9,.95),0 3px 12px rgba(10,4,9,.78),0 10px 44px rgba(10,4,9,.8);
-  --borde:clamp(20px,5vw,84px);
-  --display:var(--font-display);
-  --cuerpo:var(--font-cuerpo);
-  --mono:var(--font-etiqueta);
-  --tubo:var(--font-tubo);
+:root {
+  --ink: #141821;
+  --dark: #0f141e;
+  --mid: #433a2d;
+  --brass: #b8893a;
+  --brass-hi: #d2a65a;
+  --bone: #f1eee8;
+  --cream: #f1eee8;
+  --paper: #f7f4ed;
+  --body-ink: #2b2f38;
+  --caption-ink: #30343d;
+  --oxblood: #8b1e3f;
+  --oxblood-hi: #a3254c;
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --wide: 'Archivo', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --body: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'DM Mono', ui-monospace, Consolas, monospace;
+  --u: clamp(0.68px, calc(100vw / 1720), 0.88px);
+}
+@media (max-width: 1023px) {
+  :root { --u: clamp(0.66px, calc(100vw / 1080), 0.84px); }
+}
+@media (max-width: 767px) {
+  :root { --u: calc(100vw / 420); }
 }

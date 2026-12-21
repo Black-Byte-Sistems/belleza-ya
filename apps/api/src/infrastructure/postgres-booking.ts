@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import { AppointmentStatus, PaymentMethod, PaymentStatus, type LoyaltyState } from '@belleza-ya/shared';
+import { computeDepositCents, validateOptionalEmail } from '../domain/automations.js';
 import { StoreError } from '../domain/errors.js';
 import { formatMsAsCoIso, parseCoDateTimeToMs, toCoDateString } from '../domain/slots.js';
 import { normalizePhone } from './memory-state.js';
@@ -22,6 +23,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
   }
   const customerName = input.customerName.trim();
   const phone = normalizePhone(input.customerPhone);
+  const customerEmail = validateOptionalEmail(input.customerEmail);
   if (customerName.length < 2 || phone.length < 7) {
     throw new StoreError(400, 'Valid customerName and customerPhone are required');
   }
@@ -47,7 +49,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
 
     const workDate = toCoDateString(startMs);
     const staffRes = await client.query<StaffRow>(
-      `SELECT u.id, u.tenant_id, u.full_name, u.email, u.password_hash, u.role, u.can_accept_appointments,
+      `SELECT u.id, u.tenant_id, u.full_name, u.email, u.password_hash, u.role, u.specialty, u.avatar_url, u.can_accept_appointments,
               u.service_commission_bps, u.product_commission_bps, u.is_active,
               r.is_working, r.shift_start::text, r.shift_end::text
        FROM users u
@@ -90,10 +92,10 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
     }
 
     const custRes = await client.query<{ id: string; full_name: string; phone: string; stamps_count: number; has_free_reward: boolean }>(
-      `INSERT INTO customers (tenant_id, full_name, phone) VALUES ($1, $2, $3)
-       ON CONFLICT (tenant_id, phone) DO UPDATE SET full_name = customers.full_name
+      `INSERT INTO customers (tenant_id, full_name, phone, email) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE($4, customers.email)
        RETURNING id, full_name, phone, stamps_count, has_free_reward`,
-      [tenant.id, customerName, phone],
+      [tenant.id, customerName, phone, customerEmail],
     );
     const customer = custRes.rows[0];
     if (!customer) throw new StoreError(500, 'Failed to persist customer');
@@ -104,14 +106,20 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
     );
 
     const status = input.paymentMethod === PaymentMethod.WOMPI ? AppointmentStatus.PENDING : AppointmentStatus.CONFIRMED;
+    const depositCents = computeDepositCents(Number(service.sale_price_cents), tenant.depositPercent, input.paymentMethod);
     const insertRes = await client.query<{ id: string }>(
-      `INSERT INTO appointments (tenant_id, staff_id, customer_id, service_id, slot_range, status, payment_method, payment_status)
-       VALUES ($1, $2, $3, $4, tsrange(($5::timestamptz AT TIME ZONE 'America/Bogota'), ($6::timestamptz AT TIME ZONE 'America/Bogota'), '[)'), $7, $8, $9)
+      `INSERT INTO appointments (tenant_id, staff_id, customer_id, customer_email, service_id, slot_range, status, payment_method, payment_status, deposit_cents)
+       VALUES ($1, $2, $3, $4, $5, tsrange(($6::timestamptz AT TIME ZONE 'America/Bogota'), ($7::timestamptz AT TIME ZONE 'America/Bogota'), '[)'), $8, $9, $10, $11)
        RETURNING id`,
-      [tenant.id, staffRow.id, customer.id, service.id, startIso, endIso, status, input.paymentMethod, PaymentStatus.PENDING],
+      [tenant.id, staffRow.id, customer.id, customerEmail, service.id, startIso, endIso, status, input.paymentMethod, PaymentStatus.PENDING, depositCents],
     );
     const apptId = insertRes.rows[0]?.id;
     if (!apptId) throw new StoreError(500, 'Failed to create appointment');
+
+    await client.query(
+      `UPDATE automation_logs SET returned_appointment_id = $3 WHERE tenant_id = $1 AND customer_id = $2 AND kind = 'reactivation_30d' AND returned_appointment_id IS NULL`,
+      [tenant.id, customer.id, apptId],
+    );
 
     const row: AppointmentRow = {
       id: apptId,
@@ -120,6 +128,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       staff_name: staffRow.full_name,
       customer_name: customer.full_name,
       customer_phone: customer.phone,
+      customer_email: customerEmail,
       service_id: service.id,
       service_name: service.name,
       start_iso: startIso,
@@ -128,10 +137,12 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       payment_method: input.paymentMethod,
       payment_status: PaymentStatus.PENDING,
       service_price_cents: service.sale_price_cents,
+      deposit_cents: depositCents,
       extras_total_cents: 0,
       tip_cents: 0,
       total_cents: service.sale_price_cents,
       free_reward_applied: false,
+      review_token: null,
     };
     const loyalty: LoyaltyState = {
       stampsCount: customer.stamps_count,

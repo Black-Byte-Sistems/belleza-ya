@@ -16,6 +16,7 @@ import type {
   RosterOverride,
   StaffRecord,
 } from './memory-types.js';
+import { buildInitialApiInternalOps } from './seed-internal-ops.js';
 import {
   LOW_STOCK_THRESHOLD,
   SEED_CATALOG,
@@ -42,6 +43,7 @@ export function createSeededMemoryState(defaultLoyaltyThreshold: number): Memory
     isActive: true,
   }));
   const catalog: CatalogRecord[] = SEED_CATALOG.map((c) => ({ ...c }));
+  const ops = buildInitialApiInternalOps(tenants);
 
   return {
     tenants,
@@ -55,6 +57,11 @@ export function createSeededMemoryState(defaultLoyaltyThreshold: number): Memory
     inventoryMovements: [],
     loyaltyLogCount: { count: 0 },
     consentLogs: [],
+    reviews: [],
+    automationLogs: [],
+    supplies: ops.supplies,
+    assets: ops.assets,
+    expenses: ops.expenses,
     idempotencyKeys: new Map(),
   };
 }
@@ -91,6 +98,8 @@ export function toBarberRosterDto(staff: StaffRecord, workDate: string, roster: 
     tenantId: staff.tenantId,
     fullName: staff.fullName,
     role: staff.role,
+    specialty: staff.specialty ?? null,
+    avatarUrl: staff.avatarUrl ?? null,
     canAcceptAppointments: staff.canAcceptAppointments,
     serviceCommissionBps: staff.serviceCommissionBps,
     productCommissionBps: staff.productCommissionBps,
@@ -111,6 +120,7 @@ export function toCatalogItemDto(item: CatalogRecord): CatalogItemDto {
     salePriceCents: item.salePriceCents,
     stockQuantity: item.stockQuantity,
     lowStockAlert: item.itemType === CatalogItemType.PRODUCT && item.stockQuantity <= LOW_STOCK_THRESHOLD,
+    imageUrl: item.imageUrl ?? null,
   };
 }
 
@@ -124,6 +134,7 @@ export function toAppointmentDto(state: MemoryState, appt: AppointmentRecord): A
     staffName: barber?.fullName ?? 'Barbero',
     customerName: appt.customerName,
     customerPhone: appt.customerPhone,
+    customerEmail: appt.customerEmail,
     serviceId: appt.serviceId,
     serviceName: service?.name ?? 'Servicio',
     startIso: appt.startIso,
@@ -132,10 +143,13 @@ export function toAppointmentDto(state: MemoryState, appt: AppointmentRecord): A
     paymentMethod: appt.paymentMethod,
     paymentStatus: appt.paymentStatus,
     servicePriceCents: appt.servicePriceCents,
+    depositCents: appt.depositCents,
+    balanceDueCents: Math.max(0, appt.totalCents - appt.depositCents),
     extrasTotalCents: appt.extrasTotalCents,
     tipCents: appt.tipCents,
     totalCents: appt.totalCents,
     freeRewardApplied: appt.freeRewardApplied,
+    reviewToken: appt.reviewToken,
   };
 }
 

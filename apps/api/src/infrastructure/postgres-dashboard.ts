@@ -18,7 +18,13 @@ import type { BarberDashboardDto } from './store-port.js';
 
 export async function pgGetBarberDashboard(
   pool: Pool,
-  params: { readonly tenantId: string; readonly actorUserId: string; readonly actorRole: UserRole; readonly date: string },
+  params: {
+    readonly tenantId: string;
+    readonly actorUserId: string;
+    readonly actorRole: UserRole;
+    readonly date: string;
+    readonly scope?: 'day' | 'month';
+  },
 ): Promise<BarberDashboardDto> {
   if (!isValidDateString(params.date)) throw new StoreError(400, 'Invalid date format, expected YYYY-MM-DD');
   const tenant = await findTenantById(pool, params.tenantId);
@@ -41,8 +47,14 @@ export async function pgGetBarberDashboard(
       scopedArgs,
     );
 
+    const apptDateFilter =
+      params.scope === 'month'
+        ? `date_trunc('month', lower(a.slot_range)) = date_trunc('month', $2::date)`
+        : `lower(a.slot_range)::date = $2::date`;
+
     const apptRes = await client.query<AppointmentRow>(
       `SELECT a.id, a.tenant_id, a.staff_id, u.full_name AS staff_name, c.full_name AS customer_name, c.phone AS customer_phone,
+              COALESCE(a.customer_email, c.email) AS customer_email, a.deposit_cents, a.review_token,
               a.service_id, s.name AS service_name, a.status, a.payment_method, a.payment_status,
               to_char(lower(a.slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS start_iso,
               to_char(upper(a.slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS end_iso,
@@ -56,7 +68,7 @@ export async function pgGetBarberDashboard(
        JOIN customers c ON c.id = a.customer_id
        JOIN catalog_items s ON s.id = a.service_id
        LEFT JOIN invoices i ON i.appointment_id = a.id
-       WHERE a.tenant_id = $1 AND lower(a.slot_range)::date = $2::date ${apptStaffFilter}
+       WHERE a.tenant_id = $1 AND ${apptDateFilter} ${apptStaffFilter}
        ORDER BY lower(a.slot_range) ASC`,
       scopedArgs,
     );

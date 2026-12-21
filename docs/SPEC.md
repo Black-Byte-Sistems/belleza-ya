@@ -18,18 +18,23 @@ Belleza-Ya digitaliza la operación diaria de **barberías, peluquerías y comer
 6. **Tarjeta de Fidelidad 5 + 1:** acumulación por teléfono dentro de cada tenant; 5 servicios completados habilitan el 6.º corte gratis mediante `loyalty_transactions` y validación OTP/PIN o aplicación directa por el barbero en silla.
 7. **Tres Portales Independientes & Personalización JSONB:** separación estricta entre la **Web Promocional** (`apps/web`, solo venta y captación) y dos portales operativos por vertical (`apps/barberia` y `apps/estetica`), con personalización de paleta, logo, frase corta y campos propios en `branding_json` + alta de servicios/precios por dueño (`PATCH /api/v1/barber/settings`, `POST /api/v1/barber/catalog`).
 8. **Suscripciones SaaS y PWA Móvil:** gestión de planes (`plans` / `subscriptions`) e interfaces mobile-first instalables (PWA independiente por vertical / empaquetado Android APK o Tauri `.exe`).
+9. **Agenda con Calendario Mensual & Control Interno del Local (Solo Dueño):**
+   * **Calendario mensual en el panel (`AgendaCalendarView`):** tanto el dueño como cada barbero/estilista navegan por mes y día para revisar historial de días pasados, citas de hoy y próximas reservas (`GET /api/v1/barber/dashboard?scope=month`).
+   * **Insumos internos consumibles (`tenant_supplies`):** control de stock con botones rápidos (`−1`, `+1`, `+5`) y alertas de reposición para talco, cuchillas, aceite de máquinas, esponjas, cuelleros, ponchos (o acetona, guantes, limas y geles en estética), separados del catálogo público de venta.
+   * **Equipos y mobiliario (`tenant_assets`):** registro de máquinas, trimmers, espejos LED, sillas hidráulicas, lámparas UV, tornos y esterilizadores con cantidad, ubicación, valor estimado y estado (`operational` / `maintenance` / `replace`).
+   * **Recibos y gastos operativos (`tenant_expenses`):** control de energía/luz, agua, internet, arriendo y mantenimientos con fecha límite y cambio 1-clic `pending` ⇄ `paid`, protegido en API exclusivamente para rol `owner` (`403` para `staff`).
 
 ### Fase 2 — Marketplace & Domicilios ("Tipo Rappi")
 1. Catálogo unificado de comercios (salones, manicure/pedicure a domicilio, distribuidoras de belleza y tiendas naturistas).
 2. Gestión de cobertura geográfica, tarifas de envío y estados de domicilio (`requested` ➔ `assigned` ➔ `in_transit` ➔ `delivered`).
 3. Liquidación transparente separando valor del servicio/producto, costo de domicilio y comisión de plataforma.
 
-## 3. Portada Pública (GitHub Pages)
+## 3. Portada Pública (`apps/web` — Trazzo)
 
-Página de presentación para dueños de barbería. Una sola llamada a la acción: el formulario de interesados.
+Página comercial pura para dueños de barberías y estudios de uñas/estética.
 
-1. **Hero:** una navaja se abre con el scroll dentro de una barbería de noche (neón rojo y azul) y cuatro mensajes acompañan el recorrido: agenda, caja y comisiones, y el cierre "Corta el desorden".
-2. **Momento interactivo:** el visitante mantiene presionado un botón y la navaja "afeita" un tablero de mensajes y papelitos hasta dejar la agenda y la caja en orden.
-3. **Secciones:** cómo funciona (3 pasos), funciones (agenda sin cruces, caja, comisiones, inventario, fidelidad 5 + 1, reportes con snapshots), pagos (Wompi, Nequi con QR y efectivo directo al comercio), precios (planes Básico y Pro, mensual o anual, con precio **por anunciar**), preguntas frecuentes y formulario.
-4. **Formulario:** nombre, barbería y WhatsApp, con autorización de datos (Ley 1581). Con el número del negocio configurado (`VITE_WHATSAPP_NUMERO`) abre WhatsApp con el mensaje escrito; sin número avisa que es una muestra y no envía nada.
-5. **Contenido de ejemplo:** las pantallas, nombres y valores de la portada son ilustrativos y el pie de página lo aclara. El fondo del hero es una imagen generada que se reemplazará por fotos reales.
+1. **Hero Walk-In (`#inicio`):** puertas dobles de nogal y latón se abren con el scroll suave (`lenis`) revelando la silla con vapor y el cierre *"Tu silla está lista."*
+2. **Momento interactivo (`#desorden`):** el visitante mantiene presionado el botón de latón y el filo barre chats, fiados y llamadas perdidas hasta descubrir la agenda organizada y la caja cuadrada (con selector Barbería / Estética).
+3. **Secciones completas:** historia y demos (`#historia`, `#portales`), cómo funciona en 3 pasos (`#como-funciona`), 6 funciones con **Tarjeta de Fidelidad 5 + 1 interactiva** (5 visitas = 6.º corte/servicio gratis), flujo directo de pagos (`#pagos`), 3 calculadoras imprimiendo recibos térmicos (`#tarifas`), planes `Básico` y `Pro` leídos de `@belleza-ya/shared` (`#planes`), descarga multiplataforma (`#apps`) y 7 preguntas frecuentes en acordeón (`#preguntas`).
+4. **Formulario (`#probar`):** nombre, negocio y WhatsApp con autorización Ley 1581 y honeypot `_hp_website`.
+5. **Contenido ilustrativo:** el pie acredita a **Black Byte Sistems** y aclara que las pantallas y cifras de muestra son ilustrativas.

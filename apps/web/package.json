@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@belleza-ya/shared": "*",
+    "animejs": "^5.1.0",
+    "lenis": "^1.3.32",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

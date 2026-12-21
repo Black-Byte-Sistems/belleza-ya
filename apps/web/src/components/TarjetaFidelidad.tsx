@@ -1,4 +1,4 @@
-// Tarjeta de fidelidad de muestra (5 + 1, docs/SPEC.md): cada toque pone un sello; con los cinco, el sexto corte
+// Tarjeta de fidelidad de muestra (5 + 1, docs/SPEC.md): cada toque pone un sello; con los cinco, la sexta visita
 // es gratis. Un toque más la vacía.
 import { useState } from 'react';
 
@@ -20,7 +20,7 @@ export function TarjetaFidelidad() {
         ))}
       </span>
       <span className="tarjeta-txt" id="tarjetaEstado" aria-live="polite">
-        {llena ? 'El sexto corte es gratis.' : 'Toca para sellar'}
+        {llena ? 'La sexta visita es gratis.' : 'Toca para sellar'}
       </span>
     </button>
   );

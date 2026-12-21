@@ -25,7 +25,7 @@ import type {
   TenantDetailsDto,
 } from './store-port.js';
 
-const TENANT_COLS = `id, slug, vertical, business_name, loyalty_threshold, wompi_public_key, nequi_qr_phone, open_days_label, default_open_time::text, default_close_time::text, branding_json`;
+const TENANT_COLS = `id, slug, vertical, business_name, loyalty_threshold, wompi_public_key, nequi_qr_phone, open_days_label, default_open_time::text, default_close_time::text, deposit_percent, maps_url, reminders_enabled, reviews_enabled, reactivation_days, branding_json`;
 
 export async function findTenantBySlug(pool: Pool, slug: string): Promise<TenantPublicSummary> {
   const res = await pool.query<TenantRow>(`SELECT ${TENANT_COLS} FROM tenants WHERE slug = $1 AND is_active = TRUE`, [slug]);
@@ -55,7 +55,7 @@ export async function pgListTenants(pool: Pool, vertical?: BusinessVertical): Pr
 
 export async function queryStaffWithRoster(client: PoolClient, tenantId: string, workDate: string): Promise<StaffRow[]> {
   const res = await client.query<StaffRow>(
-    `SELECT u.id, u.tenant_id, u.full_name, u.email, u.password_hash, u.role, u.can_accept_appointments,
+    `SELECT u.id, u.tenant_id, u.full_name, u.email, u.password_hash, u.role, u.specialty, u.avatar_url, u.can_accept_appointments,
             u.service_commission_bps, u.product_commission_bps, u.is_active,
             r.is_working, r.shift_start::text, r.shift_end::text
      FROM users u
@@ -79,7 +79,7 @@ export async function pgGetTenantDetails(pool: Pool, slug: string, date: string)
       .filter((b) => b.isWorkingToday);
 
     const catRes = await client.query<CatalogRow>(
-      `SELECT id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity
+      `SELECT id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity, image_url
        FROM catalog_items WHERE tenant_id = $1 AND is_active = TRUE ORDER BY name ASC`,
       [tenant.id],
     );

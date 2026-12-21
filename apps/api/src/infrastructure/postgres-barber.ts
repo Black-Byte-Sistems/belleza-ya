@@ -13,34 +13,72 @@ import { mapRosterRow, withTenantTx, type StaffRow } from './postgres-helpers.js
 import { findTenantById, findTenantBySlug, queryStaffWithRoster } from './postgres-public.js';
 import type { AuthenticateStaffInput, CreateBlockInput, UpdateRosterInput } from './store-port.js';
 export { pgGetBarberDashboard } from './postgres-dashboard.js';
+export { pgUpdateStaffProfile } from './postgres-staff.js';
 
 const VALID_BLOCK_REASONS = new Set<string>(Object.values(ScheduleBlockReason));
 
-export async function pgAuthenticateStaff(pool: Pool, input: AuthenticateStaffInput): Promise<AuthSessionUser | null> {
-  const tenant = await findTenantBySlug(pool, input.tenantSlug).catch(() => null);
-  if (!tenant) return null;
+type ScopedStaffRow = StaffRow & {
+  readonly tenant_slug: string;
+  readonly vertical: AuthSessionUser['vertical'];
+  readonly business_name: string;
+};
 
-  return withTenantTx(pool, tenant.id, async (client) => {
-    const res = await client.query<StaffRow>(
-      `SELECT id, tenant_id, full_name, email, password_hash, role, can_accept_appointments,
-              service_commission_bps, product_commission_bps, is_active,
-              NULL::boolean AS is_working, NULL::text AS shift_start, NULL::text AS shift_end
-       FROM users WHERE tenant_id = $1 AND lower(email) = lower($2) AND is_active = TRUE`,
-      [tenant.id, input.email.trim()],
-    );
-    const user = res.rows[0];
-    if (!user || !verifyPassword(input.password, user.password_hash)) return null;
-    return {
-      id: user.id,
-      tenantId: tenant.id,
-      tenantSlug: tenant.slug,
-      vertical: tenant.vertical,
-      businessName: tenant.businessName,
-      fullName: user.full_name,
-      role: user.role,
-      canAcceptAppointments: user.can_accept_appointments,
-    };
-  });
+export async function pgAuthenticateStaff(pool: Pool, input: AuthenticateStaffInput): Promise<AuthSessionUser | null> {
+  const email = input.email.trim();
+  if (input.tenantSlug) {
+    const tenant = await findTenantBySlug(pool, input.tenantSlug).catch(() => null);
+    if (!tenant) return null;
+
+    return withTenantTx(pool, tenant.id, async (client) => {
+      const res = await client.query<StaffRow>(
+        `SELECT id, tenant_id, full_name, email, password_hash, role, specialty, avatar_url, can_accept_appointments,
+                service_commission_bps, product_commission_bps, is_active,
+                NULL::boolean AS is_working, NULL::text AS shift_start, NULL::text AS shift_end
+         FROM users WHERE tenant_id = $1 AND lower(email) = lower($2) AND is_active = TRUE`,
+        [tenant.id, email],
+      );
+      const user = res.rows[0];
+      if (!user || !verifyPassword(input.password, user.password_hash)) return null;
+      return {
+        id: user.id,
+        tenantId: tenant.id,
+        tenantSlug: tenant.slug,
+        vertical: tenant.vertical,
+        businessName: tenant.businessName,
+        fullName: user.full_name,
+        role: user.role,
+        specialty: user.specialty ?? null,
+        avatarUrl: user.avatar_url ?? null,
+        canAcceptAppointments: user.can_accept_appointments,
+      };
+    });
+  }
+
+  const res = await pool.query<ScopedStaffRow>(
+    `SELECT u.id, u.tenant_id, t.slug AS tenant_slug, t.vertical, t.business_name,
+            u.full_name, u.email, u.password_hash, u.role, u.specialty, u.avatar_url, u.can_accept_appointments,
+            u.service_commission_bps, u.product_commission_bps, u.is_active,
+            NULL::boolean AS is_working, NULL::text AS shift_start, NULL::text AS shift_end
+     FROM users u
+     JOIN tenants t ON t.id = u.tenant_id
+     WHERE lower(u.email) = lower($1) AND u.is_active = TRUE AND t.is_active = TRUE`,
+    [email],
+  );
+  const verified = res.rows.filter((row) => verifyPassword(input.password, row.password_hash));
+  if (verified.length !== 1) return null;
+  const user = verified[0]!;
+  return {
+    id: user.id,
+    tenantId: user.tenant_id,
+    tenantSlug: user.tenant_slug,
+    vertical: user.vertical,
+    businessName: user.business_name,
+    fullName: user.full_name,
+    role: user.role,
+    specialty: user.specialty ?? null,
+    avatarUrl: user.avatar_url ?? null,
+    canAcceptAppointments: user.can_accept_appointments,
+  };
 }
 
 export async function pgUpdateRoster(pool: Pool, input: UpdateRosterInput): Promise<BarberRosterDto> {
