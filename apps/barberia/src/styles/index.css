@@ -1,22 +1,30 @@
-/* Hallmark-Barberia · Tema oscuro neón nocturno (default: neon_barber, variante: obsidian_gold) */
+/* Hallmark-Barberia · Urban Street (default: neon_barber, variante: obsidian_gold) */
 @import 'tailwindcss';
+@import '../../../../packages/tenant-ui/src/components/client/niche-stage.css';
+@import '../../../../packages/tenant-ui/src/components/client/storefront.css';
 @source "../../../../packages/tenant-ui/src";
 
 @theme {
-  --color-canvas: #140b12;
-  --color-panel: #21131e;
-  --color-panel-2: #2c1a27;
-  --color-neon-rojo: #ff3b46;
+  --color-canvas: #0c0d10;
+  --color-panel: #15171d;
+  --color-panel-2: #1e212b;
+  --color-neon-rojo: #ff443a;
   --color-neon-azul: #1fb6ff;
-  --color-neon-azul-tinta: #140b12;
-  --color-acento: #ffd21f;
-  --color-acento-hover: #ffe066;
-  --color-acento-texto: #ffd21f;
-  --color-tinta: #1b1005;
-  --color-crema: #f6eee6;
-  --color-suave: #c9b6c0;
-  --color-linea: #4a3142;
-  --color-linea-fuerte: #8a6a7e;
+  --color-neon-azul-tinta: #0c0d10;
+  --color-neon-oro: #ffd21f;
+  --color-neon-oro-tinta: #120703;
+  --color-acento: #ff5a1f;
+  --color-acento-hover: #ff7342;
+  --color-acento-texto: #ff7847;
+  --color-tinta: #120703;
+  --color-crema: #f6f3ec;
+  --color-suave: #b2bac8;
+  --color-linea: #2d3240;
+  --color-linea-fuerte: #555f75;
+  --color-ticket-bg: #f6f3ec;
+  --color-ticket-ink: #141210;
+  --color-ticket-muted: #524d47;
+  --color-ticket-line: #d5cec2;
   --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
   --font-cuerpo: Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-etiqueta: 'Space Mono', ui-monospace, Consolas, monospace;
@@ -29,6 +37,8 @@
   --color-neon-rojo: #e25858;
   --color-neon-azul: #38bdf8;
   --color-neon-azul-tinta: #0f1115;
+  --color-neon-oro: #d4a24c;
+  --color-neon-oro-tinta: #14110b;
   --color-acento: #d4a24c;
   --color-acento-hover: #e4b96c;
   --color-acento-texto: #e4b96c;
@@ -37,10 +47,13 @@
   --color-suave: #b8c0cc;
   --color-linea: #2d3544;
   --color-linea-fuerte: #52607a;
+  --color-ticket-bg: #f5f2eb;
+  --color-ticket-ink: #14110b;
+  --color-ticket-muted: #504c44;
+  --color-ticket-line: #d6cfc2;
 }
 
-html,
-body {
+html, body {
   overflow-x: clip;
   background-color: var(--color-canvas);
   color: var(--color-crema);
@@ -48,15 +61,76 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-acento);
-  outline-offset: 2px;
+:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+
+.street-concrete-bg {
+  position: relative;
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(ellipse 85% 48% at 50% -6%, color-mix(in srgb, var(--color-acento) 22%, transparent), transparent 68%),
+    radial-gradient(ellipse 55% 42% at 12% 36%, rgba(210, 166, 90, 0.1), transparent 65%),
+    radial-gradient(ellipse 58% 48% at 90% 72%, rgba(255, 90, 31, 0.09), transparent 64%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0 1px,
+      transparent 1px 72px
+    ),
+    linear-gradient(180deg, #131215 0%, #0b0c10 52%, #110e0c 100%);
+  background-attachment: fixed;
 }
 
+.street-chamfer {
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.barber-vertical-name {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.street-ticket {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-ticket-bg);
+  color: var(--color-ticket-ink);
+  border: 1px solid var(--color-ticket-line);
+}
+
+.street-ticket-tear {
+  position: relative;
+  border-top: 2px dashed var(--color-ticket-line);
+}
+
+.street-ticket-tear::before, .street-ticket-tear::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-ticket-line);
+}
+.street-ticket-tear::before { left: -11px; }
+.street-ticket-tear::after { right: -11px; }
+
+@keyframes street-wipe {
+  0% { opacity: 0; transform: translate3d(-10%, 0, 0) skewX(-5deg); }
+  26% { opacity: 1; transform: translate3d(0, 0, 0) skewX(0deg); }
+  82% { opacity: 1; transform: translate3d(0, 0, 0) skewX(0deg); }
+  100% { opacity: 0; transform: translate3d(8%, 0, 0); }
+}
+
+.street-curtain { animation: street-wipe 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

@@ -1,17 +1,23 @@
-import type {
-  AppointmentDto,
-  AuthSessionDto,
-  BarberRosterDto,
-  BusinessVertical,
-  CatalogItemDto,
-  CreateCatalogItemPayload,
-  DailyCashSummaryDto,
-  LoyaltyState,
-  StaffBlockDto,
-  TenantPublicSummary,
-  TimeSlotDto,
-  UpdateTenantSettingsPayload,
+import {
+  UserRole,
+  type AppointmentDto,
+  type AuthSessionDto,
+  type AutomationSummaryDto,
+  type BarberRosterDto,
+  type BusinessVertical,
+  type CatalogItemDto,
+  type CreateCatalogItemPayload,
+  type DailyCashSummaryDto,
+  type InternalOperationsDto,
+  type LoyaltyState,
+  type StaffBlockDto,
+  type TenantPublicSummary,
+  type TenantReviewsSummaryDto,
+  type TimeSlotDto,
+  type UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
+import { automationsApiMethods } from './api-automations-client.js';
+import { internalOpsApiMethods } from './api-internal-ops-client.js';
 import type {
   BarberWorkspaceData,
   BookingInput,
@@ -43,6 +49,8 @@ interface ApiDashboardResponse {
   readonly blocks: readonly StaffBlockDto[];
   readonly cashSummary: DailyCashSummaryDto;
   readonly loyaltyByPhone: Readonly<Record<string, LoyaltyState>>;
+  readonly reviewsSummary?: TenantReviewsSummaryDto;
+  readonly automationSummary?: AutomationSummaryDto;
 }
 
 export const apiClient = {
@@ -101,8 +109,29 @@ export const apiClient = {
   },
   async getWorkspace(session: AuthSessionDto, staffFilterId?: string): Promise<BarberWorkspaceData> {
     return withApiFallback(async () => {
-      const res = await fetchApiJson<ApiDashboardResponse>(`/api/v1/barber/dashboard?date=${encodeURIComponent(getTodayDateKey())}`, undefined, session.token);
-      return { tenant: res.tenant, roster: res.barbers, services: res.services, products: res.products, appointments: res.appointments, blocks: res.blocks, cashSummary: res.cashSummary, loyaltyByPhone: res.loyaltyByPhone };
+      const dateParam = encodeURIComponent(getTodayDateKey());
+      const [res, internalOps] = await Promise.all([
+        fetchApiJson<ApiDashboardResponse>(`/api/v1/barber/dashboard?date=${dateParam}&scope=month`, undefined, session.token),
+        session.user.role === UserRole.OWNER
+          ? fetchApiJson<InternalOperationsDto>('/api/v1/barber/operations', undefined, session.token).catch(() => undefined)
+          : Promise.resolve(undefined),
+      ]);
+      return {
+        tenant: res.tenant,
+        roster: res.barbers,
+        services: res.services,
+        products: res.products,
+        appointments: res.appointments,
+        blocks: res.blocks,
+        cashSummary: res.cashSummary,
+        loyaltyByPhone: res.loyaltyByPhone,
+        reviewsSummary: res.reviewsSummary ?? { averageRating: 0, totalReviews: 0, reviews: [] },
+        automationSummary: res.automationSummary ?? {
+          reminders24hCount: 0, reminders2hCount: 0, reviewRequestsCount: 0, reactivationSentCount: 0,
+          reactivationReturnedCount: 0, pendingRemindersCount: 0, pendingReactivationCount: 0, recentLogs: [],
+        },
+        ...(internalOps ? { internalOps } : {}),
+      };
     }, () => previewStore.getWorkspace(session.user.tenantId, staffFilterId));
   },
   async updateDailyRoster(session: AuthSessionDto, input: RosterUpdateInput): Promise<void> {
@@ -166,4 +195,6 @@ export const apiClient = {
       return res.item;
     }, () => previewStore.createCatalogItem(session.user.tenantId, item));
   },
+  ...automationsApiMethods,
+  ...internalOpsApiMethods,
 };

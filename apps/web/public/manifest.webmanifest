@@ -1,13 +1,13 @@
 {
-  "name": "Belleza-Ya",
-  "short_name": "Belleza-Ya",
-  "description": "Agenda, caja y comisiones para barberías de Colombia.",
+  "name": "Trazzo",
+  "short_name": "Trazzo",
+  "description": "Agenda, anticipos y caja para barberías y estudios de belleza en Colombia.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#140B12",
-  "theme_color": "#140B12",
+  "background_color": "#06070A",
+  "theme_color": "#06070A",
   "lang": "es-CO",
   "icons": [
     {

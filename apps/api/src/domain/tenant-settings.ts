@@ -12,21 +12,21 @@ import { isValidTimeString } from './slots.js';
 const VALID_THEMES = new Set<string>(Object.values(TenantBrandThemeId));
 const VALID_HEX = /^#[0-9a-fA-F]{6}$/;
 
-function sanitizeSafeHttpUrl(raw: string | null | undefined): string | null {
+function sanitizeSafeHttpUrl(raw: string | null | undefined, maxLen: number = 300): string | null {
   if (raw === undefined || raw === null) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.length > 300) {
-    throw new StoreError(400, 'logoUrl must be 300 characters or fewer');
+  if (trimmed.length > maxLen) {
+    throw new StoreError(400, `URL must be ${maxLen} characters or fewer`);
   }
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
   } catch {
-    throw new StoreError(400, 'logoUrl must be a valid http(s) URL');
+    throw new StoreError(400, 'Must be a valid http(s) URL');
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new StoreError(400, 'logoUrl must start with https:// or http://');
+    throw new StoreError(400, 'URL must start with https:// or http://');
   }
   return parsed.toString();
 }
@@ -117,6 +117,26 @@ export function applyTenantSettingsPatch(
     themeId = patchBrand.themeId;
   }
 
+  let depositPercent = current.depositPercent;
+  if (patch.depositPercent !== undefined) {
+    if (!Number.isInteger(patch.depositPercent) || patch.depositPercent < 0 || patch.depositPercent > 100) {
+      throw new StoreError(400, 'depositPercent must be an integer between 0 and 100');
+    }
+    depositPercent = patch.depositPercent;
+  }
+
+  let reactivationDays = current.reactivationDays;
+  if (patch.reactivationDays !== undefined) {
+    if (!Number.isInteger(patch.reactivationDays) || patch.reactivationDays < 7 || patch.reactivationDays > 180) {
+      throw new StoreError(400, 'reactivationDays must be an integer between 7 and 180');
+    }
+    reactivationDays = patch.reactivationDays;
+  }
+
+  const mapsUrl = 'mapsUrl' in patch ? sanitizeSafeHttpUrl(patch.mapsUrl, 400) : current.mapsUrl;
+  const remindersEnabled = patch.remindersEnabled ?? current.remindersEnabled;
+  const reviewsEnabled = patch.reviewsEnabled ?? current.reviewsEnabled;
+
   const branding: TenantBrandingConfig = {
     themeId,
     accentHex: patchBrand && 'accentHex' in patchBrand ? sanitizeHexColor(patchBrand.accentHex) : current.branding.accentHex,
@@ -136,11 +156,32 @@ export function applyTenantSettingsPatch(
       hoursLabel: `${openTime.slice(0, 5)} - ${closeTime.slice(0, 5)}`,
       nequiQrPhone,
       loyaltyThreshold,
+      depositPercent,
+      mapsUrl,
+      remindersEnabled,
+      reviewsEnabled,
+      reactivationDays,
       branding,
     },
     openTime: openTime.slice(0, 5),
     closeTime: closeTime.slice(0, 5),
   };
+}
+
+const SAFE_DATA_IMAGE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function sanitizeCatalogImageUrl(raw: string | null | undefined): string | null {
+  if (raw === undefined || raw === null) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/media/')) return trimmed.slice(0, 260);
+  if (trimmed.startsWith('data:image/')) {
+    if (trimmed.length > 480_000 || !SAFE_DATA_IMAGE.test(trimmed)) {
+      throw new StoreError(400, 'imageUrl must be JPEG/PNG/WebP data URI under 480 KB');
+    }
+    return trimmed;
+  }
+  return sanitizeSafeHttpUrl(trimmed, 400);
 }
 
 export function validateCatalogCreatePayload(raw: CreateCatalogItemPayload): CreateCatalogItemPayload {
@@ -154,14 +195,15 @@ export function validateCatalogCreatePayload(raw: CreateCatalogItemPayload): Cre
   if (!Number.isInteger(raw.salePriceCents) || raw.salePriceCents < 0 || !Number.isInteger(raw.costPriceCents) || raw.costPriceCents < 0) {
     throw new StoreError(400, 'Prices must be non-negative integer cents');
   }
+  const imageUrl = sanitizeCatalogImageUrl(raw.imageUrl);
   if (raw.itemType === CatalogItemType.SERVICE) {
     if (raw.durationMinutes === null || !Number.isInteger(raw.durationMinutes) || raw.durationMinutes < 15 || raw.durationMinutes > 240) {
       throw new StoreError(400, 'Service durationMinutes must be between 15 and 240');
     }
-    return { ...raw, name, durationMinutes: raw.durationMinutes, stockQuantity: 0 };
+    return { ...raw, name, durationMinutes: raw.durationMinutes, stockQuantity: 0, imageUrl };
   }
   if (!Number.isInteger(raw.stockQuantity) || raw.stockQuantity < 0 || raw.stockQuantity > 10_000) {
     throw new StoreError(400, 'Product stockQuantity must be between 0 and 10000');
   }
-  return { ...raw, name, durationMinutes: null };
+  return { ...raw, name, durationMinutes: null, imageUrl };
 }

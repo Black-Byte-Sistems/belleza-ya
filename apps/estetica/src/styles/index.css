@@ -1,22 +1,25 @@
-/* Hallmark-Estetica · Porcelana cálida editorial con acento borgoña (default: atelier_rose, variante: sage_studio) */
+/* Hallmark-Estetica · Porcelana cálida editorial con acento borgoña y oro champán (default: atelier_rose, variante: sage_studio) */
 @import 'tailwindcss';
+@import '../../../../packages/tenant-ui/src/components/client/niche-stage.css';
+@import '../../../../packages/tenant-ui/src/components/client/storefront.css';
 @source "../../../../packages/tenant-ui/src";
 
 @theme {
-  --color-canvas: #faf6f2;
+  --color-canvas: #faf5f0;
   --color-panel: #ffffff;
-  --color-panel-2: #f2e8e2;
-  --color-neon-rojo: #b82e4b;
+  --color-panel-2: #f3e9e4;
+  --color-neon-rojo: #9e334b;
   --color-neon-azul: #2d5a4c;
   --color-neon-azul-tinta: #ffffff;
   --color-acento: #9e334b;
-  --color-acento-hover: #83273c;
+  --color-acento-hover: #80263b;
   --color-acento-texto: #9e334b;
   --color-tinta: #ffffff;
-  --color-crema: #1f1619;
-  --color-suave: #5e4b51;
-  --color-linea: #e4d5ce;
-  --color-linea-fuerte: #c0a89f;
+  --color-crema: #24161a;
+  --color-suave: #685058;
+  --color-linea: #e4d2c9;
+  --color-linea-fuerte: #bf9f94;
+  --color-oro-deco: #c59b6d;
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-cuerpo: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-etiqueta: 'Space Mono', ui-monospace, Consolas, monospace;
@@ -37,6 +40,7 @@
   --color-suave: #4a5d54;
   --color-linea: #d2dfd6;
   --color-linea-fuerte: #9eb5a6;
+  --color-oro-deco: #b98f60;
 }
 
 html,
@@ -51,6 +55,56 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-acento);
   outline-offset: 2px;
+}
+
+.atelier-shell-bg {
+  position: relative;
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(ellipse 78% 46% at 14% 4%, rgba(255, 248, 236, 0.95), transparent 64%),
+    radial-gradient(ellipse 64% 48% at 88% 18%, color-mix(in srgb, var(--color-oro-deco) 22%, transparent), transparent 66%),
+    radial-gradient(ellipse 70% 52% at 50% 96%, color-mix(in srgb, var(--color-acento) 10%, transparent), transparent 68%),
+    repeating-linear-gradient(
+      118deg,
+      rgba(197, 155, 109, 0.045) 0 1px,
+      transparent 1px 54px
+    ),
+    linear-gradient(180deg, #fcf8f3 0%, #f4ebe0 52%, #efe3d5 100%);
+  background-attachment: fixed;
+}
+
+.atelier-arch {
+  border-radius: 9999px 9999px 0.875rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--color-oro-deco) 55%, var(--color-linea));
+  background: linear-gradient(180deg, var(--color-panel-2) 0%, var(--color-panel) 100%);
+  box-shadow:
+    inset 0 0 0 3px var(--color-panel),
+    inset 0 0 0 4px color-mix(in srgb, var(--color-oro-deco) 45%, transparent);
+  overflow: hidden;
+}
+
+.atelier-card-deco {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-linea);
+  box-shadow:
+    inset 0 0 0 5px var(--color-panel),
+    inset 0 0 0 6px color-mix(in srgb, var(--color-oro-deco) 38%, transparent),
+    0 14px 36px -22px rgba(36, 22, 26, 0.22);
+}
+
+@keyframes atelierVeilEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.atelier-veil {
+  background-color: color-mix(in srgb, var(--color-canvas) 94%, var(--color-panel-2));
+  backdrop-filter: blur(12px);
+  animation: atelierVeilEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

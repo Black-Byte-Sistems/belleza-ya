@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { BusinessVertical, type PaymentMethod } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
@@ -9,14 +9,31 @@ import {
   readString,
   resolveQueryDate,
 } from './http-helpers.js';
+import { verifyTurnstileToken, type TurnstileConfig } from './turnstile.js';
 
 const VALID_VERTICALS = new Set<string>(Object.values(BusinessVertical));
+const PASSTHROUGH: RequestHandler = (_req, _res, next) => next();
 
-export function createPublicRouter(store: IBarberStore): Router {
+export interface PublicRouterOptions {
+  readonly allowPublicTenantDirectory?: boolean;
+  readonly bookingRateLimiter?: RequestHandler;
+  readonly turnstile?: TurnstileConfig;
+}
+
+export function createPublicRouter(
+  store: IBarberStore,
+  options: PublicRouterOptions = {},
+): Router {
   const router = Router();
+  const allowDirectory = options.allowPublicTenantDirectory === true;
+  const bookingLimiter = options.bookingRateLimiter ?? PASSTHROUGH;
+  const turnstileConfig: TurnstileConfig = options.turnstile ?? { enabled: false, secretKey: null };
 
   router.get('/api/v1/tenants', async (req, res) => {
     try {
+      if (!allowDirectory) {
+        throw new StoreError(403, 'Public tenant directory is disabled');
+      }
       const rawVertical = typeof req.query.vertical === 'string' ? req.query.vertical.trim() : '';
       if (rawVertical && !VALID_VERTICALS.has(rawVertical)) {
         throw new StoreError(400, 'Invalid business vertical filter');
@@ -70,10 +87,12 @@ export function createPublicRouter(store: IBarberStore): Router {
     }
   });
 
-  router.post('/api/v1/tenants/:slug/appointments', async (req, res) => {
+  router.post('/api/v1/tenants/:slug/appointments', bookingLimiter, async (req, res) => {
     try {
       const tenantSlug = readRouteParam(req, 'slug');
       const body = readBodyRecord(req);
+      await verifyTurnstileToken(readString(body, 'turnstileToken'), req.ip || '127.0.0.1', turnstileConfig);
+
       const staffId = readString(body, 'staffId');
       const serviceId = readString(body, 'serviceId');
       const customerName = readString(body, 'customerName');
@@ -95,6 +114,7 @@ export function createPublicRouter(store: IBarberStore): Router {
         serviceId,
         customerName,
         customerPhone,
+        customerEmail: readString(body, 'customerEmail'),
         startIso,
         paymentMethod,
         consentAccepted: body.consentAccepted === true,

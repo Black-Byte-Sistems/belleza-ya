@@ -10,7 +10,7 @@ import {
   type UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
 import type { BookingInput, BookingReceipt, CheckoutInput } from '../types/index.js';
-import { normalizePhone } from './format.js';
+import { computeDepositPreview, normalizePhone } from './format.js';
 import type { PreviewState } from './preview-seed.js';
 
 export function applyBookingMutation(
@@ -38,6 +38,11 @@ export function applyBookingMutation(
   if (conflict) throw new Error('Ese horario se acaba de ocupar. Elige otra hora.');
 
   const phone = normalizePhone(input.customerPhone);
+  const { depositCents, balanceDueCents } = computeDepositPreview(
+    service.salePriceCents,
+    tenant.depositPercent,
+    input.paymentMethod,
+  );
   const appt: AppointmentDto = {
     id: `a-${Date.now().toString(36)}`,
     tenantId: tenant.id,
@@ -45,6 +50,7 @@ export function applyBookingMutation(
     staffName: staff.fullName,
     customerName: input.customerName.trim(),
     customerPhone: phone,
+    customerEmail: input.customerEmail?.trim() || null,
     serviceId: service.id,
     serviceName: service.name,
     startIso: input.startIso,
@@ -53,10 +59,13 @@ export function applyBookingMutation(
     paymentMethod: input.paymentMethod,
     paymentStatus: PaymentStatus.PENDING,
     servicePriceCents: service.salePriceCents,
+    depositCents,
+    balanceDueCents,
     extrasTotalCents: 0,
     tipCents: 0,
     totalCents: service.salePriceCents,
     freeRewardApplied: false,
+    reviewToken: null,
   };
 
   const loyalty: LoyaltyState = state.loyalty[`${tenant.id}:${phone}`] ?? {
@@ -92,6 +101,8 @@ export function applyCheckoutMutation(
   });
 
   const serviceCharge = input.applyFreeReward ? 0 : appt.servicePriceCents;
+  const grandTotal = serviceCharge + extrasCents + input.tipCents;
+  const reviewToken = tenant?.reviewsEnabled ? appt.reviewToken ?? `rv-${appt.id}` : null;
   const updated: AppointmentDto = {
     ...appt,
     status: AppointmentStatus.COMPLETED,
@@ -99,8 +110,10 @@ export function applyCheckoutMutation(
     paymentStatus: PaymentStatus.PAID,
     extrasTotalCents: extrasCents,
     tipCents: input.tipCents,
-    totalCents: serviceCharge + extrasCents + input.tipCents,
+    totalCents: grandTotal,
+    balanceDueCents: 0,
     freeRewardApplied: input.applyFreeReward,
+    reviewToken,
   };
 
   const key = `${appt.tenantId}:${appt.customerPhone}`;
@@ -141,6 +154,11 @@ export function applyTenantSettingsMutation(
       hoursLabel: `${open} - ${close}`,
       nequiQrPhone: 'nequiQrPhone' in patch ? (patch.nequiQrPhone ?? null) : t.nequiQrPhone,
       loyaltyThreshold: patch.loyaltyThreshold ?? t.loyaltyThreshold,
+      depositPercent: patch.depositPercent ?? t.depositPercent,
+      mapsUrl: 'mapsUrl' in patch ? (patch.mapsUrl ?? null) : t.mapsUrl,
+      remindersEnabled: patch.remindersEnabled ?? t.remindersEnabled,
+      reviewsEnabled: patch.reviewsEnabled ?? t.reviewsEnabled,
+      reactivationDays: patch.reactivationDays ?? t.reactivationDays,
       branding: {
         ...t.branding,
         ...(patch.branding ?? {}),
@@ -167,6 +185,7 @@ export function applyCreateCatalogMutation(
     salePriceCents: item.salePriceCents,
     stockQuantity: item.itemType === CatalogItemType.PRODUCT ? item.stockQuantity : 0,
     lowStockAlert: item.itemType === CatalogItemType.PRODUCT && item.stockQuantity <= 3,
+    imageUrl: item.imageUrl ?? null,
   };
   return { nextState: { ...state, catalog: [...state.catalog, created] }, created };
 }

@@ -1,34 +1,30 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { AppointmentStatus, ScheduleBlockReason, UserRole, type AuthSessionDto } from '@belleza-ya/shared';
 import { signAuthToken } from '../../domain/auth.js';
 import { StoreError } from '../../domain/errors.js';
 import type { IBarberStore, UpdateRosterInput } from '../../infrastructure/store-port.js';
 import { createRequireAuth, getAuthContext, requireRole } from './auth-middleware.js';
-import {
-  handleRouteError,
-  parseCompletePayload,
-  readBodyRecord,
-  readRouteParam,
-  readString,
-  resolveQueryDate,
-} from './http-helpers.js';
+import { handleRouteError, parseCompletePayload, readBodyRecord, readRouteParam, readString, resolveQueryDate } from './http-helpers.js';
+
+const PASSTHROUGH: RequestHandler = (_req, _res, next) => next();
 
 export function createBarberRouter(
   store: IBarberStore,
   jwtSecret: string,
   jwtTtlSeconds: number,
+  authRateLimiter: RequestHandler = PASSTHROUGH,
 ): Router {
   const router = Router();
   const requireAuth = createRequireAuth(jwtSecret);
 
-  router.post('/api/v1/auth/login', async (req, res) => {
+  router.post('/api/v1/auth/login', authRateLimiter, async (req, res) => {
     try {
       const body = readBodyRecord(req);
-      const tenantSlug = readString(body, 'tenantSlug');
+      const tenantSlug = readString(body, 'tenantSlug') ?? undefined;
       const email = readString(body, 'email');
       const password = readString(body, 'password');
-      if (!tenantSlug || !email || !password) {
-        throw new StoreError(400, 'tenantSlug, email and password are required');
+      if (!email || !password) {
+        throw new StoreError(400, 'email and password are required');
       }
       const user = await store.authenticateStaff({ tenantSlug, email, password });
       if (!user) {
@@ -57,11 +53,13 @@ export function createBarberRouter(
     try {
       const auth = getAuthContext(res);
       const date = resolveQueryDate(req.query.date);
+      const scope = req.query.scope === 'month' ? 'month' : 'day';
       const dashboard = await store.getBarberDashboard({
         tenantId: auth.tenantId,
         actorUserId: auth.userId,
         actorRole: auth.role,
         date,
+        scope,
       });
       res.status(200).json(dashboard);
     } catch (err) {
@@ -92,6 +90,24 @@ export function createBarberRouter(
           : {}),
       };
       const updated = await store.updateRoster(input);
+      res.status(200).json(updated);
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.patch('/api/v1/barber/staff/profile', requireAuth, async (req, res) => {
+    try {
+      const auth = getAuthContext(res);
+      const body = readBodyRecord(req);
+      const updated = await store.updateStaffProfile({
+        tenantId: auth.tenantId,
+        actorUserId: auth.userId,
+        actorRole: auth.role,
+        staffId: readString(body, 'staffId') ?? auth.userId,
+        ...(body.specialty !== undefined ? { specialty: typeof body.specialty === 'string' ? body.specialty : null } : {}),
+        ...(body.avatarUrl !== undefined ? { avatarUrl: typeof body.avatarUrl === 'string' ? body.avatarUrl : null } : {}),
+      });
       res.status(200).json(updated);
     } catch (err) {
       handleRouteError(res, err);

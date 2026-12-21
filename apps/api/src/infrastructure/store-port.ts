@@ -2,20 +2,27 @@ import type {
   AppointmentDto,
   AppointmentStatus,
   AuthSessionUser,
+  AutomationSummaryDto,
   BarberRosterDto,
   BusinessVertical,
   CatalogItemDto,
+  ClientReviewDto,
   CreateCatalogItemPayload,
+  CreateClientReviewPayload,
   DailyCashSummaryDto,
   LoyaltyState,
   PaymentMethod,
+  ReviewPromptDetailsDto,
   ScheduleBlockReason,
   StaffBlockDto,
   TenantPublicSummary,
+  TenantReviewsSummaryDto,
   TimeSlotDto,
+  UpdateCatalogItemPayload,
   UpdateTenantSettingsPayload,
   UserRole,
 } from '@belleza-ya/shared';
+import type { IInternalOpsStore } from './internal-ops-port.js';
 
 export interface TenantDetailsDto {
   readonly tenant: TenantPublicSummary;
@@ -43,6 +50,7 @@ export interface BookAppointmentInput {
   readonly serviceId: string;
   readonly customerName: string;
   readonly customerPhone: string;
+  readonly customerEmail?: string | null;
   readonly startIso: string;
   readonly paymentMethod: PaymentMethod;
   readonly consentAccepted: boolean;
@@ -59,7 +67,7 @@ export interface BookAppointmentResult {
 }
 
 export interface AuthenticateStaffInput {
-  readonly tenantSlug: string;
+  readonly tenantSlug?: string | undefined;
   readonly email: string;
   readonly password: string;
 }
@@ -75,6 +83,8 @@ export interface BarberDashboardDto {
   readonly lowStockProducts: readonly CatalogItemDto[];
   readonly cashSummary: DailyCashSummaryDto;
   readonly loyaltyByPhone: Readonly<Record<string, LoyaltyState>>;
+  readonly reviewsSummary?: TenantReviewsSummaryDto;
+  readonly automationSummary?: AutomationSummaryDto;
 }
 
 export interface UpdateRosterInput {
@@ -85,6 +95,15 @@ export interface UpdateRosterInput {
   readonly shiftStart: string;
   readonly shiftEnd: string;
   readonly canAcceptAppointments?: boolean;
+}
+
+export interface UpdateStaffProfileInput {
+  readonly tenantId: string;
+  readonly actorUserId: string;
+  readonly actorRole: UserRole;
+  readonly staffId: string;
+  readonly specialty?: string | null;
+  readonly avatarUrl?: string | null;
 }
 
 export interface CreateBlockInput {
@@ -116,6 +135,7 @@ export interface CompleteAppointmentResult {
 }
 
 export interface IBarberStore {
+  readonly internalOps: IInternalOpsStore;
   listTenants(vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]>;
   getTenantDetails(slug: string, date: string): Promise<TenantDetailsDto>;
   getAvailableSlots(params: {
@@ -132,8 +152,10 @@ export interface IBarberStore {
     readonly actorUserId: string;
     readonly actorRole: UserRole;
     readonly date: string;
+    readonly scope?: 'day' | 'month';
   }): Promise<BarberDashboardDto>;
   updateRoster(input: UpdateRosterInput): Promise<BarberRosterDto>;
+  updateStaffProfile(input: UpdateStaffProfileInput): Promise<BarberRosterDto>;
   createBlock(input: CreateBlockInput): Promise<StaffBlockDto>;
   deleteBlock(params: {
     readonly tenantId: string;
@@ -153,8 +175,14 @@ export interface IBarberStore {
     readonly tenantId: string;
     readonly patch: UpdateTenantSettingsPayload;
   }): Promise<TenantPublicSummary>;
-  createCatalogItem(params: {
+  createCatalogItem(params: { readonly tenantId: string; readonly item: CreateCatalogItemPayload }): Promise<CatalogItemDto>;
+  updateCatalogItem(params: { readonly tenantId: string; readonly itemId: string; readonly patch: UpdateCatalogItemPayload }): Promise<CatalogItemDto>;
+  deleteCatalogItem(params: { readonly tenantId: string; readonly itemId: string }): Promise<{ readonly deleted: true; readonly id: string }>;
+  getTenantReviews(slug: string): Promise<TenantReviewsSummaryDto>;
+  getReviewPrompt(token: string): Promise<ReviewPromptDetailsDto>;
+  submitReview(token: string, payload: CreateClientReviewPayload): Promise<ClientReviewDto>;
+  runTenantAutomations(params: {
     readonly tenantId: string;
-    readonly item: CreateCatalogItemPayload;
-  }): Promise<CatalogItemDto>;
+    readonly nowIso?: string;
+  }): Promise<AutomationSummaryDto>;
 }

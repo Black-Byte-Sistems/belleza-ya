@@ -2,24 +2,40 @@ import type {
   AppointmentDto,
   AppointmentStatus,
   AuthSessionUser,
+  AutomationSummaryDto,
   BarberRosterDto,
   BusinessVertical,
   CatalogItemDto,
+  ClientReviewDto,
   CreateCatalogItemPayload,
+  CreateClientReviewPayload,
+  ReviewPromptDetailsDto,
   StaffBlockDto,
   TenantPublicSummary,
+  TenantReviewsSummaryDto,
+  UpdateCatalogItemPayload,
   UpdateTenantSettingsPayload,
   UserRole,
 } from '@belleza-ya/shared';
+import {
+  getAutomationSummaryOp,
+  getReviewPromptOp,
+  getTenantReviewsOp,
+  runTenantAutomationsOp,
+  submitReviewOp,
+} from './memory-automations-op.js';
 import {
   authenticateStaffOp,
   completeAppointmentOp,
   createBlockOp,
   createCatalogItemOp,
   deleteBlockOp,
+  deleteCatalogItemOp,
   getBarberDashboardOp,
   updateAppointmentStatusOp,
+  updateCatalogItemOp,
   updateRosterOp,
+  updateStaffProfileOp,
   updateTenantSettingsOp,
 } from './memory-barber-ops.js';
 import {
@@ -28,6 +44,8 @@ import {
   getLoyaltyByPhoneOp,
   getTenantDetailsOp,
 } from './memory-public-ops.js';
+import type { IInternalOpsStore } from './internal-ops-port.js';
+import { createMemoryInternalOpsStore } from './memory-internal-ops.js';
 import { createSeededMemoryState, type MemoryState } from './memory-state.js';
 import type {
   AuthenticateStaffInput,
@@ -42,6 +60,7 @@ import type {
   LoyaltyLookupDto,
   TenantDetailsDto,
   UpdateRosterInput,
+  UpdateStaffProfileInput,
 } from './store-port.js';
 
 /**
@@ -49,9 +68,11 @@ import type {
  */
 export class MemoryStore implements IBarberStore {
   private readonly state: MemoryState;
+  readonly internalOps: IInternalOpsStore;
 
   constructor(defaultLoyaltyThreshold: number = 5) {
     this.state = createSeededMemoryState(defaultLoyaltyThreshold);
+    this.internalOps = createMemoryInternalOpsStore(this.state);
   }
 
   async listTenants(vertical?: BusinessVertical): Promise<readonly TenantPublicSummary[]> {
@@ -90,12 +111,17 @@ export class MemoryStore implements IBarberStore {
     readonly actorUserId: string;
     readonly actorRole: UserRole;
     readonly date: string;
+    readonly scope?: 'day' | 'month';
   }): Promise<BarberDashboardDto> {
     return getBarberDashboardOp(this.state, params);
   }
 
   async updateRoster(input: UpdateRosterInput): Promise<BarberRosterDto> {
     return updateRosterOp(this.state, input);
+  }
+
+  async updateStaffProfile(input: UpdateStaffProfileInput): Promise<BarberRosterDto> {
+    return updateStaffProfileOp(this.state, input);
   }
 
   async createBlock(input: CreateBlockInput): Promise<StaffBlockDto> {
@@ -132,10 +158,32 @@ export class MemoryStore implements IBarberStore {
     return updateTenantSettingsOp(this.state, params);
   }
 
-  async createCatalogItem(params: {
-    readonly tenantId: string;
-    readonly item: CreateCatalogItemPayload;
-  }): Promise<CatalogItemDto> {
+  async createCatalogItem(params: { readonly tenantId: string; readonly item: CreateCatalogItemPayload }): Promise<CatalogItemDto> {
     return createCatalogItemOp(this.state, params);
+  }
+  async updateCatalogItem(params: { readonly tenantId: string; readonly itemId: string; readonly patch: UpdateCatalogItemPayload }): Promise<CatalogItemDto> {
+    return updateCatalogItemOp(this.state, params);
+  }
+  async deleteCatalogItem(params: { readonly tenantId: string; readonly itemId: string }): Promise<{ readonly deleted: true; readonly id: string }> {
+    return deleteCatalogItemOp(this.state, params);
+  }
+
+  async getTenantReviews(slug: string): Promise<TenantReviewsSummaryDto> {
+    return getTenantReviewsOp(this.state, slug);
+  }
+
+  async getReviewPrompt(token: string): Promise<ReviewPromptDetailsDto> {
+    return getReviewPromptOp(this.state, token);
+  }
+
+  async submitReview(token: string, payload: CreateClientReviewPayload): Promise<ClientReviewDto> {
+    return submitReviewOp(this.state, token, payload);
+  }
+
+  async runTenantAutomations(params: {
+    readonly tenantId: string;
+    readonly nowIso?: string;
+  }): Promise<AutomationSummaryDto> {
+    return runTenantAutomationsOp(this.state, params);
   }
 }

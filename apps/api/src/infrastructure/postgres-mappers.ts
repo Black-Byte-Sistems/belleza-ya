@@ -27,6 +27,11 @@ export interface TenantRow {
   readonly open_days_label: string;
   readonly default_open_time: string;
   readonly default_close_time: string;
+  readonly deposit_percent?: number | null;
+  readonly maps_url?: string | null;
+  readonly reminders_enabled?: boolean | null;
+  readonly reviews_enabled?: boolean | null;
+  readonly reactivation_days?: number | null;
   readonly branding_json?: Partial<TenantBrandingConfig> | null;
 }
 
@@ -37,6 +42,8 @@ export interface StaffRow {
   readonly email: string;
   readonly password_hash: string;
   readonly role: UserRole;
+  readonly specialty?: string | null;
+  readonly avatar_url?: string | null;
   readonly can_accept_appointments: boolean;
   readonly service_commission_bps: number;
   readonly product_commission_bps: number;
@@ -55,6 +62,7 @@ export interface CatalogRow {
   readonly cost_price_cents: string | number;
   readonly sale_price_cents: string | number;
   readonly stock_quantity: number;
+  readonly image_url?: string | null;
 }
 
 export interface AppointmentRow {
@@ -64,6 +72,7 @@ export interface AppointmentRow {
   readonly staff_name: string;
   readonly customer_name: string;
   readonly customer_phone: string;
+  readonly customer_email?: string | null;
   readonly service_id: string;
   readonly service_name: string;
   readonly start_iso: string;
@@ -72,10 +81,12 @@ export interface AppointmentRow {
   readonly payment_method: PaymentMethod;
   readonly payment_status: PaymentStatus;
   readonly service_price_cents: string | number;
+  readonly deposit_cents?: string | number;
   readonly extras_total_cents: string | number;
   readonly tip_cents: string | number;
   readonly total_cents: string | number;
   readonly free_reward_applied: boolean;
+  readonly review_token?: string | null;
 }
 
 export interface BlockRow {
@@ -111,6 +122,11 @@ export function mapTenantRow(row: TenantRow): TenantPublicSummary {
     hoursLabel: `${open} - ${close}`,
     acceptsWompi: Boolean(row.wompi_public_key && row.wompi_public_key.trim().length > 0),
     nequiQrPhone: row.nequi_qr_phone,
+    depositPercent: Number(row.deposit_percent ?? 0),
+    mapsUrl: row.maps_url ?? null,
+    remindersEnabled: row.reminders_enabled ?? true,
+    reviewsEnabled: row.reviews_enabled ?? true,
+    reactivationDays: Number(row.reactivation_days ?? 30),
     branding,
   };
 }
@@ -122,6 +138,8 @@ export function mapRosterRow(row: StaffRow, tenant: TenantPublicSummary, workDat
     tenantId: row.tenant_id,
     fullName: row.full_name,
     role: row.role,
+    specialty: row.specialty ?? null,
+    avatarUrl: row.avatar_url ?? null,
     canAcceptAppointments: row.can_accept_appointments,
     serviceCommissionBps: Number(row.service_commission_bps),
     productCommissionBps: Number(row.product_commission_bps),
@@ -142,6 +160,7 @@ export function mapCatalogRow(row: CatalogRow): CatalogItemDto {
     salePriceCents: Number(row.sale_price_cents),
     stockQuantity: Number(row.stock_quantity),
     lowStockAlert: row.item_type === 'product' && Number(row.stock_quantity) <= LOW_STOCK_THRESHOLD,
+    imageUrl: row.image_url ?? null,
   };
 }
 
@@ -165,6 +184,7 @@ export function mapAppointmentRow(row: AppointmentRow): AppointmentDto {
     staffName: row.staff_name,
     customerName: row.customer_name,
     customerPhone: row.customer_phone,
+    customerEmail: row.customer_email ?? null,
     serviceId: row.service_id,
     serviceName: row.service_name,
     startIso: row.start_iso,
@@ -173,9 +193,12 @@ export function mapAppointmentRow(row: AppointmentRow): AppointmentDto {
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,
     servicePriceCents: Number(row.service_price_cents),
+    depositCents: Number(row.deposit_cents ?? 0),
+    balanceDueCents: Math.max(0, Number(row.total_cents) - Number(row.deposit_cents ?? 0)),
     extrasTotalCents: Number(row.extras_total_cents),
     tipCents: Number(row.tip_cents),
     totalCents: Number(row.total_cents),
     freeRewardApplied: row.free_reward_applied,
+    reviewToken: row.review_token ?? null,
   };
 }

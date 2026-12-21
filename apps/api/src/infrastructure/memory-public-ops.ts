@@ -32,7 +32,7 @@ export function getTenantDetailsOp(
       return roster.isWorkingToday ? [toBarberRosterDto(s, date, roster)] : [];
     });
 
-  const items = state.catalog.filter((c) => c.tenantId === tenant.id);
+  const items = state.catalog.filter((c) => c.tenantId === tenant.id && c.isActive !== false);
   return {
     tenant,
     barbers,
@@ -56,6 +56,7 @@ export function getAvailableSlotsOp(
     (c) =>
       c.tenantId === tenant.id &&
       c.id === params.serviceId &&
+      c.isActive !== false &&
       c.itemType === CatalogItemType.SERVICE &&
       c.durationMinutes !== null,
   );

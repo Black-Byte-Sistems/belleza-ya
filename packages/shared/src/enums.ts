@@ -103,3 +103,11 @@ export const TenantBrandThemeId = {
 } as const;
 export type TenantBrandThemeId =
   (typeof TenantBrandThemeId)[keyof typeof TenantBrandThemeId];
+
+export const AutomationKind = {
+  REMINDER_24H: 'reminder_24h',
+  REMINDER_2H: 'reminder_2h',
+  REVIEW_REQUEST: 'review_request',
+  REACTIVATION_30D: 'reactivation_30d',
+} as const;
+export type AutomationKind = (typeof AutomationKind)[keyof typeof AutomationKind];

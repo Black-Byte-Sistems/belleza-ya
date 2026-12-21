@@ -4,12 +4,13 @@ import {
   UserRole,
   type CreateCatalogItemPayload,
   type TenantBrandingConfig,
+  type UpdateCatalogItemPayload,
   type UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
 import { createRequireAuth, getAuthContext, requireRole } from './auth-middleware.js';
-import { handleRouteError, readBodyRecord, readString } from './http-helpers.js';
+import { handleRouteError, readBodyRecord, readRouteParam, readString } from './http-helpers.js';
 
 function parseBrandingPatch(raw: unknown): Partial<TenantBrandingConfig> | undefined {
   if (raw === undefined) return undefined;
@@ -53,6 +54,11 @@ export function createOwnerSettingsRouter(store: IBarberStore, jwtSecret: string
         ...(readString(body, 'defaultCloseTime') !== null ? { defaultCloseTime: readString(body, 'defaultCloseTime')! } : {}),
         ...('nequiQrPhone' in body ? { nequiQrPhone: typeof body.nequiQrPhone === 'string' ? body.nequiQrPhone : null } : {}),
         ...(typeof body.loyaltyThreshold === 'number' ? { loyaltyThreshold: body.loyaltyThreshold } : {}),
+        ...(typeof body.depositPercent === 'number' ? { depositPercent: body.depositPercent } : {}),
+        ...('mapsUrl' in body ? { mapsUrl: typeof body.mapsUrl === 'string' ? body.mapsUrl : null } : {}),
+        ...(typeof body.remindersEnabled === 'boolean' ? { remindersEnabled: body.remindersEnabled } : {}),
+        ...(typeof body.reviewsEnabled === 'boolean' ? { reviewsEnabled: body.reviewsEnabled } : {}),
+        ...(typeof body.reactivationDays === 'number' ? { reactivationDays: body.reactivationDays } : {}),
         ...(body.branding !== undefined ? { branding: parseBrandingPatch(body.branding) } : {}),
       };
       const updated = await store.updateTenantSettings({ tenantId: auth.tenantId, patch });
@@ -78,9 +84,41 @@ export function createOwnerSettingsRouter(store: IBarberStore, jwtSecret: string
         costPriceCents: typeof body.costPriceCents === 'number' ? body.costPriceCents : 0,
         salePriceCents: typeof body.salePriceCents === 'number' ? body.salePriceCents : -1,
         stockQuantity: typeof body.stockQuantity === 'number' ? body.stockQuantity : 0,
+        imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : null,
       };
       const created = await store.createCatalogItem({ tenantId: auth.tenantId, item });
       res.status(201).json({ item: created });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.patch('/api/v1/barber/catalog/:id', requireAuth, requireRole(UserRole.OWNER), async (req, res) => {
+    try {
+      const auth = getAuthContext(res);
+      const itemId = readRouteParam(req, 'id');
+      const body = readBodyRecord(req);
+      const name = readString(body, 'name');
+      if (!name) throw new StoreError(400, 'name is required');
+      const patch: UpdateCatalogItemPayload = {
+        name,
+        durationMinutes: typeof body.durationMinutes === 'number' ? body.durationMinutes : null,
+        salePriceCents: typeof body.salePriceCents === 'number' ? body.salePriceCents : -1,
+        stockQuantity: typeof body.stockQuantity === 'number' ? body.stockQuantity : 0,
+        ...('imageUrl' in body ? { imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : null } : {}),
+      };
+      const updated = await store.updateCatalogItem({ tenantId: auth.tenantId, itemId, patch });
+      res.status(200).json({ item: updated });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.delete('/api/v1/barber/catalog/:id', requireAuth, requireRole(UserRole.OWNER), async (req, res) => {
+    try {
+      const auth = getAuthContext(res);
+      const itemId = readRouteParam(req, 'id');
+      res.status(200).json(await store.deleteCatalogItem({ tenantId: auth.tenantId, itemId }));
     } catch (err) {
       handleRouteError(res, err);
     }

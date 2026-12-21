@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import {
   AppointmentStatus,
+  AutomationKind,
   CatalogItemType,
   InventoryMovementType,
   PaymentMethod,
   PaymentStatus,
   UserRole,
-  type AppointmentDto,
 } from '@belleza-ya/shared';
+import { generateReviewToken } from '../domain/automations.js';
 import { calculateCommissionSnapshot } from '../domain/commission.js';
 import { StoreError } from '../domain/errors.js';
 import { applyCompletedServiceLoyalty } from '../domain/loyalty.js';
@@ -127,11 +128,14 @@ export function completeAppointmentOp(
 
   customer.stampsCount = loyaltyTransition.nextState.stampsCount;
   customer.hasFreeReward = loyaltyTransition.nextState.hasFreeReward;
+  const closedAtIso = new Date().toISOString();
+  customer.lastVisitAtIso = closedAtIso;
   if (loyaltyTransition.deltaStamps !== 0) {
     state.loyaltyLogCount.count += 1;
   }
 
   const totalCents = servicePriceCents + extrasTotalCents + input.tipCents;
+  const reviewToken = tenant.reviewsEnabled ? generateReviewToken() : null;
   appt.status = AppointmentStatus.COMPLETED;
   appt.paymentMethod = paymentMethod;
   appt.paymentStatus = PaymentStatus.PAID;
@@ -140,6 +144,22 @@ export function completeAppointmentOp(
   appt.tipCents = input.tipCents;
   appt.totalCents = totalCents;
   appt.freeRewardApplied = input.redeemFreeReward;
+  appt.reviewToken = reviewToken;
+
+  if (reviewToken) {
+    state.automationLogs.push({
+      id: randomUUID(),
+      tenantId: tenant.id,
+      customerId: customer.id,
+      appointmentId: appt.id,
+      kind: AutomationKind.REVIEW_REQUEST,
+      channel: appt.customerEmail ? 'email' : 'log',
+      recipient: appt.customerEmail ?? appt.customerPhone,
+      status: 'sent',
+      returnedAppointmentId: null,
+      sentAtIso: closedAtIso,
+    });
+  }
 
   state.invoices.push({
     workDate: toCoDateString(appt.startIso),
@@ -159,35 +179,4 @@ export function completeAppointmentOp(
   };
 }
 
-const ALLOWED_STATUS_UPDATES = new Set<AppointmentStatus>([
-  AppointmentStatus.CONFIRMED,
-  AppointmentStatus.CANCELLED,
-  AppointmentStatus.NO_SHOW,
-]);
-
-export function updateAppointmentStatusOp(
-  state: MemoryState,
-  params: {
-    readonly tenantId: string;
-    readonly actorUserId: string;
-    readonly actorRole: UserRole;
-    readonly appointmentId: string;
-    readonly status: AppointmentStatus;
-  },
-): AppointmentDto {
-  if (!ALLOWED_STATUS_UPDATES.has(params.status)) {
-    throw new StoreError(400, 'Invalid target appointment status');
-  }
-  const appt = state.appointments.find(
-    (a) => a.id === params.appointmentId && a.tenantId === params.tenantId,
-  );
-  if (!appt) throw new StoreError(404, 'Appointment not found');
-  if (params.actorRole !== UserRole.OWNER && appt.staffId !== params.actorUserId) {
-    throw new StoreError(403, 'Not authorized to update another barber appointment');
-  }
-  if (appt.status === AppointmentStatus.COMPLETED) {
-    throw new StoreError(409, 'Completed appointments cannot change status');
-  }
-  appt.status = params.status;
-  return toAppointmentDto(state, appt);
-}
+export { updateAppointmentStatusOp } from './memory-status-op.js';

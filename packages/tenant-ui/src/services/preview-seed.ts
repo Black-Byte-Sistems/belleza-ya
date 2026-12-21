@@ -1,14 +1,20 @@
 import type {
   AppointmentDto,
+  AutomationLogDto,
   BarberRosterDto,
   CatalogItemDto,
+  ClientReviewDto,
   LoyaltyState,
   StaffBlockDto,
+  TenantAssetDto,
+  TenantExpenseDto,
   TenantPublicSummary,
+  TenantSupplyDto,
 } from '@belleza-ya/shared';
 import { getTodayDateKey } from './format.js';
 import { buildBarberPreviewSeed, type PreviewStaffRecord } from './preview-seed-barber.js';
 import { buildNailsPreviewSeed } from './preview-seed-nails.js';
+import { buildPreviewInternalOpsSeed } from './preview-seed-ops.js';
 
 export type { PreviewStaffRecord } from './preview-seed-barber.js';
 
@@ -21,12 +27,18 @@ export interface PreviewState {
   readonly extraCommissions: Readonly<Record<string, { readonly productsCommissionCents: number }>>;
   readonly blocks: readonly StaffBlockDto[];
   readonly loyalty: Readonly<Record<string, LoyaltyState>>;
+  readonly reviews: readonly ClientReviewDto[];
+  readonly automationLogs: readonly AutomationLogDto[];
+  readonly supplies: readonly TenantSupplyDto[];
+  readonly assets: readonly TenantAssetDto[];
+  readonly expenses: readonly TenantExpenseDto[];
 }
 
 export function buildInitialPreviewState(): PreviewState {
   const today = getTodayDateKey();
   const barber = buildBarberPreviewSeed(today);
   const nails = buildNailsPreviewSeed(today);
+  const ops = buildPreviewInternalOpsSeed(today);
 
   return {
     tenants: [...barber.tenants, ...nails.tenants],
@@ -48,5 +60,10 @@ export function buildInitialPreviewState(): PreviewState {
       't-luna:3152223344': { stampsCount: 5, stampsThreshold: 5, hasFreeReward: true },
       't-musa:3152223344': { stampsCount: 5, stampsThreshold: 5, hasFreeReward: true },
     },
+    reviews: [],
+    automationLogs: [],
+    supplies: ops.supplies,
+    assets: ops.assets,
+    expenses: ops.expenses,
   };
 }

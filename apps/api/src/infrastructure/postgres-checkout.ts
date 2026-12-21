@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { AppointmentStatus, PaymentMethod, PaymentStatus, UserRole, type AppointmentDto, type CatalogItemDto } from '@belleza-ya/shared';
+import { generateReviewToken } from '../domain/automations.js';
 import { calculateCommissionSnapshot } from '../domain/commission.js';
 import { StoreError } from '../domain/errors.js';
 import { applyCompletedServiceLoyalty } from '../domain/loyalty.js';
@@ -132,14 +133,15 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
       );
     }
 
-    await client.query(`UPDATE customers SET stamps_count = $3, has_free_reward = $4 WHERE tenant_id = $1 AND id = $2`, [tenant.id, appt.customer_id, loyaltyTx.nextState.stampsCount, loyaltyTx.nextState.hasFreeReward]);
+    await client.query(`UPDATE customers SET stamps_count = $3, has_free_reward = $4, last_visit_at = NOW() WHERE tenant_id = $1 AND id = $2`, [tenant.id, appt.customer_id, loyaltyTx.nextState.stampsCount, loyaltyTx.nextState.hasFreeReward]);
     if (loyaltyTx.deltaStamps !== 0) {
       await client.query(
         `INSERT INTO loyalty_transactions (tenant_id, customer_id, appointment_id, stamps_delta, reason) VALUES ($1, $2, $3, $4, $5)`,
         [tenant.id, appt.customer_id, appt.id, loyaltyTx.deltaStamps, loyaltyTx.rewardRedeemed ? 'free_cut_redeemed' : 'service_completed'],
       );
     }
-    await client.query(`UPDATE appointments SET status = 'completed', payment_method = $3, payment_status = 'paid' WHERE tenant_id = $1 AND id = $2`, [tenant.id, appt.id, paymentMethod]);
+    const reviewToken = tenant.reviewsEnabled ? generateReviewToken() : null;
+    await client.query(`UPDATE appointments SET status = 'completed', payment_method = $3, payment_status = 'paid', review_token = COALESCE(review_token, $4) WHERE tenant_id = $1 AND id = $2`, [tenant.id, appt.id, paymentMethod, reviewToken]);
 
     const finalRow: AppointmentRow = {
       id: appt.id, tenant_id: tenant.id, staff_id: appt.staff_id, staff_name: barber.full_name,
@@ -147,7 +149,7 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
       service_name: service.name, start_iso: appt.start_iso, end_iso: appt.end_iso,
       status: AppointmentStatus.COMPLETED, payment_method: paymentMethod, payment_status: PaymentStatus.PAID,
       service_price_cents: servicePriceCents, extras_total_cents: extrasTotalCents,
-      tip_cents: input.tipCents, total_cents: totalCents, free_reward_applied: input.redeemFreeReward,
+      tip_cents: input.tipCents, total_cents: totalCents, free_reward_applied: input.redeemFreeReward, review_token: reviewToken,
     };
     return { appointment: mapAppointmentRow(finalRow), loyalty: loyaltyTx.nextState, lowStockAlerts };
   });

@@ -26,7 +26,13 @@ import type {
 } from './store-port.js';
 export { getBarberDashboardOp } from './memory-dashboard-op.js';
 export { completeAppointmentOp, updateAppointmentStatusOp } from './memory-checkout-op.js';
-export { createCatalogItemOp, updateTenantSettingsOp } from './memory-settings-op.js';
+export {
+  createCatalogItemOp,
+  deleteCatalogItemOp,
+  updateCatalogItemOp,
+  updateTenantSettingsOp,
+} from './memory-settings-op.js';
+export { updateStaffProfileOp } from './memory-staff-op.js';
 
 const VALID_BLOCK_REASONS = new Set<string>(Object.values(ScheduleBlockReason));
 
@@ -34,15 +40,22 @@ export function authenticateStaffOp(
   state: MemoryState,
   input: AuthenticateStaffInput,
 ): AuthSessionUser | null {
-  const tenant = state.tenants.find((t) => t.slug === input.tenantSlug);
-  if (!tenant) return null;
   const email = input.email.trim().toLowerCase();
-  const user = state.staff.find(
-    (s) => s.tenantId === tenant.id && s.email.toLowerCase() === email && s.isActive,
-  );
-  if (!user || !verifyPassword(input.password, user.passwordHash)) {
-    return null;
-  }
+  const scopedTenant = input.tenantSlug
+    ? state.tenants.find((t) => t.slug === input.tenantSlug)
+    : undefined;
+  if (input.tenantSlug && !scopedTenant) return null;
+
+  const candidates = state.staff.filter((s) => {
+    if (!s.isActive || s.email.toLowerCase() !== email) return false;
+    return scopedTenant ? s.tenantId === scopedTenant.id : true;
+  });
+  const verified = candidates.filter((s) => verifyPassword(input.password, s.passwordHash));
+  if (verified.length !== 1) return null;
+
+  const user = verified[0]!;
+  const tenant = scopedTenant ?? state.tenants.find((t) => t.id === user.tenantId);
+  if (!tenant) return null;
   return {
     id: user.id,
     tenantId: tenant.id,
@@ -51,6 +64,8 @@ export function authenticateStaffOp(
     businessName: tenant.businessName,
     fullName: user.fullName,
     role: user.role,
+    specialty: user.specialty ?? null,
+    avatarUrl: user.avatarUrl ?? null,
     canAcceptAppointments: user.canAcceptAppointments,
   };
 }
