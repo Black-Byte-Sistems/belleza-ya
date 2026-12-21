@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  UserRole,
-  type AuthSessionDto,
-  type BusinessVertical,
-  type TenantPublicSummary,
-} from '@belleza-ya/shared';
+import { UserRole, type AuthSessionDto, type BusinessVertical } from '@belleza-ya/shared';
 import { apiClient } from '../services/api-client.js';
 import type { BarberWorkspaceData, DataSourceMode } from '../types/index.js';
 
@@ -24,17 +19,9 @@ function loadSavedSession(vertical: BusinessVertical): AuthSessionDto | null {
 }
 
 export function useBarberWorkspace(vertical: BusinessVertical) {
-  const [tenants, setTenants] = useState<readonly TenantPublicSummary[]>([]);
   const [session, setSession] = useState<AuthSessionDto | null>(() => loadSavedSession(vertical));
   const [workspace, setWorkspace] = useState<BarberWorkspaceData | null>(null);
   const [mode, setMode] = useState<DataSourceMode>(() => apiClient.getSourceMode());
-
-  useEffect(() => {
-    apiClient.listTenants(vertical).then((list) => {
-      setTenants(list);
-      setMode(apiClient.getSourceMode());
-    }).catch(() => { /* fallback safe */ });
-  }, [vertical]);
 
   const refreshWorkspace = useCallback(async (auth: AuthSessionDto) => {
     const staffFilter = auth.user.role === UserRole.OWNER ? undefined : auth.user.id;
@@ -65,5 +52,5 @@ export function useBarberWorkspace(vertical: BusinessVertical) {
     try { window.sessionStorage.removeItem(storageKeyFor(vertical)); } catch { /* ignore */ }
   };
 
-  return { tenants, session, workspace, mode, authenticate, logout };
+  return { session, workspace, mode, authenticate, logout };
 }

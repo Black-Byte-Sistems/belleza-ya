@@ -1,11 +1,16 @@
 import type {
   AppointmentStatus,
+  AutomationLogDto,
   CatalogItemType,
+  ClientReviewDto,
   InventoryMovementType,
   PaymentMethod,
   PaymentStatus,
   StaffBlockDto,
+  TenantAssetDto,
+  TenantExpenseDto,
   TenantPublicSummary,
+  TenantSupplyDto,
   UserRole,
 } from '@belleza-ya/shared';
 import type { CompletedInvoiceSummary } from '../domain/cash-settlement.js';
@@ -18,6 +23,8 @@ export interface StaffRecord {
   readonly email: string;
   readonly passwordHash: string;
   readonly role: UserRole;
+  specialty?: string | null;
+  avatarUrl?: string | null;
   canAcceptAppointments: boolean;
   readonly serviceCommissionBps: number;
   readonly productCommissionBps: number;
@@ -31,11 +38,13 @@ export interface CatalogRecord {
   readonly id: string;
   readonly tenantId: string;
   readonly itemType: CatalogItemType;
-  readonly name: string;
-  readonly durationMinutes: number | null;
+  name: string;
+  durationMinutes: number | null;
   readonly costPriceCents: number;
-  readonly salePriceCents: number;
+  salePriceCents: number;
   stockQuantity: number;
+  imageUrl?: string | null | undefined;
+  isActive?: boolean | undefined;
 }
 
 export interface CustomerRecord {
@@ -43,8 +52,11 @@ export interface CustomerRecord {
   readonly tenantId: string;
   readonly fullName: string;
   readonly phone: string;
+  email: string | null;
   stampsCount: number;
   hasFreeReward: boolean;
+  lastVisitAtIso: string | null;
+  lastReactivationSentAtIso: string | null;
 }
 
 export interface RosterOverride {
@@ -60,6 +72,7 @@ export interface AppointmentRecord {
   readonly customerId: string;
   readonly customerName: string;
   readonly customerPhone: string;
+  readonly customerEmail: string | null;
   readonly serviceId: string;
   readonly startIso: string;
   readonly endIso: string;
@@ -67,10 +80,14 @@ export interface AppointmentRecord {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   servicePriceCents: number;
+  depositCents: number;
   extrasTotalCents: number;
   tipCents: number;
   totalCents: number;
   freeRewardApplied: boolean;
+  reviewToken: string | null;
+  reminder24hSentAtIso: string | null;
+  reminder2hSentAtIso: string | null;
 }
 
 export interface InventoryMovementRecord {
@@ -104,5 +121,10 @@ export interface MemoryState {
   readonly inventoryMovements: InventoryMovementRecord[];
   readonly loyaltyLogCount: { count: number };
   readonly consentLogs: ConsentLogRecord[];
+  readonly reviews: ClientReviewDto[];
+  readonly automationLogs: AutomationLogDto[];
+  readonly supplies: TenantSupplyDto[];
+  readonly assets: TenantAssetDto[];
+  readonly expenses: TenantExpenseDto[];
   readonly idempotencyKeys: Map<string, BookAppointmentResult>;
 }

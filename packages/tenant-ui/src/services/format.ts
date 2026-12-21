@@ -82,3 +82,46 @@ export function addMinutesIso(startIso: string, minutes: number): string {
   const ms = new Date(startIso).getTime() + minutes * 60_000;
   return new Date(ms).toISOString();
 }
+
+export function getBusinessMonogram(name: string): string {
+  const words = name
+    .replace(/&/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0 && !['la', 'el', 'de', 'y', 'the'].includes(w.toLowerCase()));
+  if (words.length >= 2) {
+    return `${words[0]!.charAt(0)}${words[1]!.charAt(0)}`.toUpperCase();
+  }
+  return name.trim().slice(0, 2).toUpperCase() || 'BY';
+}
+
+export function buildWhatsappUrl(rawPhone: string | null | undefined, message: string): string | null {
+  const digits = (rawPhone ?? '').replace(/\D/g, '');
+  if (digits.length < 7) return null;
+  const intl = digits.length === 10 ? `57${digits}` : digits;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(message)}`;
+}
+
+export function isAfternoonIso(startIso: string): boolean {
+  return new Date(startIso).getHours() >= 12;
+}
+
+export function resolveMapsLink(mapsUrl?: string | null, address?: string | null): string | null {
+  const cleanUrl = mapsUrl?.trim();
+  if (cleanUrl) return cleanUrl;
+  const cleanAddress = address?.trim();
+  if (!cleanAddress) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanAddress)}`;
+}
+
+export function computeDepositPreview(
+  priceCents: number,
+  depositPercent: number,
+  paymentMethod: string,
+): { readonly depositCents: number; readonly balanceDueCents: number } {
+  if (paymentMethod === 'cash' || depositPercent <= 0 || priceCents <= 0) {
+    return { depositCents: 0, balanceDueCents: Math.max(0, priceCents) };
+  }
+  const depositCents = depositPercent >= 100 ? priceCents : Math.round((priceCents * depositPercent) / 100);
+  return { depositCents, balanceDueCents: Math.max(0, priceCents - depositCents) };
+}

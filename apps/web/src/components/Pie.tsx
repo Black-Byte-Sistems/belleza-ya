@@ -1,25 +1,24 @@
-// Pie de página.
-import { Marca } from './Iconos.js';
+import { BARBER_DEMO_URL, BRAND_NAME, ESTETICA_DEMO_URL } from '../config/brand.js';
 
 export function Pie() {
   return (
-    <footer className="pie">
-      <div className="dentro pie-in">
-        <div>
-          <a className="marca" href="#/" aria-label="Belleza-Ya, ir al inicio">
-            <Marca />
-            Belleza-Ya
-          </a>
-          <p>Hecho en Colombia para barberías y estudios de belleza.</p>
+    <footer className="hs-footer">
+      <div className="hs-footer-in">
+        <a className="hs-footer-brand" href="#inicio">
+          {BRAND_NAME}
+        </a>
+        <div className="hs-footer-links">
+          <a href="#desorden">Orden</a>
+          <a href="#funciones">Fidelidad 5+1</a>
+          <a href="#pagos">Pagos</a>
+          <a href="#planes">Planes</a>
+          <a href="#preguntas">Preguntas</a>
+          <a href={BARBER_DEMO_URL}>Demo Barbería</a>
+          <a href={ESTETICA_DEMO_URL}>Demo Estética</a>
         </div>
-        <ul>
-          <li><a className="min-h-[44px]" href="#como-funciona">Cómo funciona</a></li>
-          <li><a className="min-h-[44px]" href="#funciones">Funciones</a></li>
-          <li><a className="min-h-[44px]" href="#pagos">Pagos</a></li>
-          <li><a className="min-h-[44px]" href="#precios">Precios</a></li>
-          <li><a className="min-h-[44px]" href="#preguntas">Preguntas</a></li>
-        </ul>
-        <p className="legal">Belleza-Ya está en construcción. Las pantallas de esta página son ejemplos.<br />© 2026 Belleza-Ya</p>
+        <span className="hs-footer-legal">
+          © 2026 {BRAND_NAME} · Black Byte Sistems · Pantallas y cifras ilustrativas
+        </span>
       </div>
     </footer>
   );

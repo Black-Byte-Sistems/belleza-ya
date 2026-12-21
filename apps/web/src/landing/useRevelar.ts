@@ -24,7 +24,7 @@ export function useRevelar(): void {
         entrar(e.target as HTMLElement);
         ioEntrar.unobserve(e.target);
       }
-    }, { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: 0.08, rootMargin: '0px 0px -2% 0px' });
     // una sección alta puede no llegar nunca al 18 % visible: a ella le basta con asomarse
     const ioSeccion = new IntersectionObserver((es) => {
       for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); ioSeccion.unobserve(e.target); }

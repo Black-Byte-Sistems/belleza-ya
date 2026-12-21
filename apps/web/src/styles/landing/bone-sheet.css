@@ -1,0 +1,169 @@
+/* Bone paper sheet sliding up over the still-pinned chair shot */
+.hs-sheet {
+  position: relative;
+  z-index: 10;
+  margin-top: -100vh;
+  background-color: var(--bone);
+  background-image:
+    radial-gradient(ellipse 80% 420px at 14% 280px, rgba(210, 166, 90, 0.14), transparent 72%),
+    radial-gradient(ellipse 72% 480px at 88% 1280px, rgba(139, 30, 63, 0.08), transparent 70%),
+    radial-gradient(ellipse 76% 520px at 18% 2650px, rgba(184, 137, 58, 0.13), transparent 72%),
+    radial-gradient(ellipse 80% 480px at 84% 4100px, rgba(20, 24, 33, 0.07), transparent 72%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(20, 24, 33, 0.022) 0 1px,
+      transparent 1px 120px
+    ),
+    linear-gradient(180deg, #f3efe8 0%, #ede7dc 45%, #f1eee8 75%, #e9e2d6 100%);
+  color: var(--ink);
+  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.35);
+}
+
+/* Text reveal on scroll */
+.hs-rev {
+  opacity: 0;
+  transform: translateY(calc(28 * var(--u)));
+  transition: opacity 1s var(--ease-cinematic), transform 1.1s var(--ease-cinematic);
+}
+.hs-rev.in { opacity: 1; transform: translateY(0); }
+
+/* 3A. Our story (2-column Harlow & Sons geometry) */
+.hs-story {
+  display: grid;
+  grid-template-columns: calc(560 * var(--u)) minmax(0, 1fr);
+  gap: calc(96 * var(--u));
+  padding: calc(150 * var(--u)) calc(34 * var(--u)) calc(48 * var(--u)) calc(66 * var(--u));
+  align-items: center;
+}
+.hs-story-label {
+  font: 400 italic clamp(26px, calc(32 * var(--u)), 38px)/1.1 var(--serif);
+  color: var(--ink);
+}
+.hs-story-title {
+  margin: calc(40 * var(--u)) 0 calc(36 * var(--u));
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: calc(84 * var(--u));
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.hs-story-body {
+  max-width: calc(500 * var(--u));
+  font: 400 clamp(16px, calc(19 * var(--u)), 21px)/1.55 var(--body);
+  color: var(--body-ink);
+}
+.hs-story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(12 * var(--u));
+  margin-top: calc(40 * var(--u));
+}
+.hs-story-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1532 / 1248;
+  overflow: hidden;
+  background: var(--dark);
+}
+.hs-story-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.04);
+  transition: transform 1.4s var(--ease-cinematic);
+}
+.hs-story-media:hover img { transform: scale(1.08); }
+
+/* 3B. Services / Portals 4-column scroll-rise & inner portrait parallax */
+.hs-services {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(12 * var(--u));
+  padding: calc(72 * var(--u)) calc(29 * var(--u)) calc(36 * var(--u));
+}
+.hs-srv-card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  will-change: transform;
+  transform: translate3d(0, var(--rise-y, 0px), 0);
+}
+.hs-srv-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 268 / 318;
+  overflow: hidden;
+  background: #ded9cf;
+}
+.hs-srv-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  transform: translate3d(0, var(--par-y, 0px), 0) scale(1.12);
+  will-change: transform;
+  transition: filter 0.35s ease;
+}
+.hs-srv-card:hover .hs-srv-img { filter: contrast(1.04); }
+.hs-srv-tag {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 10px;
+  background: rgba(20, 24, 33, 0.84);
+  color: var(--bone);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.04em;
+}
+.hs-srv-title {
+  margin-top: calc(24 * var(--u));
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: max(15px, calc(22 * var(--u)));
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.hs-srv-cap {
+  margin-top: calc(8 * var(--u));
+  font: 400 max(13.5px, calc(15 * var(--u)))/1.45 var(--body);
+  color: var(--caption-ink);
+}
+
+@media (max-width: 1023px) {
+  .hs-story {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(56 * var(--u));
+    padding: calc(170 * var(--u)) calc(32 * var(--u)) calc(36 * var(--u));
+  }
+  .hs-story-title { font-size: calc(74 * var(--u)); }
+  .hs-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(30 * var(--u)) calc(16 * var(--u));
+    padding: calc(90 * var(--u)) calc(32 * var(--u)) calc(32 * var(--u));
+  }
+  .hs-srv-title { font-size: calc(28 * var(--u)); }
+  .hs-srv-cap { font-size: calc(18 * var(--u)); }
+}
+@media (max-width: 767px) {
+  .hs-story {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(36 * var(--u));
+    padding: calc(110 * var(--u)) calc(20 * var(--u)) calc(28 * var(--u));
+  }
+  .hs-story-label { font-size: calc(28 * var(--u)); }
+  .hs-story-title { font-size: calc(52 * var(--u)); margin: calc(24 * var(--u)) 0; }
+  .hs-story-body { font-size: calc(17 * var(--u)); max-width: none; }
+  .hs-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(26 * var(--u)) calc(10 * var(--u));
+    padding: calc(56 * var(--u)) calc(20 * var(--u)) calc(24 * var(--u));
+  }
+  .hs-srv-title { font-size: calc(15 * var(--u)); margin-top: calc(14 * var(--u)); }
+  .hs-srv-cap { font-size: calc(13.5 * var(--u)); }
+}

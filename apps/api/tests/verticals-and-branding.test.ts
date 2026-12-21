@@ -17,7 +17,7 @@ describe('Multi-vertical separation & JSONB branding settings', () => {
   const workDate = '2026-12-08';
 
   before(async () => {
-    const started = await startTestServer();
+    const started = await startTestServer({ ALLOW_PUBLIC_TENANT_DIRECTORY: 'true' });
     server = started.server;
     baseUrl = started.baseUrl;
   });
@@ -42,8 +42,9 @@ describe('Multi-vertical separation & JSONB branding settings', () => {
   });
 
   it('allows owner to customize JSONB branding/catalog and blocks non-owner staff with 403', async () => {
-    const ownerAuth = await loginStaff(baseUrl, 'atelier-luna-nails', 'valentina@lunanails.co');
-    const staffAuth = await loginStaff(baseUrl, 'atelier-luna-nails', 'camila@lunanails.co');
+    const ownerAuth = await loginStaff(baseUrl, undefined, 'valentina@lunanails.co');
+    const staffAuth = await loginStaff(baseUrl, undefined, 'camila@lunanails.co');
+    assert.equal(ownerAuth.user.tenantSlug, 'atelier-luna-nails');
 
     assert.equal(ownerAuth.user.vertical, BusinessVertical.NAILS_BEAUTY);
 

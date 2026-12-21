@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { BusinessVertical } from '@belleza-ya/shared';
+import {
+  describePlatformLabel,
+  detectDevicePlatform,
+  resolveInstallTargets,
+  type DevicePlatform,
+  type PlatformInstallTargets,
+} from '../services/install-platform.js';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: readonly string[];
@@ -7,9 +15,12 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export interface PwaInstallState {
+  readonly platform: DevicePlatform;
+  readonly platformLabel: string;
   readonly canInstall: boolean;
   readonly isInstalled: boolean;
   readonly isIos: boolean;
+  readonly targets: PlatformInstallTargets;
   readonly promptInstall: () => Promise<boolean>;
 }
 
@@ -20,15 +31,11 @@ function detectStandalone(): boolean {
   return mediaMatch || Boolean(nav.standalone);
 }
 
-function detectIos(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return /iphone|ipad|ipod/i.test(navigator.userAgent);
-}
-
-export function usePwaInstall(): PwaInstallState {
+export function usePwaInstall(vertical?: BusinessVertical): PwaInstallState {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState<boolean>(detectStandalone);
-  const [isIos] = useState<boolean>(detectIos);
+  const [platform] = useState<DevicePlatform>(() => detectDevicePlatform());
+  const targets = useMemo(() => resolveInstallTargets(vertical), [vertical]);
 
   useEffect(() => {
     const onPrompt = (event: Event): void => {
@@ -59,5 +66,13 @@ export function usePwaInstall(): PwaInstallState {
     return false;
   }, [deferred]);
 
-  return { canInstall: deferred !== null && !isInstalled, isInstalled, isIos, promptInstall };
+  return {
+    platform,
+    platformLabel: describePlatformLabel(platform),
+    canInstall: deferred !== null && !isInstalled,
+    isInstalled,
+    isIos: platform === 'ios',
+    targets,
+    promptInstall,
+  };
 }

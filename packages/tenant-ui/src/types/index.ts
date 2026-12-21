@@ -2,24 +2,30 @@ import type {
   AppointmentDto,
   AppointmentStatus,
   AuthSessionDto,
+  AutomationSummaryDto,
   BarberRosterDto,
   BusinessVertical,
   CatalogItemDto,
   CreateCatalogItemPayload,
   DailyCashSummaryDto,
+  InternalOperationsDto,
   LoyaltyState,
   PaymentMethod,
   ScheduleBlockReason,
   StaffBlockDto,
   TenantBrandThemeId,
   TenantPublicSummary,
+  TenantReviewsSummaryDto,
   UpdateTenantSettingsPayload,
+  UserRole,
 } from '@belleza-ya/shared';
 
 export type DataSourceMode = 'api' | 'preview';
 
 export interface DemoCredentialHint {
   readonly label: string;
+  readonly role: UserRole;
+  readonly roleSummary: string;
   readonly tenantSlug: string;
   readonly email: string;
   readonly password: string;
@@ -76,6 +82,7 @@ export interface BookingInput {
   readonly endIso: string;
   readonly customerName: string;
   readonly customerPhone: string;
+  readonly customerEmail?: string | null;
   readonly paymentMethod: PaymentMethod;
   readonly consentAccepted: boolean;
   readonly _hp_website: string;
@@ -129,10 +136,12 @@ export interface StatusUpdateInput {
 }
 
 export interface LoginInput {
-  readonly tenantSlug: string;
+  readonly tenantSlug?: string | undefined;
   readonly email: string;
   readonly password: string;
 }
+
+export type BookingStep = 1 | 2 | 3 | 4;
 
 export interface BarberWorkspaceData {
   readonly tenant: TenantPublicSummary;
@@ -143,6 +152,9 @@ export interface BarberWorkspaceData {
   readonly blocks: readonly StaffBlockDto[];
   readonly cashSummary: DailyCashSummaryDto;
   readonly loyaltyByPhone: Readonly<Record<string, LoyaltyState>>;
+  readonly reviewsSummary: TenantReviewsSummaryDto;
+  readonly automationSummary: AutomationSummaryDto;
+  readonly internalOps?: InternalOperationsDto | undefined;
 }
 
 export interface SettingsUpdateRequest {

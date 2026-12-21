@@ -15,6 +15,7 @@
     "lint": "npm run build --workspace=@belleza-ya/shared && npm run build --workspace=@belleza-ya/tenant-ui && npm run lint --workspaces --if-present",
     "typecheck": "npm run build --workspace=@belleza-ya/shared && npm run build --workspace=@belleza-ya/tenant-ui && npm run typecheck --workspaces --if-present",
     "test": "npm run build --workspace=@belleza-ya/shared && npm run test --workspaces --if-present && node --test .github/scripts/promote-pr.test.mjs",
+    "security:smoke": "npm run build --workspace=@belleza-ya/shared && npm run build --workspace=@belleza-ya/api && node scripts/security-smoke.mjs",
     "build": "npm run build --workspace=@belleza-ya/shared && npm run build --workspace=@belleza-ya/tenant-ui && npm run build --workspace=@belleza-ya/api && npm run build --workspace=@belleza-ya/web && npm run build --workspace=@belleza-ya/barberia && npm run build --workspace=@belleza-ya/estetica"
   },
   "devDependencies": {

@@ -3,21 +3,34 @@ import type {
   AppointmentDto,
   AppointmentStatus,
   AuthSessionUser,
+  AutomationSummaryDto,
   BarberRosterDto,
   BusinessVertical,
   CatalogItemDto,
+  ClientReviewDto,
   CreateCatalogItemPayload,
+  CreateClientReviewPayload,
+  ReviewPromptDetailsDto,
   StaffBlockDto,
   TenantPublicSummary,
+  TenantReviewsSummaryDto,
+  UpdateCatalogItemPayload,
   UpdateTenantSettingsPayload,
   UserRole,
 } from '@belleza-ya/shared';
+import {
+  pgGetReviewPrompt,
+  pgGetTenantReviews,
+  pgRunTenantAutomations,
+  pgSubmitReview,
+} from './postgres-automations.js';
 import {
   pgAuthenticateStaff,
   pgCreateBlock,
   pgDeleteBlock,
   pgGetBarberDashboard,
   pgUpdateRoster,
+  pgUpdateStaffProfile,
 } from './postgres-barber.js';
 import { pgBookAppointment } from './postgres-booking.js';
 import { pgCompleteAppointment, pgUpdateAppointmentStatus } from './postgres-checkout.js';
@@ -27,7 +40,9 @@ import {
   pgGetTenantDetails,
   pgListTenants,
 } from './postgres-public.js';
-import { pgCreateCatalogItem, pgUpdateTenantSettings } from './postgres-settings.js';
+import type { IInternalOpsStore } from './internal-ops-port.js';
+import { createPostgresInternalOpsStore } from './postgres-internal-ops.js';
+import { pgCreateCatalogItem, pgDeleteCatalogItem, pgUpdateCatalogItem, pgUpdateTenantSettings } from './postgres-settings.js';
 import type {
   AuthenticateStaffInput,
   AvailableSlotsResponseDto,
@@ -41,6 +56,7 @@ import type {
   LoyaltyLookupDto,
   TenantDetailsDto,
   UpdateRosterInput,
+  UpdateStaffProfileInput,
 } from './store-port.js';
 
 /**
@@ -48,6 +64,7 @@ import type {
  */
 export class PostgresStore implements IBarberStore {
   private readonly pool: Pool;
+  readonly internalOps: IInternalOpsStore;
 
   constructor(databaseUrl: string) {
     this.pool = new Pool({
@@ -56,6 +73,7 @@ export class PostgresStore implements IBarberStore {
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
     });
+    this.internalOps = createPostgresInternalOpsStore(this.pool);
   }
 
   async close(): Promise<void> {
@@ -96,12 +114,17 @@ export class PostgresStore implements IBarberStore {
     readonly actorUserId: string;
     readonly actorRole: UserRole;
     readonly date: string;
+    readonly scope?: 'day' | 'month';
   }): Promise<BarberDashboardDto> {
     return pgGetBarberDashboard(this.pool, params);
   }
 
   updateRoster(input: UpdateRosterInput): Promise<BarberRosterDto> {
     return pgUpdateRoster(this.pool, input);
+  }
+
+  updateStaffProfile(input: UpdateStaffProfileInput): Promise<BarberRosterDto> {
+    return pgUpdateStaffProfile(this.pool, input);
   }
 
   createBlock(input: CreateBlockInput): Promise<StaffBlockDto> {
@@ -138,10 +161,32 @@ export class PostgresStore implements IBarberStore {
     return pgUpdateTenantSettings(this.pool, params);
   }
 
-  createCatalogItem(params: {
-    readonly tenantId: string;
-    readonly item: CreateCatalogItemPayload;
-  }): Promise<CatalogItemDto> {
+  createCatalogItem(params: { readonly tenantId: string; readonly item: CreateCatalogItemPayload }): Promise<CatalogItemDto> {
     return pgCreateCatalogItem(this.pool, params);
+  }
+  updateCatalogItem(params: { readonly tenantId: string; readonly itemId: string; readonly patch: UpdateCatalogItemPayload }): Promise<CatalogItemDto> {
+    return pgUpdateCatalogItem(this.pool, params);
+  }
+  deleteCatalogItem(params: { readonly tenantId: string; readonly itemId: string }): Promise<{ readonly deleted: true; readonly id: string }> {
+    return pgDeleteCatalogItem(this.pool, params);
+  }
+
+  getTenantReviews(slug: string): Promise<TenantReviewsSummaryDto> {
+    return pgGetTenantReviews(this.pool, slug);
+  }
+
+  getReviewPrompt(token: string): Promise<ReviewPromptDetailsDto> {
+    return pgGetReviewPrompt(this.pool, token);
+  }
+
+  submitReview(token: string, payload: CreateClientReviewPayload): Promise<ClientReviewDto> {
+    return pgSubmitReview(this.pool, token, payload);
+  }
+
+  runTenantAutomations(params: {
+    readonly tenantId: string;
+    readonly nowIso?: string;
+  }): Promise<AutomationSummaryDto> {
+    return pgRunTenantAutomations(this.pool, params);
   }
 }

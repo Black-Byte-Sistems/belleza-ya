@@ -7,8 +7,18 @@ import { resolveDemoSeedPassword } from '../src/infrastructure/seed-data.js';
 import type { BookAppointmentResult } from '../src/infrastructure/store-port.js';
 import { createApiApp } from '../src/interfaces/http/app.js';
 
-export async function startTestServer(): Promise<{ server: Server; baseUrl: string }> {
-  const app = createApiApp(loadApiConfig({ NODE_ENV: 'test', RATE_LIMIT_MAX_MUTATIONS: '200' }));
+export async function startTestServer(
+  envOverrides: Record<string, string> = {},
+): Promise<{ server: Server; baseUrl: string }> {
+  const app = createApiApp(
+    loadApiConfig({
+      NODE_ENV: 'test',
+      RATE_LIMIT_MAX_MUTATIONS: '200',
+      RATE_LIMIT_AUTH_MAX: '200',
+      RATE_LIMIT_BOOKING_MAX: '200',
+      ...envOverrides,
+    }),
+  );
   let server!: Server;
   await new Promise<void>((resolve) => {
     server = app.listen(0, '127.0.0.1', () => resolve());
@@ -37,12 +47,16 @@ export async function apiJson<T>(
 
 export async function loginStaff(
   baseUrl: string,
-  tenantSlug: string,
+  tenantSlug: string | undefined,
   email: string,
 ): Promise<AuthSessionDto> {
   const res = await apiJson<AuthSessionDto>(baseUrl, '/api/v1/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ tenantSlug, email, password: resolveDemoSeedPassword() }),
+    body: JSON.stringify({
+      ...(tenantSlug ? { tenantSlug } : {}),
+      email,
+      password: resolveDemoSeedPassword(),
+    }),
   });
   assert.equal(res.status, 200);
   return res.body;
@@ -56,6 +70,7 @@ export async function bookSlot(
     serviceId: string;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     startIso: string;
     paymentMethod: PaymentMethod;
     consentAccepted?: boolean;
@@ -73,6 +88,7 @@ export async function bookSlot(
       serviceId: params.serviceId,
       customerName: params.customerName,
       customerPhone: params.customerPhone,
+      ...(params.customerEmail ? { customerEmail: params.customerEmail } : {}),
       startIso: params.startIso,
       paymentMethod: params.paymentMethod,
       consentAccepted: params.consentAccepted ?? true,

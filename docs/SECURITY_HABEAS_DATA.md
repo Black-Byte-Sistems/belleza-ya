@@ -1,19 +1,36 @@
-# Seguridad, Anti-Bots y Cumplimiento Legal (Colombia)
+# Seguridad, WAF, Mantenimiento Global y Cumplimiento Legal (Colombia)
 
-## 1. Blindaje Anti-Bots en Endpoints de Mutación
-* **Honeypot Invisible (`_hp_website`):** cualquier formulario que llegue con valor en este campo es rechazado inmediatamente con `400 Bad Request` antes de tocar base de datos o inventario.
-* **Rate Limiting por IP:** limita solicitudes de mutación por ventana de tiempo (`429 Too Many Requests`) para mitigar ataques de *Denial of Inventory* mediante citas falsas en efectivo.
-* **Cabeceras Defensivas y Bloqueo de Escáneres:** rechaza firmas conocidas (`sqlmap`, `nikto`, `masscan`, `wpscan`) con `403 Forbidden` y aplica `nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy`.
+## 1. Blindaje Perimetral de 9 Capas (API + Frontends)
+* **WAF Perimetral (`apps/api/src/interfaces/http/waf-middleware.ts`):**
+  * Bloquea 15 firmas de escáneres automatizados (`sqlmap`, `nikto`, `wpscan`, `masscan`, `nuclei`, `nmap`, `dirbuster`, `gobuster`, `feroxbuster`, `acunetix`, `nessus`, `hydra`, `zgrab`, `havij`, `arachni`) con `403 WAF_SCANNER_BLOCKED`.
+  * Bloquea 12 rutas de sondeo y traversal (`/.env`, `/.git`, `/wp-login`, `/wp-admin`, `/wp-content`, `/xmlrpc.php`, `/phpmyadmin`, `/pma`, `/admin.php`, `/cgi-bin`, `/etc/passwd`, `/../`, `%2e%2e`) con `403 WAF_PROBE_BLOCKED`.
+  * Exige cabecera `User-Agent` en mutaciones (`400 USER_AGENT_REQUIRED`) e inspecciona query strings y JSON bodies contra vectores SQLi, XSS y null-bytes (`400 UNSAFE_PAYLOAD`, omitiendo campos de contraseña).
+* **Cabeceras OWASP (API + Vercel + RFC 9116):**
+  * API (`security.ts`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Resource-Policy: same-site`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'` y `Strict-Transport-Security` (HSTS) en producción.
+  * Frontends (`apps/{web,barberia,estetica}/vercel.json`): CSP estricto (sin `unsafe-inline` en scripts), HSTS `preload`, `X-Frame-Options: DENY`, `COOP`, `CORP` y exclusión de `/.well-known/`, `/assets/` y `/media/` en los rewrites SPA.
+  * Divulgación responsable RFC 9116 en `public/.well-known/security.txt` de los tres frontends (`mailto:seguridad@trazzo.co`).
+* **CORS Estricto (`http-helpers.ts`):** jamás emite `Access-Control-Allow-Origin` ante orígenes no autorizados (`OPTIONS` responde `403`). Solo admite la lista blanca explícita (`CORS_ORIGIN`), subdominios HTTPS controlados `*.trazzo.co` (`SAAS_ROOT_DOMAIN`) y `*.localhost` fuera de producción, con `Vary: Origin`.
+* **Rate Limiting Contextual con Limpieza de Memoria (`security.ts`):** limitadores independientes con purga de buckets vencidos, `Retry-After` y cabeceras `X-RateLimit-*`:
+  * **Auth (`RATE_LIMIT_AUTH_MAX`, defecto `10/min`):** protege `POST /api/v1/auth/login` contra fuerza bruta.
+  * **Reservas (`RATE_LIMIT_BOOKING_MAX`, defecto `12/min`):** protege `POST /api/v1/tenants/:slug/appointments` contra *Denial of Inventory*.
+  * **Mutaciones globales (`RATE_LIMIT_MAX_MUTATIONS`, defecto `20/min`).**
+* **Honeypot (`_hp_website`) + Filtro Anti-Spam de Correos + Cloudflare Turnstile:**
+  * Campo trampa `_hp_website` rechazado con `400 HONEYPOT_TRIGGERED` antes de tocar BD.
+  * `domain/contact-security.ts` bloquea ~30 dominios temporales/desechables (`yopmail`, `mailinator`, `guerrillamail`, `tempmail`, etc.) y detecta typos comunes (`@gmail.con` ➔ `@gmail.com`) sin afectar dominios `.co` legítimos.
+  * `turnstile.ts` valida tokens contra `challenges.cloudflare.com/turnstile/v0/siteverify` cuando `TURNSTILE_ENABLED=true` (fail-closed).
+* **Fuerza JWT y Manejador Global de Errores (`env.ts`, `error-middleware.ts`):**
+  * Exige `JWT_SECRET >= 32` caracteres en producción.
+  * Traduce JSON malformado (`400 INVALID_JSON`), payloads excesivos (`413`), caídas PostgreSQL (`503 DB_UNAVAILABLE`), conflictos (`409`) y rutas inexistentes (`404 NOT_FOUND`) a JSON limpio sin exponer stack traces ni SQL.
 
-## 2. Cumplimiento Legal — Ley 1581 de 2012 (Habeas Data)
+## 2. Modo Mantenimiento Global (Kill-Switch Anti DOM-Bypass)
+* **Backend (`maintenance.ts`):** cortacircuitos server-side activable en vivo mediante `POST /api/v1/maintenance/toggle` con header `X-Platform-Admin-Key` validado en tiempo constante (`timingSafeEqual` contra `PLATFORM_ADMIN_KEY`).
+* **Exenciones estrechas:** solo `/api/health`, `/api/v1/maintenance/status`, `/api/v1/maintenance/toggle` y `/api/v1/auth/login` permanecen accesibles; toda ruta operativa (`/api/v1/tenants/*`, `/api/v1/barber/*`, etc.) responde `503 { maintenance: true, message, estimatedReturnAt }` con `Retry-After: 300` antes de tocar lógica o BD.
+* **Hard Route Gating en Frontend (`VerticalPortalApp.tsx`, `useMaintenanceGate.ts`, `MaintenanceScreen.tsx`):** mientras verifica o cuando la pausa está activa, los portales **no montan** encabezados, agendas, paneles ni datos operativos bajo capas CSS; renderizan únicamente la vista de actualización avisando a comercios y clientes que sus citas y datos siguen intactos.
+
+## 3. Auditoría Ejecutable (`npm run security:smoke`)
+* `scripts/security-smoke.mjs` ejecuta pruebas HTTP reales contra las 9 capas (o contra `TARGET_API_URL` en staging/producción) y genera evidencia JSON en `docs/evidencias/security-report.json`.
+
+## 4. Cumplimiento Legal — Ley 1581 de 2012 (Habeas Data) y Wompi
 * Todo registro de cliente almacena prueba auditable de consentimiento en `consent_logs` (`policy_version`, `accepted_ip`, `accepted_at`).
-* Se debe exponer Política de Tratamiento de Datos Personales y canal para derechos ARCO (acceso, rectificación, cancelación/supresión, salvo obligación tributaria de retención).
-
-## 3. Reglas con Wompi y Comercios Formales vs Independientes
-* Con pasarela Wompi no se habilitan comercios ilícitos ni subadquirencia sin respaldo KYC/SARLAFT.
-* La tabla `tenants` clasifica cada comercio en `formal_juridica`, `formal_natural` o `independiente` para conectar su propia cuenta Wompi verificada o limitar recaudo digital según verificación documental.
-
-## 4. Formulario de la Portada Pública
-* Pide autorización explícita para usar los datos (casilla obligatoria con la finalidad: escribir sobre el lanzamiento, Ley 1581 de 2012).
-* Incluye el campo trampa `_hp_website`, fuera de la vista y del orden de tabulación; si llega lleno no se envía nada.
-* Hoy no guarda datos (abre WhatsApp o funciona como muestra). Al conectarlo a la API debe pasar por las mismas defensas de los endpoints de mutación y registrar el consentimiento en `consent_logs`. La página de Política de Tratamiento de Datos queda pendiente del issue #8.
+* La tabla `tenants` clasifica cada comercio en `formal_juridica`, `formal_natural` o `independiente` para conectar su cuenta Wompi verificada con respaldo KYC/SARLAFT sin subadquirencia irregular.
+* El formulario público de `apps/web` exige consentimiento explícito y trampa `_hp_website`. La página dedicada de Política de Tratamiento de Datos y canal ARCO queda trazada en el issue #8.

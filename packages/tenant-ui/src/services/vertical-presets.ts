@@ -1,11 +1,17 @@
-import { BusinessVertical, TenantBrandThemeId, type TenantBrandingConfig } from '@belleza-ya/shared';
+import {
+  BusinessVertical,
+  DEFAULT_BRAND_NAME,
+  TenantBrandThemeId,
+  UserRole,
+  type TenantBrandingConfig,
+} from '@belleza-ya/shared';
 import type { VerticalCopyPreset } from '../types/index.js';
 
 export const BARBER_VERTICAL_PRESET: VerticalCopyPreset = {
   vertical: BusinessVertical.BARBER,
-  brandTitle: 'Belleza-Ya · Barbería',
+  brandTitle: `${DEFAULT_BRAND_NAME} · Barbería`,
   brandSubtitle: 'Agenda sin cruces, cobro rápido y comisiones para barberías.',
-  footerNote: 'Portal operativo para barberías afiliadas a Belleza-Ya.',
+  footerNote: `Portal operativo para barberías afiliadas a ${DEFAULT_BRAND_NAME}.`,
   businessSingular: 'barbería',
   businessPlural: 'barberías',
   specialistSingular: 'Barbero',
@@ -26,13 +32,42 @@ export const BARBER_VERTICAL_PRESET: VerticalCopyPreset = {
     { phone: '3009876543', label: '3009876543 (5/5 Gratis)' },
   ],
   staffDemoCredentials: [
-    { label: 'Andrés · Dueño que motila', tenantSlug: 'barberia-la-esquina', email: 'andres@laesquina.co', password: 'demo1234' },
-    { label: 'Camilo · Ayudante', tenantSlug: 'barberia-la-esquina', email: 'camilo@laesquina.co', password: 'demo1234' },
-    { label: 'Mateo · Dueño Studio Corte Real', tenantSlug: 'studio-corte-real', email: 'mateo@cortereal.co', password: 'demo1234' },
+    {
+      label: 'Andrés · Barbero jefe (Admin)',
+      role: UserRole.OWNER,
+      roleSummary: 'Administra turnos, caja, marca, catálogo y también motila.',
+      tenantSlug: 'barberia-la-esquina',
+      email: 'andres@laesquina.co',
+      password: 'demo1234',
+    },
+    {
+      label: 'Camilo · Barbero del equipo',
+      role: UserRole.STAFF,
+      roleSummary: 'Solo ve su silla, sus citas, bloqueos, comisiones y foto IA.',
+      tenantSlug: 'barberia-la-esquina',
+      email: 'camilo@laesquina.co',
+      password: 'demo1234',
+    },
+    {
+      label: 'Mateo · Dueño administrador',
+      role: UserRole.OWNER,
+      roleSummary: 'Administra Studio Corte Real sin atender silla propia.',
+      tenantSlug: 'studio-corte-real',
+      email: 'mateo@cortereal.co',
+      password: 'demo1234',
+    },
+    {
+      label: 'Sofía · Barbera del equipo',
+      role: UserRole.STAFF,
+      roleSummary: 'Agenda personal, bloqueos, comisiones y perfil de retrato.',
+      tenantSlug: 'studio-corte-real',
+      email: 'sofia@cortereal.co',
+      password: 'demo1234',
+    },
   ],
   loyaltyUnitPlural: 'cortes',
   availableThemes: [
-    { id: TenantBrandThemeId.NEON_BARBER, label: 'Neón Nocturno', description: 'Fondo oscuro carbón con acento dorado y neón rojo/azul.', previewSwatchHex: '#FFD21F' },
+    { id: TenantBrandThemeId.NEON_BARBER, label: 'Urbano Calle', description: 'Asfalto oscuro de concreto con acento naranja callejero y oro neón.', previewSwatchHex: '#FF5A1F' },
     { id: TenantBrandThemeId.OBSIDIAN_GOLD, label: 'Obsidiana & Oro', description: 'Negro mate elegante con acento dorado cobre.', previewSwatchHex: '#D4A24C' },
   ],
   adminRouteLabel: 'Panel barbero',
@@ -42,9 +77,9 @@ export const BARBER_VERTICAL_PRESET: VerticalCopyPreset = {
 
 export const NAILS_VERTICAL_PRESET: VerticalCopyPreset = {
   vertical: BusinessVertical.NAILS_BEAUTY,
-  brandTitle: 'Belleza-Ya · Estudio',
+  brandTitle: `${DEFAULT_BRAND_NAME} · Estudio`,
   brandSubtitle: 'Agenda de uñas, cejas, pestañas y maquillaje con caja clara.',
-  footerNote: 'Portal operativo para estudios de uñas y belleza afiliados a Belleza-Ya.',
+  footerNote: `Portal operativo para estudios de uñas y belleza afiliados a ${DEFAULT_BRAND_NAME}.`,
   businessSingular: 'estudio',
   businessPlural: 'estudios de uñas y belleza',
   specialistSingular: 'Especialista',
@@ -65,9 +100,38 @@ export const NAILS_VERTICAL_PRESET: VerticalCopyPreset = {
     { phone: '3152223344', label: '3152223344 (5/5 Gratis)' },
   ],
   staffDemoCredentials: [
-    { label: 'Valentina · Dueña especialista', tenantSlug: 'atelier-luna-nails', email: 'valentina@lunanails.co', password: 'demo1234' },
-    { label: 'Camila R. · Especialista', tenantSlug: 'atelier-luna-nails', email: 'camila@lunanails.co', password: 'demo1234' },
-    { label: 'Carolina · Dueña Musa Studio', tenantSlug: 'musa-lash-studio', email: 'carolina@musastudio.co', password: 'demo1234' },
+    {
+      label: 'Valentina · Estilista jefa (Admin)',
+      role: UserRole.OWNER,
+      roleSummary: 'Administra estudio, caja, equipo, catálogo y también atiende.',
+      tenantSlug: 'atelier-luna-nails',
+      email: 'valentina@lunanails.co',
+      password: 'demo1234',
+    },
+    {
+      label: 'Camila R. · Estilista del equipo',
+      role: UserRole.STAFF,
+      roleSummary: 'Solo ve su estación, citas, bloqueos, comisiones y foto IA.',
+      tenantSlug: 'atelier-luna-nails',
+      email: 'camila@lunanails.co',
+      password: 'demo1234',
+    },
+    {
+      label: 'Carolina · Dueña administradora',
+      role: UserRole.OWNER,
+      roleSummary: 'Administra Musa Studio sin atender estación propia.',
+      tenantSlug: 'musa-lash-studio',
+      email: 'carolina@musastudio.co',
+      password: 'demo1234',
+    },
+    {
+      label: 'Mariana · Estilista del equipo',
+      role: UserRole.STAFF,
+      roleSummary: 'Agenda personal, bloqueos, comisiones y perfil de retrato.',
+      tenantSlug: 'musa-lash-studio',
+      email: 'mariana@musastudio.co',
+      password: 'demo1234',
+    },
   ],
   loyaltyUnitPlural: 'visitas',
   availableThemes: [

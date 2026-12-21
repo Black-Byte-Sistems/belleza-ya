@@ -1,4 +1,5 @@
 import { PaymentMethod } from '@belleza-ya/shared';
+import { computeDepositPreview, formatCop } from '../../services/format.js';
 import { NequiQrPreview } from '../shared/NequiQrPreview.js';
 
 interface PaymentMethodPickerProps {
@@ -6,6 +7,8 @@ interface PaymentMethodPickerProps {
   readonly nequiQrPhone: string | null;
   readonly businessName: string;
   readonly specialistLabel: string;
+  readonly depositPercent?: number | undefined;
+  readonly priceCents?: number | undefined;
   readonly value: PaymentMethod;
   readonly onChange: (method: PaymentMethod) => void;
 }
@@ -15,9 +18,12 @@ export function PaymentMethodPicker({
   nequiQrPhone,
   businessName,
   specialistLabel,
+  depositPercent = 0,
+  priceCents = 0,
   value,
   onChange,
 }: PaymentMethodPickerProps) {
+  const { depositCents, balanceDueCents } = computeDepositPreview(priceCents, depositPercent, value);
   const options: { method: PaymentMethod; title: string; hint: string }[] = [
     { method: PaymentMethod.CASH, title: 'Efectivo en el local', hint: 'Pagas al terminar el servicio.' },
     { method: PaymentMethod.NEQUI_BUSINESS, title: 'Nequi con QR', hint: 'Escanea el Nequi del negocio.' },
@@ -50,6 +56,12 @@ export function PaymentMethodPicker({
           })}
         </div>
       </div>
+
+      {depositCents > 0 && (
+        <div className="rounded-xl border border-acento/45 bg-acento/10 p-3 text-xs text-crema tabular-nums">
+          <strong>Anticipo ({depositPercent}%): {formatCop(depositCents)}</strong> · Saldo al asistir: {formatCop(balanceDueCents)}. El abono va directo al comercio y asegura tu hora.
+        </div>
+      )}
 
       {value === PaymentMethod.NEQUI_BUSINESS && (
         <NequiQrPreview phone={nequiQrPhone} businessName={businessName} specialistLabel={specialistLabel} />
