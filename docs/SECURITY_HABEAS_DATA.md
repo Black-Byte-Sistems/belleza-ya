@@ -32,5 +32,6 @@
 
 ## 4. Cumplimiento Legal — Ley 1581 de 2012 (Habeas Data) y Wompi
 * Todo registro de cliente almacena prueba auditable de consentimiento en `consent_logs` (`policy_version`, `accepted_ip`, `accepted_at`).
+* La consulta pública de sellos y la confirmación de reserva nunca devuelven el nombre ni el correo guardados de un celular: solo lo que escribió quien consulta.
 * La tabla `tenants` clasifica cada comercio en `formal_juridica`, `formal_natural` o `independiente` para conectar su cuenta Wompi verificada con respaldo KYC/SARLAFT sin subadquirencia irregular.
 * El formulario público de `apps/web` exige consentimiento explícito y trampa `_hp_website`. La página dedicada de Política de Tratamiento de Datos y canal ARCO queda trazada en el issue #8.
