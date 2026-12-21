@@ -1,4 +1,5 @@
 import { CatalogItemType, type CatalogItemDto } from '@belleza-ya/shared';
+import { resolvePublicAssetUrl } from '../../services/asset-url.js';
 import { formatCop } from '../../services/format.js';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton.js';
 
@@ -29,7 +30,7 @@ export function CatalogItemList({ title, items, editingId, onEdit, onDelete }: C
               <div className="flex min-w-0 items-center gap-2.5">
                 {!isService && item.imageUrl && (
                   <img
-                    src={item.imageUrl}
+                    src={resolvePublicAssetUrl(item.imageUrl)}
                     alt={item.name}
                     className="h-10 w-10 shrink-0 rounded-lg border border-linea object-cover"
                   />

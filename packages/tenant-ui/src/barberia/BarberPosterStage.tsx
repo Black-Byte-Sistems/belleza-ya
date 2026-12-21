@@ -1,4 +1,5 @@
 import { UserRole, type BarberRosterDto } from '@belleza-ya/shared';
+import { resolvePublicAssetUrl } from '../services/asset-url.js';
 import { getBusinessMonogram } from '../services/format.js';
 import type { VerticalCopyPreset } from '../types/index.js';
 
@@ -28,7 +29,7 @@ export function BarberPosterStage({ preset, barber }: BarberPosterStageProps) {
         <div className="relative flex min-h-[296px] flex-col justify-between overflow-hidden rounded-xl border border-linea bg-panel-2 sm:min-h-[340px]">
           {barber.avatarUrl ? (
             <>
-              <img src={barber.avatarUrl} alt={barber.fullName} className="absolute inset-0 h-full w-full object-cover object-top" />
+              <img src={resolvePublicAssetUrl(barber.avatarUrl)} alt={barber.fullName} className="absolute inset-0 h-full w-full object-cover object-top" />
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/30 to-transparent" />
             </>
           ) : (

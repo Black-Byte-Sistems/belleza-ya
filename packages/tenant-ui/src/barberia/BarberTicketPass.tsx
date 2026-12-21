@@ -1,3 +1,4 @@
+import { resolvePublicAssetUrl } from '../services/asset-url.js';
 import { formatCop, formatTimeFromIso, getBusinessMonogram } from '../services/format.js';
 
 interface BarberTicketPassProps {
@@ -66,7 +67,7 @@ export function BarberTicketPass({
       <div className="flex items-center gap-3">
         {barberAvatarUrl ? (
           <img
-            src={barberAvatarUrl}
+            src={resolvePublicAssetUrl(barberAvatarUrl)}
             alt={barberName}
             className="h-11 w-11 shrink-0 rounded-full border border-ticket-line object-cover"
           />

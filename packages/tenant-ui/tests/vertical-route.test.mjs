@@ -10,7 +10,9 @@ import {
   formatSelectedDayHeading,
   IDENTITY_CAMERA,
   resolveInstallTargets,
+  resolvePublicAssetUrl,
   resolveVerticalRoute,
+  setAppBaseUrl,
   shiftDateKey,
 } from '../dist/index.js';
 
@@ -107,5 +109,33 @@ describe('Multi-tenant URL & Platform Install resolution', () => {
     assert.match(formatSelectedDayHeading('2026-12-21', '2026-12-21'), /^Hoy ·/);
     assert.match(formatSelectedDayHeading('2026-12-20', '2026-12-21'), /^Ayer ·/);
     assert.match(formatSelectedDayHeading('2026-12-22', '2026-12-21'), /^Mañana ·/);
+  });
+
+  it('strips GitHub Pages subpath base URLs and prefixes bundled /media/ assets', () => {
+    setAppBaseUrl('/belleza-ya/barberia/');
+    try {
+      const rootPages = resolveVerticalRoute({
+        pathname: '/belleza-ya/barberia/',
+        hash: '',
+        search: '',
+        hostname: 'black-byte-sistems.github.io',
+      });
+      assert.equal(rootPages.view, 'client');
+      assert.equal(rootPages.tenantSlug, null);
+
+      const hashSlug = resolveVerticalRoute({
+        pathname: '/belleza-ya/barberia/',
+        hash: '#/b/barberia-la-esquina',
+        search: '',
+        hostname: 'black-byte-sistems.github.io',
+      });
+      assert.equal(hashSlug.view, 'client');
+      assert.equal(hashSlug.tenantSlug, 'barberia-la-esquina');
+
+      assert.equal(resolvePublicAssetUrl('/media/staff/andres.jpg'), '/belleza-ya/barberia/media/staff/andres.jpg');
+      assert.equal(resolvePublicAssetUrl('https://cdn.example.com/photo.jpg'), 'https://cdn.example.com/photo.jpg');
+    } finally {
+      setAppBaseUrl('/');
+    }
   });
 });
