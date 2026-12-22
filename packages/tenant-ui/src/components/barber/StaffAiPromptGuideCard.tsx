@@ -22,7 +22,7 @@ export function StaffAiPromptGuideCard({
       <div className="grid gap-2.5">
         {SELFIE_GUIDE_STEPS.map((item) => (
           <article key={item.step} className="flex items-start gap-3 rounded-2xl border border-linea bg-panel-2 p-3.5">
-            <span className="shrink-0 rounded-lg border border-linea-fuerte bg-panel px-2 py-1 font-etiqueta text-[11px] font-bold tracking-wider text-acento-texto uppercase">
+            <span className="shrink-0 rounded-lg border border-linea-fuerte bg-panel px-2 py-1 font-etiqueta text-xs font-bold tracking-wider text-acento-texto uppercase">
               {item.step}
             </span>
             <div className="min-w-0">
@@ -44,7 +44,7 @@ export function StaffAiPromptGuideCard({
                 key={variant}
                 type="button"
                 onClick={() => onSelectVariant(variant)}
-                className={`min-h-[36px] cursor-pointer rounded-lg border px-2.5 font-etiqueta text-[11px] uppercase transition-colors ${
+                className={`min-h-[42px] cursor-pointer rounded-lg border px-2.5 font-etiqueta text-xs uppercase transition-colors ${
                   styleVariant === variant
                     ? 'border-acento bg-acento font-bold text-tinta'
                     : 'border-linea bg-panel text-suave hover:text-crema'

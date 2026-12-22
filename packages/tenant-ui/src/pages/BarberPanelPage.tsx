@@ -56,15 +56,14 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
 
   const Wrapper = embeddedInMain ? 'div' : 'main';
   const wrapperClass = embeddedInMain
-    ? 'mx-auto w-full max-w-5xl space-y-6'
-    : 'mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6';
+    ? 'mx-auto w-full max-w-6xl space-y-5'
+    : 'mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6';
 
   return (
     <Wrapper id={embeddedInMain ? undefined : 'main'} tabIndex={embeddedInMain ? undefined : -1} className={wrapperClass}>
-      <header className="flex flex-col gap-4 border-b border-linea pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 border-b border-linea pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-etiqueta text-xs tracking-widest text-neon-azul uppercase">{preset.panelEyebrow}</p>
-          <h1 className="mt-1 font-display text-4xl leading-none text-crema uppercase sm:text-5xl">
+          <h1 className="font-display text-3xl leading-none text-crema uppercase sm:text-4xl">
             {workspace?.tenant.businessName ?? session?.user.businessName ?? preset.panelDefaultTitle}
           </h1>
           {session && (
@@ -74,7 +73,7 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           <StatusBadge mode={mode} onResetDemo={() => apiClient.resetDemo()} />
           {session && workspace && (
             <DemoRoleSwitchButton
@@ -126,7 +125,6 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
       ) : (
         workspace && (
           <div className="space-y-5">
-            <PwaInstallCard preset={preset} />
             <PanelKpiStrip
               vertical={preset.vertical}
               user={session.user}
@@ -142,6 +140,7 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
               onStartCheckout={setCheckoutTarget}
               onAction={runAction}
             />
+            <PwaInstallCard preset={preset} />
             <CheckoutDrawer
               preset={preset}
               tenant={workspace.tenant}

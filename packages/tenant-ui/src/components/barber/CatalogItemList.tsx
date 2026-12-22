@@ -16,18 +16,18 @@ export function CatalogItemList({ title, items, editingId, onEdit, onDelete }: C
 
   return (
     <div className="space-y-2 border-t border-linea/60 pt-3">
-      <p className="font-etiqueta text-[11px] text-suave uppercase">{title}</p>
+      <p className="font-etiqueta text-xs text-suave uppercase">{title}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((item) => {
           const isService = item.itemType === CatalogItemType.SERVICE;
           return (
             <div
               key={item.id}
-              className={`flex items-center justify-between gap-2.5 rounded-xl border p-2.5 ${
+              className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border p-2.5 ${
                 editingId === item.id ? 'border-acento bg-acento/10' : 'border-linea bg-panel'
               }`}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2.5">
                 {!isService && item.imageUrl && (
                   <img
                     src={resolvePublicAssetUrl(item.imageUrl)}
@@ -36,8 +36,8 @@ export function CatalogItemList({ title, items, editingId, onEdit, onDelete }: C
                   />
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-crema">{item.name}</p>
-                  <p className="font-etiqueta text-[11px] text-suave">
+                  <p className="text-sm leading-snug font-semibold break-words text-crema">{item.name}</p>
+                  <p className="font-etiqueta text-xs text-suave">
                     <strong className="text-acento-texto">{formatCop(item.salePriceCents)}</strong>{' '}
                     {isService ? (
                       <span>· {item.durationMinutes} min</span>
@@ -54,7 +54,7 @@ export function CatalogItemList({ title, items, editingId, onEdit, onDelete }: C
                 <button
                   type="button"
                   onClick={() => onEdit(item)}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel-2 px-2.5 font-etiqueta text-[10px] text-crema uppercase hover:border-acento"
+                  className="min-h-[42px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel-2 px-2.5 font-etiqueta text-xs text-crema uppercase hover:border-acento"
                 >
                   Editar
                 </button>

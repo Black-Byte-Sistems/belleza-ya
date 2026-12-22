@@ -61,7 +61,7 @@ export function BarberLoginCard({ preset, mode, scopedSlug, onAuthenticated }: B
             <rect x="4" y="9" width="12" height="8" rx="2" />
             <path d="M7 9V6a3 3 0 0 1 6 0v3" />
           </svg>
-          <span className="font-etiqueta text-[11px] tracking-wider text-suave uppercase">
+          <span className="font-etiqueta text-xs tracking-wider text-suave uppercase">
             Acceso privado
           </span>
         </div>

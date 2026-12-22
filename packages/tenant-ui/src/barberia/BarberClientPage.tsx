@@ -84,7 +84,7 @@ export function BarberClientPage({ preset, routeSlug, onNavigate }: BarberClient
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               <BarberStepHeader
                 step={activeStep}
@@ -103,10 +103,10 @@ export function BarberClientPage({ preset, routeSlug, onNavigate }: BarberClient
               <button
                 type="button"
                 onClick={() => flow.productBag.setDrawerOpen(true)}
-                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-acento/70 bg-panel px-4 font-etiqueta text-xs tracking-wider text-crema uppercase transition-colors hover:bg-acento hover:text-tinta"
+                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 self-start rounded-full border border-acento/70 sm:self-auto bg-panel px-4 text-sm font-semibold text-crema transition-colors hover:bg-acento hover:text-tinta"
               >
-                <span>Tienda · Productos</span>
-                <span className="rounded-full bg-acento px-2 py-0.5 text-[11px] font-bold text-tinta">
+                <span>Productos</span>
+                <span className="rounded-full bg-acento px-2 py-0.5 text-xs font-bold text-tinta">
                   {flow.productBag.totalCount > 0 ? flow.productBag.totalCount : products.length}
                 </span>
               </button>

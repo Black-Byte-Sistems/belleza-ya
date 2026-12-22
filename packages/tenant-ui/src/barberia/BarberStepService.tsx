@@ -29,8 +29,8 @@ export function BarberStepService({
     <section className="space-y-4">
       <div className="overflow-hidden rounded-2xl border border-linea bg-panel">
         <div className="flex items-center justify-between border-b border-linea bg-panel-2 px-4 py-2.5">
-          <span className="font-etiqueta text-[11px] tracking-widest text-suave uppercase">Menú de servicios</span>
-          <span className="font-etiqueta text-[11px] text-suave uppercase">{services.length} opciones</span>
+          <span className="font-etiqueta text-xs tracking-widest text-suave uppercase">Menú de servicios</span>
+          <span className="font-etiqueta text-xs text-suave uppercase">{services.length} opciones</span>
         </div>
 
         <div role="radiogroup" aria-label="Servicios disponibles">
@@ -53,7 +53,7 @@ export function BarberStepService({
                     className={`h-8 w-1 shrink-0 rounded-full transition-colors ${active ? 'bg-acento' : 'bg-transparent'}`}
                   />
                   <span className="min-w-0">
-                    <span className="block truncate font-display text-2xl leading-tight tracking-wide text-crema uppercase">
+                    <span className="block font-display text-2xl leading-tight break-words tracking-wide text-crema uppercase">
                       {svc.name}
                     </span>
                     <span className="block font-etiqueta text-xs text-suave">
@@ -80,7 +80,7 @@ export function BarberStepService({
           type="button"
           disabled={!selectedService}
           onClick={onContinue}
-          className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl bg-acento px-6 font-display text-2xl font-black tracking-wider text-tinta uppercase transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl bg-acento px-4 font-display text-xl font-black tracking-wide sm:px-6 sm:text-2xl sm:tracking-wider text-tinta uppercase transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {selectedService ? `Continuar · ${formatCop(selectedService.salePriceCents)} →` : 'Elige un servicio'}
         </button>

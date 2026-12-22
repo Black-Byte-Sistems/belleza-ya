@@ -42,16 +42,14 @@ button { font: inherit; color: inherit; }
   justify-content: center;
   gap: calc(10 * var(--u));
   min-height: 44px;
-  padding: calc(16 * var(--u)) calc(26 * var(--u));
+  padding: 14px 22px;
   border: 0;
   border-radius: 0;
   font-family: var(--wide);
-  font-stretch: 125%;
+  font-stretch: 112%;
   font-weight: 700;
-  font-size: max(12px, calc(13 * var(--u)));
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 15px;
+  line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
   transition: transform 0.35s var(--ease-cinematic), background-color 0.35s var(--ease-cinematic), border-color 0.35s var(--ease-cinematic), color 0.35s var(--ease-cinematic);
@@ -78,20 +76,3 @@ button { font: inherit; color: inherit; }
   color: var(--bone);
 }
 .hs-btn--ink:hover { background: var(--mid); }
-.hs-btn--oxblood {
-  background: var(--oxblood);
-  color: var(--bone);
-}
-.hs-btn--oxblood:hover { background: var(--oxblood-hi); }
-.hs-btn--outline-ink {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid rgba(20, 24, 33, 0.32);
-}
-.hs-btn--outline-ink:hover {
-  border-color: var(--ink);
-  background: rgba(20, 24, 33, 0.06);
-}
-@media (max-width: 767px) {
-  .hs-btn { padding: calc(15 * var(--u)) calc(20 * var(--u)); }
-}

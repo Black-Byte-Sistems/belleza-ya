@@ -120,7 +120,7 @@ export function SuppliesSection({
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-sm font-semibold text-crema">{item.name}</strong>
-                  <span className={`rounded-full border px-2.5 py-0.5 font-etiqueta text-[10px] uppercase ${badgeClass}`}>
+                  <span className={`rounded-full border px-2.5 py-0.5 font-etiqueta text-xs uppercase ${badgeClass}`}>
                     {isOut ? 'Agotado' : item.lowStockAlert ? 'Por acabarse' : 'Ok'}
                   </span>
                 </div>
@@ -138,7 +138,7 @@ export function SuppliesSection({
                       type="button"
                       disabled={busyId === item.id || (delta < 0 && item.stockQuantity === 0)}
                       onClick={() => void handleAdjust(item.id, delta)}
-                      className={`min-h-[36px] flex-1 cursor-pointer rounded-lg border font-etiqueta text-xs uppercase transition-colors disabled:opacity-45 ${
+                      className={`min-h-[42px] flex-1 cursor-pointer rounded-lg border font-etiqueta text-xs uppercase transition-colors disabled:opacity-45 ${
                         delta < 0
                           ? 'border-linea-fuerte bg-panel text-crema hover:border-neon-rojo'
                           : 'border-acento/50 bg-acento/12 font-bold text-acento-texto hover:bg-acento hover:text-tinta'
@@ -152,7 +152,7 @@ export function SuppliesSection({
                   <button
                     type="button"
                     onClick={() => startEdit(item)}
-                    className="min-h-[34px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-[10px] text-crema uppercase hover:border-acento"
+                    className="min-h-[42px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-xs text-crema uppercase hover:border-acento"
                   >
                     Editar
                   </button>
@@ -176,7 +176,7 @@ export function SuppliesSection({
             {editingId ? 'Editando insumo interno' : 'Registrar nuevo insumo de trabajo'}
           </p>
           {editingId && (
-            <button type="button" onClick={resetForm} className="cursor-pointer font-etiqueta text-[11px] text-suave uppercase hover:text-crema">
+            <button type="button" onClick={resetForm} className="min-h-[42px] cursor-pointer font-etiqueta text-xs text-suave uppercase hover:text-crema">
               Cancelar edición
             </button>
           )}

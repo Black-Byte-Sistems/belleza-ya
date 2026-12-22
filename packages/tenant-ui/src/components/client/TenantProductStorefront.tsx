@@ -65,7 +65,7 @@ export function TenantProductStorefront({
     >
       <div className="t-shop-head">
         <div>
-          <p className="t-shop-eyebrow">Tienda del local · Stock en vivo</p>
+          <p className="t-shop-eyebrow">Para llevar</p>
           <h2 id={mode === 'drawer' ? 't-shop-drawer-heading' : 't-shop-heading'} className="t-shop-title">
             {variant === 'estetica' ? 'Boutique del estudio' : 'Tienda & vitrina del local'}
           </h2>

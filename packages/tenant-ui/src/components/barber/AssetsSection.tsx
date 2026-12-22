@@ -114,7 +114,7 @@ export function AssetsSection({
                 <strong className="text-sm font-semibold text-crema">
                   {asset.name} <span className="font-etiqueta text-xs text-acento-texto">×{asset.quantity}</span>
                 </strong>
-                <span className="rounded-full border border-linea bg-panel px-2.5 py-0.5 font-etiqueta text-[10px] text-suave uppercase">
+                <span className="rounded-full border border-linea bg-panel px-2.5 py-0.5 font-etiqueta text-xs text-suave uppercase">
                   {asset.category}
                 </span>
               </div>
@@ -126,7 +126,7 @@ export function AssetsSection({
             </div>
 
             <div className="space-y-2">
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`Estado de ${asset.name}`}>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Estado de ${asset.name}`}>
                 {CONDITION_OPTIONS.map((opt) => {
                   const active = asset.condition === opt.value;
                   const activeTone =
@@ -142,7 +142,7 @@ export function AssetsSection({
                       aria-pressed={active}
                       disabled={busyId === asset.id}
                       onClick={() => void handleCondition(asset.id, opt.value)}
-                      className={`min-h-[36px] cursor-pointer rounded-lg border px-2 font-etiqueta text-[10px] uppercase transition-colors ${
+                      className={`min-h-[42px] flex-auto cursor-pointer rounded-lg border px-2 font-etiqueta text-xs uppercase transition-colors ${
                         active ? activeTone : 'border-linea bg-panel text-suave hover:text-crema'
                       }`}
                     >
@@ -152,7 +152,7 @@ export function AssetsSection({
                 })}
               </div>
               <div className="flex items-center justify-end gap-1.5 border-t border-linea/60 pt-2">
-                <button type="button" onClick={() => startEdit(asset)} className="min-h-[34px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-[10px] text-crema uppercase hover:border-acento">
+                <button type="button" onClick={() => startEdit(asset)} className="min-h-[42px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-xs text-crema uppercase hover:border-acento">
                   Editar
                 </button>
                 <ConfirmDeleteButton
@@ -174,7 +174,7 @@ export function AssetsSection({
             {editingId ? 'Editando equipo o mobiliario' : 'Registrar máquina, espejo o mobiliario'}
           </p>
           {editingId && (
-            <button type="button" onClick={resetForm} className="cursor-pointer font-etiqueta text-[11px] text-suave uppercase hover:text-crema">
+            <button type="button" onClick={resetForm} className="min-h-[42px] cursor-pointer font-etiqueta text-xs text-suave uppercase hover:text-crema">
               Cancelar edición
             </button>
           )}

@@ -1,15 +1,13 @@
-/* Trazzo · Diseño cinematográfico walk-in + hoja papel hueso + calculadoras de recibos */
+/* Trazzo · Diseño cinematográfico walk-in + hoja papel hueso */
 @import 'tailwindcss';
 @import './tokens.css' layer(components);
 @import './base.css' layer(components);
 @import './navegacion.css' layer(components);
 @import './hero-walkin.css' layer(components);
-@import './bone-sheet.css' layer(components);
+@import './portales.css' layer(components);
 @import './desorden.css' layer(components);
 @import './pasos-funciones.css' layer(components);
 @import './pagos-planes-faq.css' layer(components);
-@import './calculadoras.css' layer(components);
-@import './widgets.css' layer(components);
 @import './cierre.css' layer(components);
 @import './pie.css' layer(components);
 @import './movimiento.css' layer(components);

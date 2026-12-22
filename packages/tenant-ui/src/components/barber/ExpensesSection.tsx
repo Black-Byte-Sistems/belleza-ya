@@ -115,10 +115,10 @@ export function ExpensesSection({
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-sm font-semibold text-crema">{exp.concept}</strong>
-                  <span className="rounded-full border border-linea bg-panel px-2.5 py-0.5 font-etiqueta text-[10px] text-suave uppercase">
+                  <span className="rounded-full border border-linea bg-panel px-2.5 py-0.5 font-etiqueta text-xs text-suave uppercase">
                     {CATEGORY_LABEL[exp.category]}
                   </span>
-                  <span className={`rounded-full px-2.5 py-0.5 font-etiqueta text-[10px] uppercase ${isPaid ? 'bg-neon-azul/15 text-neon-azul' : 'bg-neon-rojo/15 text-neon-rojo'}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 font-etiqueta text-xs uppercase ${isPaid ? 'bg-neon-azul/15 text-neon-azul' : 'bg-neon-rojo/15 text-neon-rojo'}`}>
                     {isPaid ? 'Pagado' : 'Pendiente'}
                   </span>
                 </div>
@@ -133,13 +133,13 @@ export function ExpensesSection({
                   type="button"
                   disabled={busyId === exp.id}
                   onClick={() => void handleToggle(exp)}
-                  className={`min-h-[38px] shrink-0 cursor-pointer rounded-xl border px-3.5 font-etiqueta text-[11px] uppercase transition-colors disabled:opacity-50 ${
+                  className={`min-h-[42px] shrink-0 cursor-pointer rounded-xl border px-3.5 font-etiqueta text-xs uppercase transition-colors disabled:opacity-50 ${
                     isPaid ? 'border-linea-fuerte bg-panel text-suave hover:text-crema' : 'border-acento bg-acento font-bold text-tinta hover:bg-acento-hover'
                   }`}
                 >
                   {isPaid ? 'Pendiente' : 'Pagado ✓'}
                 </button>
-                <button type="button" onClick={() => startEdit(exp)} className="min-h-[34px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-[10px] text-crema uppercase hover:border-acento">
+                <button type="button" onClick={() => startEdit(exp)} className="min-h-[42px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-xs text-crema uppercase hover:border-acento">
                   Editar
                 </button>
                 <ConfirmDeleteButton
@@ -161,7 +161,7 @@ export function ExpensesSection({
             {editingId ? 'Editando recibo o gasto' : 'Registrar recibo de servicios o gasto operativo'}
           </p>
           {editingId && (
-            <button type="button" onClick={resetForm} className="cursor-pointer font-etiqueta text-[11px] text-suave uppercase hover:text-crema">
+            <button type="button" onClick={resetForm} className="min-h-[42px] cursor-pointer font-etiqueta text-xs text-suave uppercase hover:text-crema">
               Cancelar edición
             </button>
           )}

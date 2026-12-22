@@ -49,14 +49,14 @@ export function resolveInstallTargets(
 export function describePlatformLabel(platform: DevicePlatform): string {
   switch (platform) {
     case 'android':
-      return 'Android · Google Play & PWA';
+      return 'Aplicación para Android';
     case 'ios':
-      return 'iPhone / iPad · App Web Safari (PWA)';
+      return 'Aplicación para iPhone y iPad';
     case 'windows':
-      return 'PC Windows · App sin alertas + .exe';
+      return 'Aplicación para Windows';
     case 'macos':
-      return 'Mac · App de escritorio (PWA)';
+      return 'Aplicación para Mac';
     default:
-      return 'Escritorio · App instalable (PWA)';
+      return 'Aplicación para computador';
   }
 }

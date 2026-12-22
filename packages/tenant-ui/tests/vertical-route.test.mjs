@@ -74,7 +74,7 @@ describe('Multi-tenant URL & Platform Install resolution', () => {
     assert.equal(detectDevicePlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5), 'ios');
     assert.equal(detectDevicePlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0), 'windows');
     assert.equal(detectDevicePlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0), 'macos');
-    assert.match(describePlatformLabel('ios'), /Safari/);
+    assert.match(describePlatformLabel('ios'), /iPhone/);
 
     const resolved = resolveInstallTargets(BusinessVertical.BARBER, {
       VITE_PLAY_STORE_BARBERIA_URL: 'https://play.google.com/store/apps/details?id=co.bellezaya.barber',

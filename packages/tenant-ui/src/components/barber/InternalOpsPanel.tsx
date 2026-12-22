@@ -78,26 +78,26 @@ export function InternalOpsPanel({
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className={`rounded-xl border p-3.5 ${summary.lowSuppliesCount > 0 ? 'border-neon-rojo/60 bg-neon-rojo/10' : 'border-linea bg-panel-2'}`}>
-          <span className="font-etiqueta text-[10px] text-suave uppercase">Insumos en alerta</span>
+          <span className="font-etiqueta text-xs text-suave uppercase">Insumos en alerta</span>
           <p className={`mt-1 font-display text-3xl tabular-nums ${summary.lowSuppliesCount > 0 ? 'text-neon-rojo' : 'text-crema'}`}>
             {summary.lowSuppliesCount}
           </p>
         </div>
         <div className={`rounded-xl border p-3.5 ${summary.assetsNeedingAttentionCount > 0 ? 'border-acento/60 bg-acento/10' : 'border-linea bg-panel-2'}`}>
-          <span className="font-etiqueta text-[10px] text-suave uppercase">Equipos por revisar</span>
+          <span className="font-etiqueta text-xs text-suave uppercase">Equipos por revisar</span>
           <p className={`mt-1 font-display text-3xl tabular-nums ${summary.assetsNeedingAttentionCount > 0 ? 'text-acento-texto' : 'text-crema'}`}>
             {summary.assetsNeedingAttentionCount}
           </p>
         </div>
         <div className="rounded-xl border border-linea bg-panel-2 p-3.5">
-          <span className="font-etiqueta text-[10px] text-suave uppercase">Recibos pendientes</span>
-          <p className="mt-1 font-display text-2xl text-crema tabular-nums sm:text-3xl">
+          <span className="font-etiqueta text-xs text-suave uppercase">Recibos pendientes</span>
+          <p className="mt-1 font-display text-xl text-crema tabular-nums min-[360px]:text-2xl sm:text-3xl">
             {formatCop(summary.pendingExpensesCents)}
           </p>
         </div>
         <div className="rounded-xl border border-linea bg-panel-2 p-3.5">
-          <span className="font-etiqueta text-[10px] text-suave uppercase">Pagado en gastos</span>
-          <p className="mt-1 font-display text-2xl text-neon-azul tabular-nums sm:text-3xl">
+          <span className="font-etiqueta text-xs text-suave uppercase">Pagado en gastos</span>
+          <p className="mt-1 font-display text-xl text-neon-azul tabular-nums min-[360px]:text-2xl sm:text-3xl">
             {formatCop(summary.paidExpensesCents)}
           </p>
         </div>
@@ -120,7 +120,7 @@ export function InternalOpsPanel({
               }`}
             >
               <span>{tab.label}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${active ? 'bg-tinta/15 text-tinta' : 'bg-panel text-suave'}`}>
+              <span className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${active ? 'bg-tinta/15 text-tinta' : 'bg-panel text-suave'}`}>
                 {tab.count}
               </span>
             </button>

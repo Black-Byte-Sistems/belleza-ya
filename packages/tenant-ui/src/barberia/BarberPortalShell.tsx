@@ -67,7 +67,7 @@ export function BarberPortalShell({
                   {monogram}
                 </span>
               )}
-              <span className="truncate font-display text-2xl leading-none tracking-wide text-crema uppercase sm:text-[26px]">
+              <span className="line-clamp-2 font-display text-[22px] leading-[1.02] tracking-wide text-balance text-crema uppercase sm:text-[26px]">
                 {displayTitle}
               </span>
             </a>
@@ -80,7 +80,7 @@ export function BarberPortalShell({
                 ← Reservas
               </a>
             ) : (
-              <span className="inline-flex min-h-[44px] shrink-0 items-center gap-2 font-etiqueta text-[11px] tracking-widest text-suave uppercase">
+              <span className="hidden min-h-[44px] shrink-0 items-center gap-2 font-etiqueta text-xs text-suave sm:inline-flex">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-acento" />
                 Agenda online
               </span>

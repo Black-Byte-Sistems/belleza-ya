@@ -27,7 +27,7 @@ export function CheckoutExtrasAndTip({
           return (
             <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-linea bg-panel-2 px-3 py-2">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-crema">{p.name}</p>
+                <p className="text-sm leading-snug font-semibold break-words text-crema">{p.name}</p>
                 <p className="font-etiqueta text-xs text-suave">
                   {formatCop(p.salePriceCents)} · Stock: {p.stockQuantity}
                 </p>

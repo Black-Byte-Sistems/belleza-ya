@@ -5,7 +5,8 @@
   --n-wall-bot: #0b0806;
   --n-frame: #3a2a1d;
   --n-ink: #f8efe4;
-  --n-muted: rgba(248, 239, 228, 0.65);
+  --n-muted: rgba(248, 239, 228, 0.82);
+  --n-text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
   --n-line: rgba(248, 239, 228, 0.16);
   --n-accent: #f5d09f;
   --n-glow: rgba(245, 190, 140, 0.55);
@@ -29,7 +30,8 @@
   --n-wall-bot: #e9dccb;
   --n-frame: #c8a278;
   --n-ink: #221519;
-  --n-muted: rgba(34, 21, 25, 0.66);
+  --n-muted: rgba(34, 21, 25, 0.78);
+  --n-text-shadow: 0 1px 6px rgba(255, 250, 242, 0.9);
   --n-line: rgba(34, 21, 25, 0.14);
   --n-accent: #8b1e3f;
   --n-glow: rgba(197, 155, 109, 0.5);
@@ -189,9 +191,9 @@
 }
 .niche-item {
   position: relative;
-  height: clamp(185px, 31vh, 240px);
+  height: clamp(200px, 36vh, 290px);
   width: auto;
-  max-width: 162px;
+  max-width: 190px;
   aspect-ratio: 201 / 310;
   padding: 0;
   border: 0;
@@ -283,7 +285,7 @@
   height: 46%;
   overflow: hidden;
   border-radius: 8px;
-  opacity: 0.22;
+  opacity: 0.12;
   transform: scaleY(-1);
   pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 28%, rgba(0, 0, 0, 0.9) 100%);
@@ -299,29 +301,26 @@
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
-  opacity: 0.68;
   transition: opacity 0.25s ease-out, transform 0.25s ease-out;
 }
 .niche-item.is-hovered .niche-plaque,
 .niche-item:focus-visible .niche-plaque {
-  opacity: 1;
   transform: translateX(-50%) translateY(-2px);
 }
 .niche-stage.is-zoomed .niche-plaque { opacity: 0; }
 .niche-plaque strong {
   display: block;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
   color: var(--n-ink);
+  text-shadow: var(--n-text-shadow);
 }
 .niche-plaque span {
   display: block;
-  margin-top: 2px;
-  font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--n-muted);
+  margin-top: 1px;
+  font-size: 0.86rem;
+  color: var(--n-ink);
+  text-shadow: var(--n-text-shadow);
 }
 
 .niche-shelf-copy {
@@ -336,13 +335,6 @@
   transition: opacity 0.3s ease;
 }
 .niche-stage.is-zoomed .niche-shelf-copy { opacity: 0; }
-.niche-shelf-eyebrow {
-  font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--n-accent);
-}
 .niche-shelf-title {
   margin-top: 4px;
   font-family: var(--font-display, serif);
@@ -352,7 +344,7 @@
 }
 .niche-shelf-hint {
   margin-top: 6px;
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   color: var(--n-muted);
 }
 
@@ -394,7 +386,7 @@
 
 .niche-p-eyebrow {
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--n-muted);
@@ -428,7 +420,7 @@
 .niche-p-row span:first-child {
   width: 78px;
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.66rem;
+  font-size: 0.76rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--n-muted);
@@ -457,13 +449,14 @@
   justify-content: space-between;
   gap: 10px;
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .niche-back {
   background: none;
   border: 0;
+  min-height: 44px;
   padding: 6px 0;
   color: var(--n-ink);
   cursor: pointer;
@@ -471,8 +464,8 @@
 .niche-back:hover { color: var(--n-accent); }
 .niche-arrows { display: inline-flex; align-items: center; gap: 8px; }
 .niche-arrow {
-  width: 32px;
-  height: 32px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 1px solid var(--n-line);
   background: transparent;
@@ -492,7 +485,7 @@
   .niche-item { height: auto; width: clamp(104px, 31vw, 134px); max-width: 134px; }
   .niche-refl { display: none; }
   .niche-plaque { top: calc(100% + 8px); }
-  .niche-plaque strong { font-size: 0.82rem; }
+  .niche-plaque strong { font-size: 0.98rem; }
   .niche-shelf-copy { bottom: 16px; }
   .niche-shelf-title { font-size: 1.55rem; }
   .niche-shade {

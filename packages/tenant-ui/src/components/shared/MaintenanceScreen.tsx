@@ -40,7 +40,7 @@ export function MaintenanceScreen({ preset, status, retrying, onRetry }: Mainten
             {DEFAULT_BRAND_NAME}
           </span>
           <span
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-etiqueta text-[11px] font-semibold tracking-wider uppercase ${badgeCls}`}
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-etiqueta text-xs font-semibold tracking-wider uppercase ${badgeCls}`}
           >
             <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
             Actualización en curso
@@ -77,7 +77,7 @@ export function MaintenanceScreen({ preset, status, retrying, onRetry }: Mainten
           >
             {retrying ? 'Verificando servicio...' : 'Verificar si ya volvimos'}
           </button>
-          <span className={`font-mono text-[11px] ${mutedCls}`}>HTTP 503 · Pausa segura</span>
+          <span className={`font-mono text-xs ${mutedCls}`}>HTTP 503 · Pausa segura</span>
         </div>
       </section>
     </main>

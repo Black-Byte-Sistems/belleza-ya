@@ -50,7 +50,7 @@
 
 .t-shop-eyebrow {
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--s-accent);
@@ -78,14 +78,14 @@
 }
 
 .t-shop-filter {
-  min-height: 38px;
+  min-height: 42px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--s-border);
   background: transparent;
   color: var(--s-muted);
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -163,7 +163,7 @@
   gap: 10px;
   color: var(--s-accent);
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -177,7 +177,7 @@
   padding: 5px 10px;
   border-radius: 999px;
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.64rem;
+  font-size: 0.76rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   backdrop-filter: blur(8px);
@@ -244,14 +244,14 @@
 }
 
 .t-shop-add {
-  min-height: 36px;
+  min-height: 42px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--s-accent);
   background: transparent;
   color: var(--s-ink);
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
@@ -321,7 +321,7 @@
 .t-shop-bag-kicker {
   display: block;
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--s-muted);
@@ -405,7 +405,7 @@
 
 .t-drawer-kicker {
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #e4b25c;
@@ -422,7 +422,7 @@
   background: transparent;
   color: inherit;
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -466,7 +466,7 @@
 
 .t-side-kicker {
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.64rem;
+  font-size: 0.76rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--sd-accent);
@@ -509,7 +509,7 @@
 .t-side-label {
   display: block;
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.64rem;
+  font-size: 0.76rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--sd-muted);
@@ -527,7 +527,7 @@
 }
 
 .t-side-rows > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.t-side-rows dt { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.68rem; text-transform: uppercase; color: var(--sd-muted); }
+.t-side-rows dt { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.76rem; text-transform: uppercase; color: var(--sd-muted); }
 .t-side-rows dd { text-align: right; display: grid; gap: 2px; font-size: 0.86rem; }
 .t-side-rows dd span { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.76rem; color: var(--sd-accent); }
 
@@ -535,14 +535,14 @@
 .t-side-shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 .t-side-open-cat {
-  min-height: 34px;
+  min-height: 42px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--sd-accent);
   background: transparent;
   color: var(--sd-ink);
   font-family: var(--font-etiqueta, ui-monospace, monospace);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
@@ -555,7 +555,7 @@
 .t-side-bag-item { display: flex; align-items: center; gap: 10px; }
 .t-side-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex: none; }
 .t-side-bag-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.t-side-bag-price { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.75rem; color: var(--sd-muted); }
+.t-side-bag-price { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.76rem; color: var(--sd-muted); }
 
 .t-side-qty { display: inline-flex; align-items: center; gap: 6px; }
 .t-side-qty button {
@@ -567,7 +567,7 @@
   color: var(--sd-ink);
   cursor: pointer;
 }
-.t-side-qty span { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.78rem; min-width: 14px; text-align: center; }
+.t-side-qty span { font-family: var(--font-etiqueta, ui-monospace, monospace); font-size: 0.76rem; min-width: 14px; text-align: center; }
 
 .t-side-total {
   display: flex;
@@ -577,9 +577,9 @@
   border-top: 1px solid var(--sd-border);
   font-family: var(--font-etiqueta, ui-monospace, monospace);
 }
-.t-side-total span { font-size: 0.74rem; text-transform: uppercase; color: var(--sd-muted); }
+.t-side-total span { font-size: 0.76rem; text-transform: uppercase; color: var(--sd-muted); }
 .t-side-total strong { font-size: 1.25rem; color: var(--sd-accent); }
-.t-side-foot-note { font-size: 0.75rem; color: var(--sd-muted); line-height: 1.4; }
+.t-side-foot-note { font-size: 0.76rem; color: var(--sd-muted); line-height: 1.4; }
 
 @media (max-width: 1080px) {
   .t-shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -23,10 +23,10 @@ export function TenantShareLinkCard({ tenant }: TenantShareLinkCardProps) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-linea-fuerte bg-panel-2 p-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <span className="block font-etiqueta text-[11px] tracking-wider text-acento-texto uppercase">
+        <span className="block font-etiqueta text-xs tracking-wider text-acento-texto uppercase">
           Tu enlace único para Instagram y WhatsApp
         </span>
-        <p className="truncate font-etiqueta text-xs text-crema">{bioUrl}</p>
+        <p className="break-all font-etiqueta text-xs text-crema">{bioUrl}</p>
         <p className="text-xs text-suave">
           Abre solo tu negocio aislado. Nunca muestra competidores ni directorios públicos.
         </p>
