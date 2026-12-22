@@ -17,18 +17,18 @@ function mapPgError(err: unknown): never {
   throw err;
 }
 
-/**
- * Executes queries inside a transaction with RLS tenant isolation configured locally.
- */
-export async function withTenantTx<T>(
+type RlsSetting = 'app.current_tenant_id' | 'app.login_email' | 'app.review_token';
+
+async function withRlsTx<T>(
   pool: Pool,
-  tenantId: string,
+  setting: RlsSetting,
+  value: string,
   work: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query("SELECT set_config('app.current_tenant_id', $1, true)", [tenantId]);
+    await client.query('SELECT set_config($1, $2, true)', [setting, value]);
     const result = await work(client);
     await client.query('COMMIT');
     return result;
@@ -38,4 +38,21 @@ export async function withTenantTx<T>(
   } finally {
     client.release();
   }
+}
+
+/**
+ * Executes queries inside a transaction with RLS tenant isolation configured locally.
+ */
+export function withTenantTx<T>(pool: Pool, tenantId: string, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withRlsTx(pool, 'app.current_tenant_id', tenantId, work);
+}
+
+/** Reads the accounts behind one email before the tenant is known. */
+export function withLoginLookupTx<T>(pool: Pool, email: string, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withRlsTx(pool, 'app.login_email', email.toLowerCase(), work);
+}
+
+/** Resolves which tenant issued a review link before the tenant is known. */
+export function withReviewLookupTx<T>(pool: Pool, token: string, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withRlsTx(pool, 'app.review_token', token, work);
 }

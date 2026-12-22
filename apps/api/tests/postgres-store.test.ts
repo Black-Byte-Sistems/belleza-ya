@@ -3,12 +3,13 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import type { PGlite } from '@electric-sql/pglite';
 import { AppointmentStatus, PaymentMethod, ScheduleBlockReason, UserRole } from '@belleza-ya/shared';
 import type { Pool } from 'pg';
-import { pgCreateBlock } from '../src/infrastructure/postgres-barber.js';
+import { pgGetReviewPrompt, pgSubmitReview } from '../src/infrastructure/postgres-automations.js';
+import { pgAuthenticateStaff, pgCreateBlock } from '../src/infrastructure/postgres-barber.js';
 import { pgBookAppointment } from '../src/infrastructure/postgres-booking.js';
 import { pgCompleteAppointment, pgUpdateAppointmentStatus } from '../src/infrastructure/postgres-checkout.js';
 import { pgGetBarberDashboard } from '../src/infrastructure/postgres-dashboard.js';
 import { pgGetAvailableSlots, pgGetLoyaltyByPhone } from '../src/infrastructure/postgres-public.js';
-import { SEED_CATALOG, SEED_STAFF, SEED_TENANTS } from '../src/infrastructure/seed-data.js';
+import { resolveDemoSeedPassword, SEED_CATALOG, SEED_STAFF, SEED_TENANTS } from '../src/infrastructure/seed-data.js';
 import { futureWeekday } from './api-test-helpers.js';
 import { createTestDatabase, seedTestTenants } from './postgres-test-db.js';
 
@@ -106,10 +107,30 @@ describe('PostgreSQL store', () => {
     assert.equal(appointment.customerName, 'Curioso');
   });
 
+  it('signs in with email and password alone', async () => {
+    const login = (email: string, password: string) => pgAuthenticateStaff(pool, { email, password });
+    assert.equal((await login(OWNER.email.toUpperCase(), resolveDemoSeedPassword()))?.tenantId, TENANT.id);
+    assert.equal(await login(OWNER.email, 'wrong-password'), null);
+  });
+
+  it('lets a client open and answer the review link once', async () => {
+    const { appointment } = await book(AT_TEN);
+    const closed = await pgCompleteAppointment(pool, {
+      ...actor, appointmentId: appointment.id, extraProductIds: [], tipCents: 0,
+      paymentMethod: PaymentMethod.CASH, redeemFreeReward: false,
+    });
+    const token = closed.appointment.reviewToken!;
+    assert.equal((await pgGetReviewPrompt(pool, token)).alreadyReviewed, false);
+    await pgSubmitReview(pool, token, { rating: 5, comment: 'Excelente corte' });
+    assert.equal((await pgGetReviewPrompt(pool, token)).alreadyReviewed, true);
+    await assert.rejects(pgSubmitReview(pool, token, { rating: 1, comment: 'Otra vez' }), { statusCode: 409 });
+    await assert.rejects(pgGetReviewPrompt(pool, 'no-existe'), { statusCode: 404 });
+  });
+
   it('isolates internal supplies between businesses for a non-owner database role', async () => {
     const other = SEED_TENANTS.find((t) => t.id !== TENANT.id)!;
     await db.query(`INSERT INTO tenant_supplies (tenant_id, name) VALUES ($1, 'Talco'), ($2, 'Acetona')`, [TENANT.id, other.id]);
-    await db.exec('CREATE ROLE app_runtime; GRANT SELECT ON tenant_supplies TO app_runtime; SET ROLE app_runtime');
+    await db.exec('SET ROLE app_runtime');
     try {
       await db.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [TENANT.id]);
       const res = await db.query<{ name: string }>('SELECT name FROM tenant_supplies');
