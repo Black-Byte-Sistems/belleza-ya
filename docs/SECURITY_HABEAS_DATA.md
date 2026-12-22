@@ -8,7 +8,7 @@
 * **Cabeceras OWASP (API + Vercel + RFC 9116):**
   * API (`security.ts`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Resource-Policy: same-site`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'` y `Strict-Transport-Security` (HSTS) en producción.
   * Frontends (`apps/{web,barberia,estetica}/vercel.json`): CSP estricto (sin `unsafe-inline` en scripts), HSTS `preload`, `X-Frame-Options: DENY`, `COOP`, `CORP` y exclusión de `/.well-known/`, `/assets/` y `/media/` en los rewrites SPA.
-  * Divulgación responsable RFC 9116 en `public/.well-known/security.txt` de los tres frontends (`mailto:seguridad@trazzo.co`).
+  * Divulgación responsable RFC 9116 en `public/.well-known/security.txt` de los tres frontends (pestaña Security del repositorio, mientras no haya dominio propio).
 * **CORS Estricto (`http-helpers.ts`):** jamás emite `Access-Control-Allow-Origin` ante orígenes no autorizados (`OPTIONS` responde `403`). Solo admite la lista blanca explícita (`CORS_ORIGIN`), subdominios HTTPS controlados `*.trazzo.co` (`SAAS_ROOT_DOMAIN`) y `*.localhost` fuera de producción, con `Vary: Origin`.
 * **Rate Limiting Contextual con Limpieza de Memoria (`security.ts`):** limitadores independientes con purga de buckets vencidos, `Retry-After` y cabeceras `X-RateLimit-*`:
   * **Auth (`RATE_LIMIT_AUTH_MAX`, defecto `10/min`):** protege `POST /api/v1/auth/login` contra fuerza bruta.
