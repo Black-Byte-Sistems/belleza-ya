@@ -37,6 +37,8 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
 
   return withTenantTx(pool, tenant.id, async (client) => {
     if (input.idempotencyKey) {
+      // Serializes a double tap so the second request replays the first booking instead of failing.
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`${tenant.id}:${input.idempotencyKey}`]);
       const idem = await client.query<{ response_status: number; response_body: BookAppointmentResult }>(
         `SELECT response_status, response_body FROM idempotency_keys WHERE tenant_id = $1 AND idempotency_key = $2`,
         [tenant.id, input.idempotencyKey],
