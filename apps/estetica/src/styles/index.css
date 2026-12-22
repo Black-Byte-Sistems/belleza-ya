@@ -73,6 +73,16 @@ body {
   background-attachment: fixed;
 }
 
+/* Panel: superficie lisa de trabajo; el fondo decorado queda solo para la reserva. */
+.panel-surface {
+  --color-canvas: #f6f5f4;
+  --color-panel: #ffffff;
+  --color-panel-2: #f3f0ee;
+  --color-linea: #e5dfdc;
+  --color-linea-fuerte: #b5a7a2;
+  background-color: var(--color-canvas);
+}
+
 .atelier-arch {
   border-radius: 9999px 9999px 0.875rem 0.875rem;
   border: 1px solid color-mix(in srgb, var(--color-oro-deco) 55%, var(--color-linea));

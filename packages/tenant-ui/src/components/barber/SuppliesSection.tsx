@@ -1,11 +1,14 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   BusinessVertical,
   type CreateSupplyPayload,
   type TenantSupplyDto,
   type UpdateSupplyPayload,
 } from '@belleza-ya/shared';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton.js';
+import { usePanelForm } from '../../hooks/usePanelForm.js';
+import { BTN_PRIMARY, BTN_QUIET, PANEL_FIELD, PANEL_ITEM } from './panel-ui.js';
+import { PanelFormShell } from './PanelFormShell.js';
+import { PanelFieldLabel, PanelHeading } from './PanelHeading.js';
 
 interface SuppliesSectionProps {
   readonly vertical: BusinessVertical;
@@ -16,6 +19,10 @@ interface SuppliesSectionProps {
   readonly onDeleteSupply: (supplyId: string) => Promise<void>;
 }
 
+const EMPTY = { name: '', unit: 'und', stock: '', min: '2', notes: '' };
+const STEP_CLASS =
+  'h-11 w-11 cursor-pointer rounded-xl border border-linea-fuerte bg-panel text-xl font-bold text-crema hover:border-acento disabled:cursor-not-allowed disabled:opacity-40';
+
 export function SuppliesSection({
   vertical,
   supplies,
@@ -24,40 +31,22 @@ export function SuppliesSection({
   onUpdateSupply,
   onDeleteSupply,
 }: SuppliesSectionProps) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [unit, setUnit] = useState('und');
-  const [stockQty, setStockQty] = useState('5');
-  const [minThreshold, setMinThreshold] = useState('2');
-  const [notes, setNotes] = useState('');
+  const form = usePanelForm();
+  const [editing, setEditing] = useState<TenantSupplyDto | null>(null);
+  const [draft, setDraft] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const placeholder =
-    vertical === BusinessVertical.BARBER
-      ? 'Ej. Talco, cuchillas, aceite máquinas, cuelleros, ponchos'
-      : 'Ej. Acetona, guantes nitrilo, limas, gel base, gasas';
+  const patch = (next: Partial<typeof EMPTY>): void => setDraft((d) => ({ ...d, ...next }));
 
-  const resetForm = (): void => {
-    setEditingId(null);
-    setName('');
-    setUnit('und');
-    setStockQty('5');
-    setMinThreshold('2');
-    setNotes('');
-  };
-
-  const startEdit = (item: TenantSupplyDto): void => {
-    setEditingId(item.id);
-    setName(item.name);
-    setUnit(item.unit);
-    setStockQty(String(item.stockQuantity));
-    setMinThreshold(String(item.minStockThreshold));
-    setNotes(item.notes ?? '');
-    setFeedback(null);
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const openForm = (item: TenantSupplyDto | null): void => {
+    setEditing(item);
+    setDraft(item
+      ? { name: item.name, unit: item.unit, stock: String(item.stockQuantity), min: String(item.minStockThreshold), notes: item.notes ?? '' }
+      : EMPTY);
+    setError(null);
+    form.open(item?.id);
   };
 
   const handleAdjust = async (id: string, delta: number): Promise<void> => {
@@ -67,130 +56,90 @@ export function SuppliesSection({
 
   const handleSubmit = async (ev: FormEvent<HTMLFormElement>): Promise<void> => {
     ev.preventDefault();
-    setFeedback(null);
-    if (name.trim().length < 2) {
-      setFeedback('Escribe el nombre del insumo.');
-      return;
-    }
+    if (draft.name.trim().length < 2) return setError('Escribe el nombre del insumo.');
+    setError(null);
     setSaving(true);
     try {
       const payload = {
-        name: name.trim(),
-        unit: unit.trim() || 'und',
-        stockQuantity: Math.max(0, Number(stockQty || 0)),
-        minStockThreshold: Math.max(0, Number(minThreshold || 0)),
-        notes: notes.trim() || null,
+        name: draft.name.trim(),
+        unit: draft.unit.trim() || 'und',
+        stockQuantity: Math.max(0, Number(draft.stock || 0)),
+        minStockThreshold: Math.max(0, Number(draft.min || 0)),
+        notes: draft.notes.trim() || null,
       };
-      if (editingId) {
-        await onUpdateSupply(editingId, payload);
-        setFeedback('Insumo actualizado correctamente.');
-      } else {
-        await onCreateSupply(payload);
-        setFeedback('Insumo interno agregado al control del local.');
-      }
-      resetForm();
+      if (editing) await onUpdateSupply(editing.id, payload);
+      else await onCreateSupply(payload);
+      form.close();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'No pudimos guardar el insumo.');
+      setError(err instanceof Error ? err.message : 'No pudimos guardar el insumo.');
     } finally {
       setSaving(false);
     }
   };
 
+  const sorted = [...supplies].sort((a, b) => Number(b.lowStockAlert) - Number(a.lowStockAlert));
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-        {supplies.map((item) => {
-          const isOut = item.stockQuantity === 0;
-          const badgeClass = isOut
-            ? 'border-neon-rojo bg-neon-rojo/20 text-neon-rojo'
-            : item.lowStockAlert
-              ? 'border-acento/60 bg-acento/15 text-acento-texto'
-              : 'border-linea bg-panel text-suave';
-          return (
-            <article
-              key={item.id}
-              className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 ${
-                editingId === item.id
-                  ? 'border-acento bg-acento/10'
-                  : item.lowStockAlert
-                    ? 'border-neon-rojo/50 bg-panel-2'
-                    : 'border-linea bg-panel-2'
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-sm font-semibold text-crema">{item.name}</strong>
-                  <span className={`rounded-full border px-2.5 py-0.5 font-etiqueta text-xs uppercase ${badgeClass}`}>
-                    {isOut ? 'Agotado' : item.lowStockAlert ? 'Por acabarse' : 'Ok'}
-                  </span>
-                </div>
-                <p className="font-etiqueta text-xs text-suave">
-                  Disponible: <strong className="text-crema tabular-nums">{item.stockQuantity} {item.unit}</strong> · Mínimo: {item.minStockThreshold}
-                </p>
-                {item.notes && <p className="text-xs text-suave/85">{item.notes}</p>}
-              </div>
+    <section className="space-y-4" aria-label="Insumos">
+      <PanelHeading
+        title="Insumos"
+        hint="Lo que gastan trabajando. Tus clientes no lo ven."
+        action={!form.isOpen && <button type="button" onClick={() => openForm(null)} className={BTN_PRIMARY}>Agregar insumo</button>}
+      />
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  {([-1, 1, 5] as const).map((delta) => (
-                    <button
-                      key={delta}
-                      type="button"
-                      disabled={busyId === item.id || (delta < 0 && item.stockQuantity === 0)}
-                      onClick={() => void handleAdjust(item.id, delta)}
-                      className={`min-h-[42px] flex-1 cursor-pointer rounded-lg border font-etiqueta text-xs uppercase transition-colors disabled:opacity-45 ${
-                        delta < 0
-                          ? 'border-linea-fuerte bg-panel text-crema hover:border-neon-rojo'
-                          : 'border-acento/50 bg-acento/12 font-bold text-acento-texto hover:bg-acento hover:text-tinta'
-                      }`}
-                    >
-                      {delta > 0 ? `+${delta}` : '−1 gasté'}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center justify-end gap-1.5 border-t border-linea/60 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(item)}
-                    className="min-h-[42px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-xs text-crema uppercase hover:border-acento"
-                  >
-                    Editar
-                  </button>
-                  <ConfirmDeleteButton
-                    itemLabel={item.name}
-                    onConfirm={async () => {
-                      if (editingId === item.id) resetForm();
-                      await onDeleteSupply(item.id);
-                    }}
-                  />
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      {form.isOpen && (
+        <PanelFormShell
+          formRef={form.formRef}
+          title={editing ? `Editar ${editing.name}` : 'Nuevo insumo'}
+          saving={saving}
+          error={error}
+          deletion={editing ? {
+            itemLabel: editing.name,
+            onConfirm: async () => { await onDeleteSupply(editing.id); form.close(); },
+          } : undefined}
+          onSubmit={handleSubmit}
+          onCancel={form.close}
+        >
+          <PanelFieldLabel label="Nombre" className="sm:col-span-2">
+            <input type="text" value={draft.name} onChange={(e) => patch({ name: e.target.value })} placeholder={vertical === BusinessVertical.BARBER ? 'Ej. Cuchillas' : 'Ej. Acetona'} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Cuánto hay">
+            <input type="number" inputMode="numeric" min={0} value={draft.stock} onChange={(e) => patch({ stock: e.target.value })} placeholder="0" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Se cuenta en">
+            <input type="text" value={draft.unit} onChange={(e) => patch({ unit: e.target.value })} placeholder="und, cajas, ml" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Avísame cuando queden">
+            <input type="number" inputMode="numeric" min={0} value={draft.min} onChange={(e) => patch({ min: e.target.value })} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Nota (opcional)">
+            <input type="text" value={draft.notes} onChange={(e) => patch({ notes: e.target.value })} placeholder="Marca o proveedor" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+        </PanelFormShell>
+      )}
 
-      <form ref={formRef} onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 rounded-xl border border-linea bg-panel-2 p-4 sm:grid-cols-6">
-        <div className="flex items-center justify-between gap-2 sm:col-span-6">
-          <p className="font-etiqueta text-xs text-acento-texto uppercase">
-            {editingId ? 'Editando insumo interno' : 'Registrar nuevo insumo de trabajo'}
-          </p>
-          {editingId && (
-            <button type="button" onClick={resetForm} className="min-h-[42px] cursor-pointer font-etiqueta text-xs text-suave uppercase hover:text-crema">
-              Cancelar edición
-            </button>
-          )}
-        </div>
-        <input type="text" aria-label="Nombre del insumo" placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-3" />
-        <input type="text" aria-label="Unidad" placeholder="Unidad" value={unit} onChange={(e) => setUnit(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="number" min={0} aria-label="Stock actual" placeholder="Stock" value={stockQty} onChange={(e) => setStockQty(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="number" min={0} aria-label="Alerta mínimo" placeholder="Mínimo" value={minThreshold} onChange={(e) => setMinThreshold(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="text" aria-label="Nota opcional" placeholder="Nota corta (ej. marca o proveedor)" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-4" />
-        <button type="submit" disabled={saving} className="min-h-[42px] cursor-pointer rounded-xl bg-acento px-4 font-etiqueta text-xs font-bold text-tinta uppercase hover:bg-acento-hover disabled:opacity-50 sm:col-span-2">
-          {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : '+ Agregar insumo'}
-        </button>
-        {feedback && <p className="font-etiqueta text-xs text-acento-texto sm:col-span-6">{feedback}</p>}
-      </form>
-    </div>
+      {supplies.length === 0 && <p className="text-sm text-suave">Todavía no has agregado insumos.</p>}
+      <ul className="grid gap-2.5 md:grid-cols-2">
+        {sorted.map((item) => (
+          <li key={item.id} className={`${PANEL_ITEM} space-y-3`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold break-words text-crema">{item.name}</p>
+                {item.notes && <p className="text-sm text-suave">{item.notes}</p>}
+                {item.lowStockAlert && (
+                  <p className="text-sm font-semibold text-neon-rojo">{item.stockQuantity === 0 ? 'Se acabó' : 'Se está acabando'}</p>
+                )}
+              </div>
+              <button type="button" aria-label={`Editar ${item.name}`} onClick={() => openForm(item)} className={BTN_QUIET}>Editar</button>
+            </div>
+            <div className="flex items-center gap-3">
+              <button type="button" aria-label={`Gasté uno de ${item.name}`} disabled={busyId === item.id || item.stockQuantity === 0} onClick={() => void handleAdjust(item.id, -1)} className={STEP_CLASS}>−</button>
+              <p className="min-w-[5rem] text-center font-semibold text-crema tabular-nums">{item.stockQuantity} {item.unit}</p>
+              <button type="button" aria-label={`Sumar uno a ${item.name}`} disabled={busyId === item.id} onClick={() => void handleAdjust(item.id, 1)} className={STEP_CLASS}>+</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

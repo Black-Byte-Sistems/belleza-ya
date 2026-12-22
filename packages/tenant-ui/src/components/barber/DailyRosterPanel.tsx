@@ -1,5 +1,7 @@
-import { UserRole, type BarberRosterDto } from '@belleza-ya/shared';
+import { BusinessVertical, UserRole, type BarberRosterDto } from '@belleza-ya/shared';
 import type { RosterUpdateInput, VerticalCopyPreset } from '../../types/index.js';
+import { PANEL_FIELD } from './panel-ui.js';
+import { PanelHeading } from './PanelHeading.js';
 
 interface DailyRosterPanelProps {
   readonly preset: VerticalCopyPreset;
@@ -8,25 +10,27 @@ interface DailyRosterPanelProps {
   readonly onUpdateRoster: (input: RosterUpdateInput) => Promise<void>;
 }
 
+const SHIFT_FIELDS = [
+  { field: 'shiftStart', label: 'Entra' },
+  { field: 'shiftEnd', label: 'Sale' },
+] as const;
+
 export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: DailyRosterPanelProps) {
-  const handleToggle = (member: BarberRosterDto): void => {
-    const nextWorking = !member.isWorkingToday;
+  const ownerLabel = preset.vertical === BusinessVertical.NAILS_BEAUTY ? 'Dueña' : 'Dueño';
+
+  const handleToggle = (member: BarberRosterDto, nextWorking: boolean): void => {
     void onUpdateRoster({
       tenantId,
       staffId: member.id,
       workDate: member.workDate,
       isWorkingToday: nextWorking,
-      canAcceptAppointments: member.role === UserRole.OWNER ? nextWorking : member.canAcceptAppointments,
+      canAcceptAppointments: nextWorking || (member.role !== UserRole.OWNER && member.canAcceptAppointments),
       shiftStart: member.shiftStart,
       shiftEnd: member.shiftEnd,
     });
   };
 
-  const handleShiftChange = (
-    member: BarberRosterDto,
-    field: 'shiftStart' | 'shiftEnd',
-    value: string,
-  ): void => {
+  const handleShiftChange = (member: BarberRosterDto, field: 'shiftStart' | 'shiftEnd', value: string): void => {
     const shiftStart = field === 'shiftStart' ? value : member.shiftStart;
     const shiftEnd = field === 'shiftEnd' ? value : member.shiftEnd;
     if (!shiftStart || !shiftEnd || shiftEnd <= shiftStart) return;
@@ -43,91 +47,59 @@ export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: D
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-linea bg-panel p-4 sm:p-5" aria-label="Turno de hoy">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-linea pb-3">
-        <div>
-          <span className="font-etiqueta text-xs tracking-widest text-neon-azul uppercase">
-            Solo dueño · Roster de hoy
-          </span>
-          <h2 className="font-display text-2xl text-crema uppercase sm:text-3xl">
-            {preset.rosterHeadline}
-          </h2>
-        </div>
-        <span className="font-etiqueta text-xs text-suave">Refleja al instante en reservas</span>
-      </div>
+    <section className="space-y-4" aria-label="Quién trabaja hoy">
+      <PanelHeading title="Quién trabaja hoy" hint="Si apagas a alguien, tus clientes no podrán reservarle hoy." />
 
-      <div className="grid grid-cols-1 gap-3">
+      <ul className="grid gap-2.5 md:grid-cols-2">
         {roster.map((member) => {
           const isOwner = member.role === UserRole.OWNER;
           const active = member.isWorkingToday && member.canAcceptAppointments;
 
           return (
-            <article
-              key={member.id}
-              className={`flex flex-col gap-3 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                active ? 'border-linea-fuerte bg-panel-2' : 'border-linea/60 bg-canvas/50 opacity-85'
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-base font-semibold text-crema">{member.fullName}</strong>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-etiqueta text-xs uppercase ${
-                      isOwner ? 'bg-acento/20 text-acento-texto' : 'bg-panel text-suave'
-                    }`}
-                  >
-                    {isOwner ? 'Dueño' : preset.specialistSingular}
+            <li key={member.id} className="space-y-3 rounded-2xl border border-linea bg-panel p-4">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={active}
+                aria-label={`${member.fullName} trabaja hoy`}
+                onClick={() => handleToggle(member, !active)}
+                className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block text-lg leading-snug font-semibold break-words text-crema">{member.fullName}</span>
+                  <span className="block text-sm text-suave">
+                    {isOwner ? ownerLabel : preset.specialistSingular} · {active ? 'Trabaja hoy' : 'Hoy no trabaja'}
                   </span>
+                </span>
+                <span aria-hidden="true" className={`flex h-8 w-14 shrink-0 items-center rounded-full border p-1 transition-colors ${active ? 'justify-end border-acento bg-acento' : 'border-linea-fuerte bg-panel-2'}`}>
+                  <span className={`h-5.5 w-5.5 rounded-full ${active ? 'bg-tinta' : 'bg-suave'}`} />
+                </span>
+              </button>
+
+              {active && (
+                <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+                  {SHIFT_FIELDS.map(({ field, label }) => (
+                    <label key={field} className="block space-y-1.5">
+                      <span className="block text-sm font-medium text-suave">{label}</span>
+                      <input
+                        type="time"
+                        aria-label={`${label} ${member.fullName}`}
+                        value={member[field]}
+                        onChange={(e) => handleShiftChange(member, field, e.target.value)}
+                        className={PANEL_FIELD}
+                      />
+                    </label>
+                  ))}
                 </div>
-                <p className="font-etiqueta text-xs text-suave">
-                  Comisión: {Math.round(member.serviceCommissionBps / 100)}% servicios ·{' '}
-                  {Math.round(member.productCommissionBps / 100)}% productos
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <label className="flex items-center gap-1.5 text-xs text-suave" htmlFor={`shift-start-${member.id}`}>
-                  <span>De</span>
-                  <input
-                    id={`shift-start-${member.id}`}
-                    name={`shiftStart-${member.id}`}
-                    type="time"
-                    aria-label={`Inicio turno de ${member.fullName}`}
-                    value={member.shiftStart}
-                    onChange={(e) => handleShiftChange(member, 'shiftStart', e.target.value)}
-                    className="min-h-[44px] rounded-lg border border-linea-fuerte bg-panel px-2 font-etiqueta text-xs text-crema"
-                  />
-                </label>
-                <label className="flex items-center gap-1.5 text-xs text-suave" htmlFor={`shift-end-${member.id}`}>
-                  <span>a</span>
-                  <input
-                    id={`shift-end-${member.id}`}
-                    name={`shiftEnd-${member.id}`}
-                    type="time"
-                    aria-label={`Fin turno de ${member.fullName}`}
-                    value={member.shiftEnd}
-                    onChange={(e) => handleShiftChange(member, 'shiftEnd', e.target.value)}
-                    className="min-h-[44px] rounded-lg border border-linea-fuerte bg-panel px-2 font-etiqueta text-xs text-crema"
-                  />
-                </label>
-
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={active}
-                  onClick={() => handleToggle(member)}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3.5 font-etiqueta text-xs uppercase transition-colors ${
-                    active ? 'border-acento bg-acento font-bold text-tinta' : 'border-linea-fuerte bg-panel text-suave hover:text-crema'
-                  }`}
-                >
-                  <span>{isOwner ? preset.ownerWorkSwitchLabel : 'En turno hoy'}</span>
-                  <strong>{active ? 'Sí' : 'No'}</strong>
-                </button>
-              </div>
-            </article>
+              )}
+              <p className="text-sm text-suave">
+                Gana {Math.round(member.serviceCommissionBps / 100)} % de los servicios y{' '}
+                {Math.round(member.productCommissionBps / 100)} % de los productos.
+              </p>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

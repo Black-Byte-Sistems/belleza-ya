@@ -78,6 +78,11 @@ export function formatTimeFromIso(iso: string): string {
   return `${h12}:${m} ${period}`;
 }
 
+/** Reads whole pesos from free text such as "$ 45.000". */
+export function parseCopInput(text: string): number {
+  return Number(text.replace(/\D/g, '') || 0);
+}
+
 export function addMinutesIso(startIso: string, minutes: number): string {
   const ms = new Date(startIso).getTime() + minutes * 60_000;
   return new Date(ms).toISOString();

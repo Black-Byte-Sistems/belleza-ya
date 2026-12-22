@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { ScheduleBlockReason, UserRole, type AuthSessionUser, type BarberRosterDto, type StaffBlockDto } from '@belleza-ya/shared';
+import { usePanelForm } from '../../hooks/usePanelForm.js';
 import { formatTimeFromIso, getTodayDateKey } from '../../services/format.js';
 import type { ChairBlockInput, VerticalCopyPreset } from '../../types/index.js';
+import { BTN_PRIMARY, BTN_SECONDARY, choiceClass, PANEL_FIELD, PANEL_ITEM } from './panel-ui.js';
+import { PanelFormShell } from './PanelFormShell.js';
+import { PanelFieldLabel, PanelHeading } from './PanelHeading.js';
 
 interface ChairBlockFormProps {
   readonly preset: VerticalCopyPreset;
@@ -13,13 +17,20 @@ interface ChairBlockFormProps {
 }
 
 const REASONS: { value: ScheduleBlockReason; label: string }[] = [
-  { value: ScheduleBlockReason.WALK_IN, label: 'Walk-in sin cita' },
+  { value: ScheduleBlockReason.WALK_IN, label: 'Cliente sin cita' },
   { value: ScheduleBlockReason.LUNCH, label: 'Almuerzo' },
-  { value: ScheduleBlockReason.PERSONAL, label: 'Personal' },
+  { value: ScheduleBlockReason.PERSONAL, label: 'Asunto personal' },
+];
+const DURATIONS = [
+  { minutes: 30, label: 'Media hora' },
+  { minutes: 60, label: '1 hora' },
+  { minutes: 90, label: 'Hora y media' },
+  { minutes: 120, label: '2 horas' },
 ];
 
 export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, onDeleteBlock }: ChairBlockFormProps) {
   const isOwner = user.role === UserRole.OWNER;
+  const form = usePanelForm();
   const selectableStaff = roster.filter((b) => b.canAcceptAppointments);
   const [staffId, setStaffId] = useState(isOwner ? (selectableStaff[0]?.id ?? user.id) : user.id);
   const [startTime, setStartTime] = useState('12:30');
@@ -46,125 +57,68 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
         notes: notes.trim() || REASONS.find((r) => r.value === reason)?.label || 'Bloqueo',
       });
       setNotes('');
+      form.close();
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-linea bg-panel p-4 sm:p-5" aria-label={`Bloquear ${preset.stationLabel}`}>
-      <div className="border-b border-linea pb-3">
-        <span className="font-etiqueta text-xs tracking-widest text-neon-rojo uppercase">
-          Agenda sin cruces · Bloqueo rápido
-        </span>
-        <h2 className="font-display text-2xl text-crema uppercase sm:text-3xl">{preset.blockHeadline}</h2>
-      </div>
+    <section className="space-y-4" aria-label="Horas bloqueadas">
+      <PanelHeading
+        title="Horas bloqueadas"
+        hint="Aparta un rato de hoy para que nadie lo reserve."
+        action={!form.isOpen && <button type="button" onClick={() => form.open()} className={BTN_PRIMARY}>Bloquear una hora</button>}
+      />
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {form.isOpen && (
+        <PanelFormShell formRef={form.formRef} title="Bloquear una hora de hoy" saving={saving} error={null} submitLabel="Bloquear" onSubmit={handleSubmit} onCancel={form.close}>
+          <div role="group" aria-label="Motivo" className="flex flex-wrap gap-2 sm:col-span-2">
+            {REASONS.map((r) => (
+              <button key={r.value} type="button" aria-pressed={reason === r.value} onClick={() => setReason(r.value)} className={choiceClass(reason === r.value)}>
+                {r.label}
+              </button>
+            ))}
+          </div>
           {isOwner && (
-            <label className="block space-y-1" htmlFor="block-staff-id">
-              <span className="font-etiqueta text-xs text-suave uppercase">{preset.specialistSingular}</span>
-              <select
-                id="block-staff-id"
-                name="staffId"
-                value={effectiveStaffId}
-                onChange={(e) => setStaffId(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema"
-              >
-                {selectableStaff.map((b) => (
-                  <option key={b.id} value={b.id}>{b.fullName}</option>
-                ))}
+            <PanelFieldLabel label={preset.specialistSingular} className="sm:col-span-2">
+              <select value={effectiveStaffId} onChange={(e) => setStaffId(e.target.value)} className={PANEL_FIELD}>
+                {selectableStaff.map((b) => <option key={b.id} value={b.id}>{b.fullName}</option>)}
               </select>
-            </label>
+            </PanelFieldLabel>
           )}
-          <label className="block space-y-1" htmlFor="block-start-time">
-            <span className="font-etiqueta text-xs text-suave uppercase">Hora inicio</span>
-            <input
-              id="block-start-time"
-              name="startTime"
-              type="time"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema"
-            />
-          </label>
-          <label className="block space-y-1" htmlFor="block-duration">
-            <span className="font-etiqueta text-xs text-suave uppercase">Duración</span>
-            <select
-              id="block-duration"
-              name="durationMinutes"
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
-              className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema"
-            >
-              <option value={30}>30 min</option>
-              <option value={60}>60 min</option>
-              <option value={90}>90 min</option>
-              <option value={120}>120 min</option>
+          <PanelFieldLabel label="Desde">
+            <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Durante">
+            <select value={durationMinutes} onChange={(e) => setDurationMinutes(Number(e.target.value))} className={PANEL_FIELD}>
+              {DURATIONS.map((d) => <option key={d.minutes} value={d.minutes}>{d.label}</option>)}
             </select>
-          </label>
-        </div>
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Nota (opcional)" className="sm:col-span-2">
+            <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+        </PanelFormShell>
+      )}
 
-        <div className="flex flex-wrap gap-2">
-          {REASONS.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              aria-pressed={reason === r.value}
-              onClick={() => setReason(r.value)}
-              className={`min-h-[44px] cursor-pointer rounded-xl border px-3 font-etiqueta text-xs uppercase transition-colors ${
-                reason === r.value ? 'border-neon-rojo bg-neon-rojo/15 text-crema' : 'border-linea bg-panel-2 text-suave hover:text-crema'
-              }`}
-            >
-              {r.label}
-            </button>
+      {blocks.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-linea-fuerte p-6 text-center text-sm text-suave">No hay horas bloqueadas.</p>
+      ) : (
+        <ul className="grid gap-2.5 md:grid-cols-2">
+          {blocks.map((blk) => (
+            <li key={blk.id} className={`${PANEL_ITEM} flex items-center justify-between gap-3`}>
+              <div className="min-w-0">
+                <p className="font-semibold text-crema tabular-nums">
+                  {formatTimeFromIso(blk.startIso)} a {formatTimeFromIso(blk.endIso)}
+                </p>
+                <p className="text-sm break-words text-suave">
+                  {isOwner ? `${roster.find((b) => b.id === blk.staffId)?.fullName ?? preset.specialistSingular} · ` : ''}
+                  {blk.notes}
+                </p>
+              </div>
+              <button type="button" onClick={() => void onDeleteBlock(blk.id)} className={`${BTN_SECONDARY} shrink-0`}>Liberar</button>
+            </li>
           ))}
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="block-notes"
-            name="notes"
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Nota corta (ej. cliente directo o almuerzo)"
-            className="min-h-[44px] flex-1 rounded-xl border border-linea-fuerte bg-panel-2 px-3.5 text-sm text-crema placeholder:text-suave/60"
-          />
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl bg-neon-rojo px-5 font-display text-xl tracking-wide text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
-            {saving ? 'Guardando...' : 'Bloquear espacio'}
-          </button>
-        </div>
-      </form>
-
-      {blocks.length > 0 && (
-        <ul className="space-y-2 border-t border-linea pt-3">
-          {blocks.map((blk) => {
-            const name = roster.find((b) => b.id === blk.staffId)?.fullName ?? preset.specialistSingular;
-            return (
-              <li key={blk.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-linea bg-panel-2 px-3.5 py-2.5 text-sm">
-                <span>
-                  <strong className="font-etiqueta text-xs text-acento-texto">
-                    {formatTimeFromIso(blk.startIso)} – {formatTimeFromIso(blk.endIso)}
-                  </strong>{' '}
-                  · <span className="text-crema">{name}</span> ·{' '}
-                  <span className="text-suave">{blk.notes}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void onDeleteBlock(blk.id)}
-                  className="min-h-[44px] cursor-pointer rounded-lg border border-linea-fuerte px-3 font-etiqueta text-xs text-suave uppercase hover:border-neon-rojo hover:text-crema"
-                >
-                  Liberar
-                </button>
-              </li>
-            );
-          })}
         </ul>
       )}
     </section>
