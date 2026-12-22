@@ -1,38 +1,35 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type {
-  CatalogItemDto,
-  CreateCatalogItemPayload,
-  TenantBrandThemeId,
-  TenantPublicSummary,
-  UpdateCatalogItemPayload,
-  UpdateTenantSettingsPayload,
+import {
+  formatOpenDays,
+  parseOpenDays,
+  WEEKDAYS_MONDAY_FIRST,
+  type TenantBrandThemeId,
+  type TenantPublicSummary,
+  type UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
 import type { VerticalCopyPreset } from '../../types/index.js';
+import { BTN_PRIMARY, PANEL_CARD, PANEL_FIELD } from './panel-ui.js';
+import { PanelFieldLabel, PanelHeading } from './PanelHeading.js';
 import { TenantAutomationFields } from './TenantAutomationFields.js';
-import { TenantCatalogSection } from './TenantCatalogSection.js';
-import { TenantShareLinkCard } from './TenantShareLinkCard.js';
+import { TenantHoursFields } from './TenantHoursFields.js';
 import { TenantThemePicker } from './TenantThemePicker.js';
 
 interface TenantSettingsPanelProps {
   readonly preset: VerticalCopyPreset;
   readonly tenant: TenantPublicSummary;
-  readonly services: readonly CatalogItemDto[];
-  readonly products: readonly CatalogItemDto[];
   readonly onUpdateSettings: (patch: UpdateTenantSettingsPayload) => Promise<void>;
-  readonly onCreateCatalogItem: (item: CreateCatalogItemPayload) => Promise<void>;
-  readonly onUpdateCatalogItem: (itemId: string, patch: UpdateCatalogItemPayload) => Promise<void>;
-  readonly onDeleteCatalogItem: (itemId: string) => Promise<void>;
+}
+
+function readHours(tenant: TenantPublicSummary) {
+  const [openTime = '09:00', closeTime = '19:00'] = tenant.hoursLabel.split(' - ');
+  const openDays = parseOpenDays(tenant.openDaysLabel) ?? new Set(WEEKDAYS_MONDAY_FIRST.map((d) => d.day));
+  return { openDays, openTime, closeTime };
 }
 
 export function TenantSettingsPanel({
   preset,
   tenant,
-  services,
-  products,
   onUpdateSettings,
-  onCreateCatalogItem,
-  onUpdateCatalogItem,
-  onDeleteCatalogItem,
 }: TenantSettingsPanelProps) {
   const [businessName, setBusinessName] = useState(tenant.businessName);
   const [tagline, setTagline] = useState(tenant.branding.tagline ?? '');
@@ -40,6 +37,7 @@ export function TenantSettingsPanel({
   const [address, setAddress] = useState(tenant.branding.customFields.direccion ?? '');
   const [nequiPhone, setNequiPhone] = useState(tenant.nequiQrPhone ?? '');
   const [themeId, setThemeId] = useState<TenantBrandThemeId>(tenant.branding.themeId);
+  const [hours, setHours] = useState(() => readHours(tenant));
   const [mapsUrl, setMapsUrl] = useState(tenant.mapsUrl ?? '');
   const [depositPercent, setDepositPercent] = useState(tenant.depositPercent);
   const [reactivationDays, setReactivationDays] = useState(tenant.reactivationDays);
@@ -57,6 +55,7 @@ export function TenantSettingsPanel({
     setAddress(tenant.branding.customFields.direccion ?? '');
     setNequiPhone(tenant.nequiQrPhone ?? '');
     setThemeId(tenant.branding.themeId);
+    setHours(readHours(tenant));
     setMapsUrl(tenant.mapsUrl ?? '');
     setDepositPercent(tenant.depositPercent);
     setReactivationDays(tenant.reactivationDays);
@@ -69,6 +68,8 @@ export function TenantSettingsPanel({
 
   const handleSaveBrand = async (ev: FormEvent<HTMLFormElement>): Promise<void> => {
     ev.preventDefault();
+    if (hours.openDays.size === 0) return setMessage('Marca al menos un día de atención.');
+    if (hours.closeTime <= hours.openTime) return setMessage('La hora de cierre debe ser posterior a la de apertura.');
     setMessage(null);
     setSaving(true);
     try {
@@ -83,6 +84,9 @@ export function TenantSettingsPanel({
       }
       await onUpdateSettings({
         businessName: businessName.trim(),
+        openDaysLabel: formatOpenDays(hours.openDays),
+        defaultOpenTime: hours.openTime,
+        defaultCloseTime: hours.closeTime,
         nequiQrPhone: nequiPhone.trim() || null,
         mapsUrl: mapsUrl.trim() || null,
         depositPercent,
@@ -96,7 +100,7 @@ export function TenantSettingsPanel({
           customFields: nextCustomFields,
         },
       });
-      setMessage('Configuración y marca guardadas en JSONB.');
+      setMessage('Cambios guardados.');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'No pudimos guardar los cambios.');
     } finally {
@@ -105,43 +109,40 @@ export function TenantSettingsPanel({
   };
 
   return (
-    <section className="space-y-5 rounded-2xl border border-linea bg-panel p-4 sm:p-5" aria-label="Configuración del negocio">
-      <div className="border-b border-linea pb-3">
-        <span className="font-etiqueta text-xs tracking-widest text-acento-texto uppercase">
-          Personalización multi-tenant · JSONB aislado
-        </span>
-        <h2 className="font-display text-2xl text-crema uppercase sm:text-3xl">
-          Configurar mi {preset.businessSingular}
-        </h2>
-      </div>
-
-      <TenantShareLinkCard tenant={tenant} />
+    <section className="space-y-4" aria-label="Datos, horario y colores">
+      <PanelHeading title="Datos, horario y colores" hint="Cambia lo que necesites y toca Guardar." />
 
       <form onSubmit={handleSaveBrand} className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block space-y-1" htmlFor="cfg-business-name">
-            <span className="font-etiqueta text-xs text-suave uppercase">Nombre comercial</span>
-            <input id="cfg-business-name" name="businessName" type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
-          <label className="block space-y-1" htmlFor="cfg-nequi-phone">
-            <span className="font-etiqueta text-xs text-suave uppercase">Celular Nequi QR</span>
-            <input id="cfg-nequi-phone" name="nequiQrPhone" type="tel" value={nequiPhone} onChange={(e) => setNequiPhone(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
-          <label className="block space-y-1" htmlFor="cfg-tagline">
-            <span className="font-etiqueta text-xs text-suave uppercase">Frase corta o promesa</span>
-            <input id="cfg-tagline" name="tagline" type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Ej. Uñas acrílicas, Soft Gel y diseño" className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
-          <label className="block space-y-1" htmlFor="cfg-logo-url">
-            <span className="font-etiqueta text-xs text-suave uppercase">URL Logo (opcional https://)</span>
-            <input id="cfg-logo-url" name="logoUrl" type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
-          <label className="block space-y-1 sm:col-span-2" htmlFor="cfg-address">
-            <span className="font-etiqueta text-xs text-suave uppercase">Dirección visible en el ticket de reserva</span>
-            <input id="cfg-address" name="address" type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ej. Calle 70 #5-21, Local 3 · Bogotá" className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
+        <div className={`${PANEL_CARD} grid grid-cols-1 gap-3.5 sm:grid-cols-2`}>
+          <h3 className="text-lg font-semibold text-crema sm:col-span-2">Datos de tu {preset.businessSingular}</h3>
+          <PanelFieldLabel label="Nombre">
+            <input name="businessName" type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Frase corta">
+            <input name="tagline" type="text" value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="Ej. Cortes clásicos y barba" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Dirección" className="sm:col-span-2">
+            <input name="address" type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ej. Calle 70 #5-21, Local 3, Bogotá" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Celular de Nequi para recibir pagos">
+            <input name="nequiQrPhone" type="tel" value={nequiPhone} onChange={(e) => setNequiPhone(e.target.value)} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Enlace de tu logo (opcional)">
+            <input name="logoUrl" type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Otro dato para tus clientes (título)">
+            <input name="customFieldKey" type="text" value={customNoteKey} onChange={(e) => setCustomNoteKey(e.target.value)} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Qué dice ese dato">
+            <input name="customFieldValue" type="text" value={customNoteVal} onChange={(e) => setCustomNoteVal(e.target.value)} className={PANEL_FIELD} />
+          </PanelFieldLabel>
         </div>
 
-        <TenantThemePicker themes={preset.availableThemes} selectedThemeId={themeId} onSelect={setThemeId} />
+        <TenantHoursFields
+          openDays={hours.openDays} onOpenDaysChange={(openDays) => setHours((h) => ({ ...h, openDays }))}
+          openTime={hours.openTime} onOpenTimeChange={(openTime) => setHours((h) => ({ ...h, openTime }))}
+          closeTime={hours.closeTime} onCloseTimeChange={(closeTime) => setHours((h) => ({ ...h, closeTime }))}
+        />
 
         <TenantAutomationFields
           mapsUrl={mapsUrl} onMapsUrlChange={setMapsUrl}
@@ -151,35 +152,15 @@ export function TenantSettingsPanel({
           reviewsEnabled={reviewsEnabled} onReviewsChange={setReviewsEnabled}
         />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block space-y-1" htmlFor="cfg-jsonb-key">
-            <span className="font-etiqueta text-xs text-suave uppercase">Campo propio JSONB (clave)</span>
-            <input id="cfg-jsonb-key" name="customFieldKey" type="text" value={customNoteKey} onChange={(e) => setCustomNoteKey(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
-          <label className="block space-y-1" htmlFor="cfg-jsonb-val">
-            <span className="font-etiqueta text-xs text-suave uppercase">Valor visible al cliente</span>
-            <input id="cfg-jsonb-val" name="customFieldValue" type="text" value={customNoteVal} onChange={(e) => setCustomNoteVal(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
-          </label>
+        <TenantThemePicker themes={preset.availableThemes} selectedThemeId={themeId} onSelect={setThemeId} />
+
+        <div className="sticky bottom-[calc(62px+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-linea-fuerte bg-panel px-4 py-3 sm:mx-0 sm:rounded-2xl sm:border lg:bottom-4">
+          <button type="submit" disabled={saving} className={BTN_PRIMARY}>
+            {saving ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+          {message && <p className="text-sm font-semibold text-crema" role="status">{message}</p>}
         </div>
-
-        {message && <p className="font-etiqueta text-xs text-acento-texto" role="status">{message}</p>}
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl bg-acento px-5 font-display text-xl tracking-wide text-tinta uppercase hover:bg-acento-hover disabled:opacity-50"
-        >
-          {saving ? 'Guardando...' : 'Guardar marca y datos'}
-        </button>
       </form>
-
-      <TenantCatalogSection
-        services={services}
-        products={products}
-        onCreateCatalogItem={onCreateCatalogItem}
-        onUpdateCatalogItem={onUpdateCatalogItem}
-        onDeleteCatalogItem={onDeleteCatalogItem}
-      />
     </section>
   );
 }

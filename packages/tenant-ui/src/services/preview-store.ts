@@ -24,7 +24,7 @@ import type { BookingInput, BookingReceipt, ChairBlockInput, CheckoutInput, Logi
 import { addMinutesIso, toLocalIso } from './format.js';
 import { applyRunAutomationsMutation, applySubmitReviewMutation, queryReviewPrompt, queryTenantReviews } from './preview-automations.js';
 import * as ops from './preview-internal-ops.js';
-import { applyBookingMutation, applyCheckoutMutation, applyCreateCatalogMutation, applyTenantSettingsMutation } from './preview-mutations.js';
+import { applyBookingMutation, applyCheckoutMutation, applyCreateCatalogMutation, applyStatusMutation, applyTenantSettingsMutation } from './preview-mutations.js';
 import { authenticatePreviewStaff, queryLoyalty, querySlots, queryTenantBootstrap, queryTenants, queryWorkspace } from './preview-queries.js';
 import { buildInitialPreviewState, type PreviewState } from './preview-seed.js';
 
@@ -87,7 +87,7 @@ export const previewStore = {
     commit({ ...state, blocks: state.blocks.filter((b) => b.id !== blockId) });
   },
   updateAppointmentStatus(input: StatusUpdateInput): void {
-    commit({ ...state, appointments: state.appointments.map((a) => (a.id === input.appointmentId ? { ...a, status: input.status } : a)) });
+    commit(applyStatusMutation(state, input));
   },
   checkoutAppointment(input: CheckoutInput): AppointmentDto {
     const { nextState, appointment } = applyCheckoutMutation(state, input);

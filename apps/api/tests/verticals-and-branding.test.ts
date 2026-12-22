@@ -9,12 +9,12 @@ import {
   type TenantPublicSummary,
 } from '@belleza-ya/shared';
 import type { TenantDetailsDto } from '../src/infrastructure/store-port.js';
-import { apiJson, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
+import { apiJson, futureWeekday, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
 
 describe('Multi-vertical separation & JSONB branding settings', () => {
   let server: Server;
   let baseUrl: string;
-  const workDate = '2026-12-08';
+  const workDate = futureWeekday(3);
 
   before(async () => {
     const started = await startTestServer({ ALLOW_PUBLIC_TENANT_DIRECTORY: 'true' });

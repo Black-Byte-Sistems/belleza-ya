@@ -33,9 +33,9 @@ export function EsteticaStepSpecialist({
   if (!selected) {
     return (
       <div className="atelier-card-deco rounded-3xl p-6 text-center">
-        <p className="font-display text-2xl font-semibold text-crema">Agenda completa por hoy</p>
+        <p className="font-display text-2xl font-semibold text-crema">Sin especialistas disponibles</p>
         <p className="mt-2 text-sm text-suave">
-          No hay especialistas disponibles en turno en este momento.
+          Nadie tiene turno en esta fecha. Escríbenos y te ayudamos a encontrar un espacio.
         </p>
         {whatsappUrl && (
           <a

@@ -4,6 +4,7 @@
   --mid: #433a2d;
   --brass: #b8893a;
   --brass-hi: #d2a65a;
+  --brass-ink: #7c581c;
   --bone: #f1eee8;
   --cream: #f1eee8;
   --paper: #f7f4ed;
@@ -17,6 +18,8 @@
   --body: 'Inter', system-ui, -apple-system, sans-serif;
   --mono: 'DM Mono', ui-monospace, Consolas, monospace;
   --u: clamp(0.68px, calc(100vw / 1720), 0.88px);
+  --gutter: max(clamp(20px, 5vw, 72px), calc((100vw - 1320px) / 2));
+  --section: clamp(64px, 7.5vw, 112px);
 }
 @media (max-width: 1023px) {
   :root { --u: clamp(0.66px, calc(100vw / 1080), 0.84px); }

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   AssetCondition,
   BusinessVertical,
@@ -6,55 +6,70 @@ import {
   type TenantAssetDto,
   type UpdateAssetPayload,
 } from '@belleza-ya/shared';
-import { formatCop } from '../../services/format.js';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton.js';
+import { usePanelForm } from '../../hooks/usePanelForm.js';
+import { formatCop, parseCopInput } from '../../services/format.js';
+import { BTN_PRIMARY, BTN_QUIET, PANEL_FIELD, PANEL_ITEM } from './panel-ui.js';
+import { PanelFormShell } from './PanelFormShell.js';
+import { PanelFieldLabel, PanelHeading } from './PanelHeading.js';
 
 interface AssetsSectionProps {
   readonly vertical: BusinessVertical;
   readonly assets: readonly TenantAssetDto[];
+  readonly totalValueCents: number;
   readonly onUpdateCondition: (assetId: string, condition: AssetCondition) => Promise<void>;
   readonly onCreateAsset: (payload: CreateAssetPayload) => Promise<void>;
   readonly onUpdateAsset: (assetId: string, payload: UpdateAssetPayload) => Promise<void>;
   readonly onDeleteAsset: (assetId: string) => Promise<void>;
 }
 
-const CONDITION_OPTIONS: readonly { value: AssetCondition; label: string }[] = [
-  { value: AssetCondition.OPERATIONAL, label: 'Operativo' },
-  { value: AssetCondition.MAINTENANCE, label: 'Mantenimiento' },
-  { value: AssetCondition.REPLACE, label: 'Reemplazar' },
-];
+const CONDITION_LABEL: Record<AssetCondition, string> = {
+  [AssetCondition.OPERATIONAL]: 'Funciona bien',
+  [AssetCondition.MAINTENANCE]: 'Necesita arreglo',
+  [AssetCondition.REPLACE]: 'Hay que cambiarlo',
+};
+const CATEGORIES = ['Máquinas', 'Equipos', 'Mobiliario', 'Iluminación', 'Higiene'];
+const CONDITIONS = Object.entries(CONDITION_LABEL) as [AssetCondition, string][];
 
 export function AssetsSection({
   vertical,
   assets,
+  totalValueCents,
   onUpdateCondition,
   onCreateAsset,
   onUpdateAsset,
   onDeleteAsset,
 }: AssetsSectionProps) {
-  const defaultCat = vertical === BusinessVertical.BARBER ? 'Máquinas' : 'Equipos';
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState(defaultCat);
-  const [quantity, setQuantity] = useState('1');
-  const [condition, setCondition] = useState<AssetCondition>(AssetCondition.OPERATIONAL);
-  const [station, setStation] = useState('');
-  const [valueCop, setValueCop] = useState('350000');
+  const empty = {
+    name: '',
+    category: vertical === BusinessVertical.BARBER ? 'Máquinas' : 'Equipos',
+    quantity: '1',
+    condition: AssetCondition.OPERATIONAL as AssetCondition,
+    station: '',
+    value: '',
+  };
+  const form = usePanelForm();
+  const [editing, setEditing] = useState<TenantAssetDto | null>(null);
+  const [draft, setDraft] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const resetForm = (): void => {
-    setEditingId(null); setName(''); setCategory(defaultCat);
-    setQuantity('1'); setCondition(AssetCondition.OPERATIONAL); setStation(''); setValueCop('350000');
-  };
+  const patch = (next: Partial<typeof empty>): void => setDraft((d) => ({ ...d, ...next }));
 
-  const startEdit = (asset: TenantAssetDto): void => {
-    setEditingId(asset.id); setName(asset.name); setCategory(asset.category);
-    setQuantity(String(asset.quantity)); setCondition(asset.condition);
-    setStation(asset.assignedStation ?? ''); setValueCop(String(Math.round(asset.estimatedValueCents / 100)));
-    setFeedback(null); formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const openForm = (asset: TenantAssetDto | null): void => {
+    setEditing(asset);
+    setDraft(asset
+      ? {
+          name: asset.name,
+          category: asset.category,
+          quantity: String(asset.quantity),
+          condition: asset.condition,
+          station: asset.assignedStation ?? '',
+          value: String(Math.round(asset.estimatedValueCents / 100)),
+        }
+      : empty);
+    setError(null);
+    form.open(asset?.id);
   };
 
   const handleCondition = async (assetId: string, next: AssetCondition): Promise<void> => {
@@ -64,133 +79,99 @@ export function AssetsSection({
 
   const handleSubmit = async (ev: FormEvent<HTMLFormElement>): Promise<void> => {
     ev.preventDefault();
-    setFeedback(null);
-    if (name.trim().length < 2) {
-      setFeedback('Escribe el nombre de la máquina, espejo o mueble.');
-      return;
-    }
+    if (draft.name.trim().length < 2) return setError('Escribe el nombre del equipo o mueble.');
+    setError(null);
     setSaving(true);
     try {
-      const pesos = Math.max(0, Math.round(Number(valueCop.replace(/\D/g, '') || 0)));
       const payload = {
-        name: name.trim(),
-        category: category.trim() || 'Equipo',
-        quantity: Math.max(1, Number(quantity || 1)),
-        condition,
-        assignedStation: station.trim() || null,
-        estimatedValueCents: pesos * 100,
+        name: draft.name.trim(),
+        category: draft.category,
+        quantity: Math.max(1, Number(draft.quantity || 1)),
+        condition: draft.condition,
+        assignedStation: draft.station.trim() || null,
+        estimatedValueCents: parseCopInput(draft.value) * 100,
+        notes: editing?.notes ?? null,
       };
-      if (editingId) {
-        await onUpdateAsset(editingId, payload);
-        setFeedback('Equipo actualizado correctamente.');
-      } else {
-        await onCreateAsset(payload);
-        setFeedback('Equipo registrado en el inventario fijo del negocio.');
-      }
-      resetForm();
+      if (editing) await onUpdateAsset(editing.id, payload);
+      else await onCreateAsset(payload);
+      form.close();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'No pudimos guardar el equipo.');
+      setError(err instanceof Error ? err.message : 'No pudimos guardar el equipo.');
     } finally {
       setSaving(false);
     }
   };
 
+  const categories = CATEGORIES.includes(draft.category) ? CATEGORIES : [draft.category, ...CATEGORIES];
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+    <section className="space-y-4" aria-label="Equipos y muebles">
+      <PanelHeading
+        title="Equipos y muebles"
+        hint={`Valen cerca de ${formatCop(totalValueCents)} en total.`}
+        action={!form.isOpen && <button type="button" onClick={() => openForm(null)} className={BTN_PRIMARY}>Agregar equipo</button>}
+      />
+
+      {form.isOpen && (
+        <PanelFormShell
+          formRef={form.formRef}
+          title={editing ? `Editar ${editing.name}` : 'Nuevo equipo o mueble'}
+          saving={saving}
+          error={error}
+          deletion={editing ? {
+            itemLabel: editing.name,
+            onConfirm: async () => { await onDeleteAsset(editing.id); form.close(); },
+          } : undefined}
+          onSubmit={handleSubmit}
+          onCancel={form.close}
+        >
+          <PanelFieldLabel label="Nombre" className="sm:col-span-2">
+            <input type="text" value={draft.name} onChange={(e) => patch({ name: e.target.value })} placeholder={vertical === BusinessVertical.BARBER ? 'Ej. Máquina Wahl' : 'Ej. Lámpara UV'} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Tipo">
+            <select value={draft.category} onChange={(e) => patch({ category: e.target.value })} className={PANEL_FIELD}>
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Cuántos hay">
+            <input type="number" inputMode="numeric" min={1} value={draft.quantity} onChange={(e) => patch({ quantity: e.target.value })} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Precio de cada uno">
+            <input type="text" inputMode="numeric" value={draft.value} onChange={(e) => patch({ value: e.target.value })} placeholder="Ej. 350000" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Dónde está (opcional)">
+            <input type="text" value={draft.station} onChange={(e) => patch({ station: e.target.value })} placeholder="Ej. Silla 1" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+        </PanelFormShell>
+      )}
+
+      {assets.length === 0 && <p className="text-sm text-suave">Todavía no has agregado equipos.</p>}
+      <ul className="grid gap-2.5 md:grid-cols-2">
         {assets.map((asset) => (
-          <article
-            key={asset.id}
-            className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 ${
-              editingId === asset.id
-                ? 'border-acento bg-acento/10'
-                : asset.condition === AssetCondition.OPERATIONAL
-                  ? 'border-linea bg-panel-2'
-                  : 'border-acento/55 bg-panel-2'
-            }`}
-          >
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-sm font-semibold text-crema">
-                  {asset.name} <span className="font-etiqueta text-xs text-acento-texto">×{asset.quantity}</span>
-                </strong>
-                <span className="rounded-full border border-linea bg-panel px-2.5 py-0.5 font-etiqueta text-[10px] text-suave uppercase">
-                  {asset.category}
-                </span>
+          <li key={asset.id} className={`${PANEL_ITEM} space-y-3 ${asset.condition === AssetCondition.OPERATIONAL ? '' : 'border-acento/60'}`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold break-words text-crema">{asset.name}</p>
+                <p className="text-sm text-suave">
+                  {asset.quantity} {asset.quantity === 1 ? 'unidad' : 'unidades'} · {asset.assignedStation ?? 'Salón principal'}
+                </p>
+                <p className="text-sm text-suave">{formatCop(asset.estimatedValueCents)} c/u</p>
+                {asset.notes && <p className="text-sm text-suave">{asset.notes}</p>}
               </div>
-              <p className="text-xs text-suave">
-                {asset.assignedStation ?? 'Salón principal'} · Valor est.{' '}
-                <strong className="font-etiqueta text-crema">{formatCop(asset.estimatedValueCents)}</strong> c/u
-              </p>
-              {asset.notes && <p className="text-xs text-suave/85">{asset.notes}</p>}
+              <button type="button" aria-label={`Editar ${asset.name}`} onClick={() => openForm(asset)} className={BTN_QUIET}>Editar</button>
             </div>
-
-            <div className="space-y-2">
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`Estado de ${asset.name}`}>
-                {CONDITION_OPTIONS.map((opt) => {
-                  const active = asset.condition === opt.value;
-                  const activeTone =
-                    opt.value === AssetCondition.REPLACE
-                      ? 'border-neon-rojo bg-neon-rojo text-white font-bold'
-                      : opt.value === AssetCondition.MAINTENANCE
-                        ? 'border-acento bg-acento text-tinta font-bold'
-                        : 'border-neon-azul bg-neon-azul/20 text-neon-azul font-bold';
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      disabled={busyId === asset.id}
-                      onClick={() => void handleCondition(asset.id, opt.value)}
-                      className={`min-h-[36px] cursor-pointer rounded-lg border px-2 font-etiqueta text-[10px] uppercase transition-colors ${
-                        active ? activeTone : 'border-linea bg-panel text-suave hover:text-crema'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-end gap-1.5 border-t border-linea/60 pt-2">
-                <button type="button" onClick={() => startEdit(asset)} className="min-h-[34px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-[10px] text-crema uppercase hover:border-acento">
-                  Editar
-                </button>
-                <ConfirmDeleteButton
-                  itemLabel={asset.name}
-                  onConfirm={async () => {
-                    if (editingId === asset.id) resetForm();
-                    await onDeleteAsset(asset.id);
-                  }}
-                />
-              </div>
-            </div>
-          </article>
+            <select
+              aria-label={`Estado de ${asset.name}`}
+              value={asset.condition}
+              disabled={busyId === asset.id}
+              onChange={(e) => void handleCondition(asset.id, e.target.value as AssetCondition)}
+              className={PANEL_FIELD}
+            >
+              {CONDITIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </li>
         ))}
-      </div>
-
-      <form ref={formRef} onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 rounded-xl border border-linea bg-panel-2 p-4 sm:grid-cols-6">
-        <div className="flex items-center justify-between gap-2 sm:col-span-6">
-          <p className="font-etiqueta text-xs text-acento-texto uppercase">
-            {editingId ? 'Editando equipo o mobiliario' : 'Registrar máquina, espejo o mobiliario'}
-          </p>
-          {editingId && (
-            <button type="button" onClick={resetForm} className="cursor-pointer font-etiqueta text-[11px] text-suave uppercase hover:text-crema">
-              Cancelar edición
-            </button>
-          )}
-        </div>
-        <input type="text" aria-label="Nombre del equipo" placeholder={vertical === BusinessVertical.BARBER ? 'Ej. Máquina Wahl, espejo LED, silla' : 'Ej. Lámpara UV, torno drill, camilla'} value={name} onChange={(e) => setName(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-3" />
-        <select aria-label="Categoría" value={category} onChange={(e) => setCategory(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1">
-          {['Máquinas', 'Equipos', 'Mobiliario', 'Iluminación', 'Higiene'].map((cat) => <option key={cat} value={cat}>{cat}</option>)}
-        </select>
-        <input type="number" min={1} aria-label="Cantidad" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="text" inputMode="numeric" aria-label="Valor COP unitario" placeholder="Valor COP" value={valueCop} onChange={(e) => setValueCop(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="text" aria-label="Ubicación o silla" placeholder="Ubicación (ej. Silla 1, Pared espejos, Mesa 2)" value={station} onChange={(e) => setStation(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-4" />
-        <button type="submit" disabled={saving} className="min-h-[42px] cursor-pointer rounded-xl bg-acento px-4 font-etiqueta text-xs font-bold text-tinta uppercase hover:bg-acento-hover disabled:opacity-50 sm:col-span-2">
-          {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : '+ Registrar equipo'}
-        </button>
-        {feedback && <p className="font-etiqueta text-xs text-acento-texto sm:col-span-6">{feedback}</p>}
-      </form>
-    </div>
+      </ul>
+    </section>
   );
 }

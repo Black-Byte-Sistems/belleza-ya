@@ -40,7 +40,7 @@ export function BookingSummarySidebar({
     >
       <div className="t-side-card">
         <div className="t-side-head">
-          <span className="t-side-kicker">Resumen en vivo</span>
+          <span className="t-side-kicker">Tu reserva</span>
           <h2 className="t-side-title">{tenant.businessName}</h2>
         </div>
 
@@ -87,7 +87,7 @@ export function BookingSummarySidebar({
                 className="t-side-open-cat"
                 onClick={() => setDrawerOpen(true)}
               >
-                {totalCount > 0 ? '+ Añadir más' : '+ Ver catálogo'}
+                {totalCount > 0 ? '+ Añadir más' : '+ Añadir'}
               </button>
             </div>
 

@@ -25,7 +25,7 @@ export function BarberMissingTenant({
   return (
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6">
       <section className="space-y-4 rounded-2xl border border-linea bg-panel p-6">
-        <span className="inline-flex rounded-full border border-neon-rojo/50 bg-neon-rojo/15 px-3 py-1 font-etiqueta text-[11px] tracking-wider text-crema uppercase">
+        <span className="inline-flex rounded-full border border-neon-rojo/50 bg-neon-rojo/15 px-3 py-1 font-etiqueta text-xs tracking-wider text-crema uppercase">
           Enlace no válido
         </span>
         <h1 className="font-display text-4xl leading-none font-black text-crema uppercase">

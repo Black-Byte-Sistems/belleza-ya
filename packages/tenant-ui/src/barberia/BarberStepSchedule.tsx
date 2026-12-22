@@ -11,6 +11,7 @@ interface BarberStepScheduleProps {
   readonly selectedSlot: TimeSlotDto | null;
   readonly onSelectSlot: (slot: TimeSlotDto) => void;
   readonly loadingSlots: boolean;
+  readonly slotsError: string | null;
   readonly onContinue: () => void;
 }
 
@@ -23,6 +24,7 @@ export function BarberStepSchedule({
   selectedSlot,
   onSelectSlot,
   loadingSlots,
+  slotsError,
   onContinue,
 }: BarberStepScheduleProps) {
   const freeCount = slots.filter((s) => s.available).length;
@@ -35,7 +37,7 @@ export function BarberStepSchedule({
     <section className="space-y-5">
       <div className="space-y-2.5">
         <span className="font-etiqueta text-xs tracking-wider text-suave uppercase">Elige el día</span>
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:[scrollbar-width:thin]">
           {days.map((day) => {
             const active = day.dateKey === selectedDate;
             return (
@@ -49,7 +51,7 @@ export function BarberStepSchedule({
                 }`}
               >
                 <span className="text-sm font-semibold leading-tight">{day.shortLabel}</span>
-                <span className={`font-etiqueta text-[11px] ${active ? 'text-tinta/80' : 'text-suave'}`}>
+                <span className={`font-etiqueta text-xs ${active ? 'text-tinta/80' : 'text-suave'}`}>
                   {day.fullLabel}
                 </span>
               </button>
@@ -70,6 +72,8 @@ export function BarberStepSchedule({
           <p className="rounded-xl border border-linea bg-panel-2 p-4 text-sm text-suave">
             Buscando horas libres sin cruces...
           </p>
+        ) : slotsError ? (
+          <p role="alert" className="rounded-xl border border-neon-rojo/50 bg-panel-2 p-4 text-sm text-crema">{slotsError}</p>
         ) : slots.length === 0 ? (
           <p className="rounded-xl border border-dashed border-linea-fuerte bg-panel-2 p-4 text-sm text-suave">
             Este {preset.specialistSingular.toLowerCase()} no tiene turno este día. Prueba otra fecha arriba.
@@ -78,7 +82,7 @@ export function BarberStepSchedule({
           <div className="space-y-4">
             {groups.map((group) => (
               <div key={group.id} className="space-y-2">
-                <p className="font-etiqueta text-[11px] tracking-widest text-suave uppercase">{group.label}</p>
+                <p className="font-etiqueta text-xs tracking-widest text-suave uppercase">{group.label}</p>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                   {group.items.map((slot) => {
                     const selected = selectedSlot?.startIso === slot.startIso && slot.available;
@@ -90,7 +94,7 @@ export function BarberStepSchedule({
                         aria-pressed={selected}
                         aria-label={slot.available ? `Reservar a las ${slot.label}` : `${slot.label} ocupado`}
                         onClick={() => onSelectSlot(slot)}
-                        className={`min-h-[44px] rounded-xl border px-2 py-2 font-etiqueta text-xs tabular-nums transition-colors ${
+                        className={`min-h-[44px] rounded-xl border px-1 py-2 font-etiqueta text-xs whitespace-nowrap tabular-nums transition-colors ${
                           !slot.available
                             ? 'cursor-not-allowed border-linea/50 bg-canvas/50 text-suave/45 line-through'
                             : selected
@@ -119,7 +123,7 @@ export function BarberStepSchedule({
           type="button"
           disabled={!selectedSlot}
           onClick={onContinue}
-          className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl bg-acento px-6 font-display text-2xl font-black tracking-wider text-tinta uppercase transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl bg-acento px-4 font-display text-xl font-black tracking-wide sm:px-6 sm:text-2xl sm:tracking-wider text-tinta uppercase transition-colors hover:bg-acento-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {selectedSlot ? `Revisar turno · ${selectedSlot.label.toUpperCase()} →` : 'Elige una hora libre'}
         </button>

@@ -11,7 +11,7 @@ import {
 } from '@belleza-ya/shared';
 import { isReactivationDue, isReminderDue, validateReviewSubmission } from '../domain/automations.js';
 import { StoreError } from '../domain/errors.js';
-import { withTenantTx } from './postgres-helpers.js';
+import { withReviewLookupTx, withTenantTx } from './postgres-helpers.js';
 import { findTenantById, findTenantBySlug } from './postgres-public.js';
 
 interface ReviewRow {
@@ -56,8 +56,19 @@ export async function pgGetTenantReviews(pool: Pool, slug: string): Promise<Tena
   });
 }
 
-export async function pgGetReviewPrompt(pool: Pool, token: string): Promise<ReviewPromptDetailsDto> {
-  const res = await pool.query<{
+async function findTenantIdByReviewToken(pool: Pool, token: string): Promise<string> {
+  const res = await withReviewLookupTx(pool, token, (client) =>
+    client.query<{ tenant_id: string }>(`SELECT tenant_id FROM appointments WHERE review_token = $1 AND status = 'completed'`, [token]),
+  );
+  const row = res.rows[0];
+  if (!row) throw new StoreError(404, 'Review link is invalid or expired');
+  return row.tenant_id;
+}
+
+export async function pgGetReviewPrompt(pool: Pool, rawToken: string): Promise<ReviewPromptDetailsDto> {
+  const token = rawToken.trim();
+  const tenantId = await findTenantIdByReviewToken(pool, token);
+  const res = await withTenantTx(pool, tenantId, (client) => client.query<{
     id: string; tenant_id: string; tenant_slug: string; business_name: string; vertical: ReviewPromptDetailsDto['vertical'];
     staff_name: string; service_name: string; customer_name: string; already_reviewed: boolean;
   }>(
@@ -70,8 +81,8 @@ export async function pgGetReviewPrompt(pool: Pool, token: string): Promise<Revi
      JOIN catalog_items s ON s.id = a.service_id
      JOIN customers c ON c.id = a.customer_id
      WHERE a.review_token = $1 AND a.status = 'completed'`,
-    [token.trim()],
-  );
+    [token],
+  ));
   const row = res.rows[0];
   if (!row) throw new StoreError(404, 'Review link is invalid or expired');
   return {
@@ -81,18 +92,20 @@ export async function pgGetReviewPrompt(pool: Pool, token: string): Promise<Revi
   };
 }
 
-export async function pgSubmitReview(pool: Pool, token: string, payload: CreateClientReviewPayload): Promise<ClientReviewDto> {
+export async function pgSubmitReview(pool: Pool, rawToken: string, payload: CreateClientReviewPayload): Promise<ClientReviewDto> {
   const valid = validateReviewSubmission(payload.rating, payload.comment);
-  const metaRes = await pool.query<{ id: string; tenant_id: string; staff_id: string; customer_id: string; staff_name: string; customer_name: string }>(
-    `SELECT a.id, a.tenant_id, a.staff_id, a.customer_id, u.full_name AS staff_name, c.full_name AS customer_name
-     FROM appointments a JOIN users u ON u.id = a.staff_id JOIN customers c ON c.id = a.customer_id
-     WHERE a.review_token = $1 AND a.status = 'completed'`,
-    [token.trim()],
-  );
-  const meta = metaRes.rows[0];
-  if (!meta) throw new StoreError(404, 'Review link is invalid or expired');
+  const token = rawToken.trim();
+  const tenantId = await findTenantIdByReviewToken(pool, token);
 
-  return withTenantTx(pool, meta.tenant_id, async (client) => {
+  return withTenantTx(pool, tenantId, async (client) => {
+    const metaRes = await client.query<{ id: string; tenant_id: string; staff_id: string; customer_id: string; staff_name: string; customer_name: string }>(
+      `SELECT a.id, a.tenant_id, a.staff_id, a.customer_id, u.full_name AS staff_name, c.full_name AS customer_name
+       FROM appointments a JOIN users u ON u.id = a.staff_id JOIN customers c ON c.id = a.customer_id
+       WHERE a.review_token = $1 AND a.status = 'completed'`,
+      [token],
+    );
+    const meta = metaRes.rows[0];
+    if (!meta) throw new StoreError(404, 'Review link is invalid or expired');
     const ins = await client.query<{ id: string; created_at: string }>(
       `INSERT INTO client_reviews (tenant_id, appointment_id, customer_id, staff_id, rating, comment)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at::text`,

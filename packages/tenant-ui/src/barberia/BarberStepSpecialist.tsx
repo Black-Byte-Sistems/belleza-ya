@@ -33,7 +33,7 @@ export function BarberStepSpecialist({
     return (
       <section className="space-y-4 rounded-2xl border border-linea bg-panel p-6 text-center">
         <p className="font-display text-3xl text-crema uppercase">
-          Sin {preset.specialistPlural.toLowerCase()} en turno hoy
+          Sin {preset.specialistPlural.toLowerCase()} disponibles
         </p>
         <p className="text-sm text-suave">
           Vuelve más tarde o escribe directo a la barbería para confirmar horario.

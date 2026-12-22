@@ -30,7 +30,7 @@ export function EsteticaStepService({
               key={key}
               className="inline-flex items-center gap-1.5 rounded-full border border-oro-deco/50 bg-panel px-3 py-1 text-xs text-suave"
             >
-              <span aria-hidden="true" className="text-[10px] text-oro-deco">◆</span>
+              <span aria-hidden="true" className="text-xs text-oro-deco">◆</span>
               <span>{val}</span>
             </span>
           ))}
@@ -100,7 +100,7 @@ export function EsteticaStepService({
           onClick={onBack}
           className="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-linea-fuerte bg-panel px-4 text-xs font-medium text-crema transition-colors hover:border-acento"
         >
-          &larr; Especialista
+          &larr;<span className="sr-only min-[380px]:not-sr-only min-[380px]:ml-1">Especialista</span>
         </button>
         <button
           type="button"

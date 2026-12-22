@@ -112,7 +112,7 @@ export function BarberStepConfirm({
         <button
           type="submit"
           disabled={submitting}
-          className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl bg-neon-oro px-6 font-display text-2xl font-black tracking-wider text-neon-oro-tinta uppercase transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-xl bg-neon-oro px-4 font-display text-xl font-black tracking-wide sm:px-6 sm:text-2xl sm:tracking-wider text-neon-oro-tinta uppercase transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? 'Confirmando turno...' : 'Confirmar cita →'}
         </button>

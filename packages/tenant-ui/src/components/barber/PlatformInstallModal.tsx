@@ -31,7 +31,7 @@ export function PlatformInstallModal({
       <div className="w-full max-w-md space-y-4 rounded-2xl border border-linea-fuerte bg-panel p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-etiqueta text-[11px] tracking-widest text-acento-texto uppercase">
+            <p className="font-etiqueta text-xs tracking-widest text-acento-texto uppercase">
               Guía de instalación · {platform === 'ios' ? 'iPhone / iPad' : platform === 'android' ? 'Android' : 'Computador'}
             </p>
             <h3 className="mt-1 font-display text-2xl text-crema uppercase">{brandTitle}</h3>
@@ -49,7 +49,7 @@ export function PlatformInstallModal({
         {platform === 'ios' && (
           <ol className="space-y-2.5 text-sm text-suave">
             <li className="rounded-xl border border-linea bg-panel-2 p-3">
-              <strong className="text-crema">1. Abre este enlace en Safari:</strong> iOS instala apps web directamente desde Safari (sin pasar por App Store).
+              <strong className="text-crema">1. Abre este enlace en Safari:</strong> en iPhone la aplicación se instala desde ahí, no desde App Store.
             </li>
             <li className="rounded-xl border border-linea bg-panel-2 p-3">
               <strong className="text-crema">2. Toca Compartir → «Agregar a inicio»:</strong> se creará el ícono propio de {brandTitle} en tu pantalla principal.
@@ -59,14 +59,13 @@ export function PlatformInstallModal({
 
         {platform === 'android' && (
           <div className="space-y-2.5 text-sm text-suave">
+            {targets.playStoreUrl && (
+              <p className="rounded-xl border border-linea bg-panel-2 p-3">
+                <strong className="text-crema">Desde Google Play:</strong> usa el botón de abajo.
+              </p>
+            )}
             <p className="rounded-xl border border-linea bg-panel-2 p-3">
-              <strong className="text-crema">Google Play Store (.aab / TWA):</strong>{' '}
-              {targets.playStoreUrl
-                ? 'La versión oficial está publicada en Google Play lista para instalar.'
-                : 'Enlace Play Store configurable en VITE_PLAY_STORE_URL una vez subas el .aab desde tu cuenta de Play Console.'}
-            </p>
-            <p className="rounded-xl border border-linea bg-panel-2 p-3">
-              <strong className="text-crema">O instala directo por Chrome (PWA):</strong> abre el menú ⋮ → «Instalar aplicación».
+              <strong className="text-crema">Desde Chrome:</strong> abre el menú ⋮ → «Instalar aplicación».
             </p>
           </div>
         )}
@@ -74,14 +73,13 @@ export function PlatformInstallModal({
         {(platform === 'windows' || platform === 'macos' || platform === 'desktop') && (
           <div className="space-y-2.5 text-sm text-suave">
             <p className="rounded-xl border border-linea bg-panel-2 p-3">
-              <strong className="text-crema">Opción recomendada (0 advertencias):</strong> instala como App de Escritorio desde Edge o Chrome (ícono en barra superior derecha). No dispara alertas de Windows SmartScreen.
+              <strong className="text-crema">Desde Edge o Chrome:</strong> toca el ícono de instalar que aparece a la derecha de la barra de direcciones.
             </p>
-            <p className="rounded-xl border border-linea bg-panel-2 p-3">
-              <strong className="text-crema">Ejecutable Windows (.exe Tauri):</strong>{' '}
-              {targets.windowsExeUrl
-                ? 'Descárgalo directo abajo con firma digital.'
-                : 'Configura VITE_WINDOWS_EXE_URL cuando firmes el binario con certificado Authenticode (Cloud HSM / Trusted Signing) para evitar el aviso de editor desconocido.'}
-            </p>
+            {targets.windowsExeUrl && (
+              <p className="rounded-xl border border-linea bg-panel-2 p-3">
+                <strong className="text-crema">Con instalador:</strong> descárgalo con el botón de abajo.
+              </p>
+            )}
           </div>
         )}
 
@@ -103,7 +101,7 @@ export function PlatformInstallModal({
               rel="noopener noreferrer"
               className="inline-flex min-h-[44px] items-center rounded-xl border border-linea-fuerte bg-panel-2 px-4 font-etiqueta text-xs text-crema uppercase"
             >
-              Descargar .exe
+              Descargar para Windows
             </a>
           )}
           {canPromptPwa && (
@@ -115,7 +113,7 @@ export function PlatformInstallModal({
               }}
               className="min-h-[44px] cursor-pointer rounded-xl bg-acento px-4 font-etiqueta text-xs font-bold text-tinta uppercase"
             >
-              Instalar PWA ahora
+              Instalar ahora
             </button>
           )}
         </div>

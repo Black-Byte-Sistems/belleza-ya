@@ -1,5 +1,6 @@
 import {
   BusinessVertical,
+  isOpenOnDate,
   TenantBrandThemeId,
   type AppointmentDto,
   type AppointmentStatus,
@@ -144,7 +145,7 @@ export function mapRosterRow(row: StaffRow, tenant: TenantPublicSummary, workDat
     serviceCommissionBps: Number(row.service_commission_bps),
     productCommissionBps: Number(row.product_commission_bps),
     workDate,
-    isWorkingToday: row.is_working ?? true,
+    isWorkingToday: row.is_working ?? isOpenOnDate(tenant.openDaysLabel, workDate),
     shiftStart: (row.shift_start ?? defaultStart).slice(0, 5),
     shiftEnd: (row.shift_end ?? defaultEnd).slice(0, 5),
   };

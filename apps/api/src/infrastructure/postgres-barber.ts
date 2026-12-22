@@ -9,7 +9,8 @@ import {
 import { verifyPassword } from '../domain/auth.js';
 import { StoreError } from '../domain/errors.js';
 import { formatMsAsCoIso, isValidDateString, isValidTimeString, parseCoDateTimeToMs } from '../domain/slots.js';
-import { mapRosterRow, withTenantTx, type StaffRow } from './postgres-helpers.js';
+import { pgReleaseExpiredHolds } from './postgres-holds.js';
+import { mapRosterRow, withLoginLookupTx, withTenantTx, type StaffRow } from './postgres-helpers.js';
 import { findTenantById, findTenantBySlug, queryStaffWithRoster } from './postgres-public.js';
 import type { AuthenticateStaffInput, CreateBlockInput, UpdateRosterInput } from './store-port.js';
 export { pgGetBarberDashboard } from './postgres-dashboard.js';
@@ -54,7 +55,7 @@ export async function pgAuthenticateStaff(pool: Pool, input: AuthenticateStaffIn
     });
   }
 
-  const res = await pool.query<ScopedStaffRow>(
+  const res = await withLoginLookupTx(pool, email, (client) => client.query<ScopedStaffRow>(
     `SELECT u.id, u.tenant_id, t.slug AS tenant_slug, t.vertical, t.business_name,
             u.full_name, u.email, u.password_hash, u.role, u.specialty, u.avatar_url, u.can_accept_appointments,
             u.service_commission_bps, u.product_commission_bps, u.is_active,
@@ -63,7 +64,7 @@ export async function pgAuthenticateStaff(pool: Pool, input: AuthenticateStaffIn
      JOIN tenants t ON t.id = u.tenant_id
      WHERE lower(u.email) = lower($1) AND u.is_active = TRUE AND t.is_active = TRUE`,
     [email],
-  );
+  ));
   const verified = res.rows.filter((row) => verifyPassword(input.password, row.password_hash));
   if (verified.length !== 1) return null;
   const user = verified[0]!;
@@ -130,6 +131,7 @@ export async function pgCreateBlock(pool: Pool, input: CreateBlockInput): Promis
     const userRes = await client.query(`SELECT 1 FROM users WHERE tenant_id = $1 AND id = $2 AND is_active = TRUE`, [input.tenantId, input.staffId]);
     if (userRes.rowCount === 0) throw new StoreError(404, 'Barber not found in this barbershop');
 
+    await pgReleaseExpiredHolds(client, input.tenantId);
     const apptConflict = await client.query(
       `SELECT 1 FROM appointments WHERE tenant_id = $1 AND staff_id = $2 AND status IN ('pending', 'confirmed')
        AND slot_range && tsrange(($3::timestamptz AT TIME ZONE 'America/Bogota'), ($4::timestamptz AT TIME ZONE 'America/Bogota'), '[)')`,

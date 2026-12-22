@@ -1,7 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { BRAND_NAME } from '../config/brand.js';
-
-const WHATSAPP = (import.meta.env.VITE_WHATSAPP_NUMERO ?? '').replace(/\D/g, '');
+import { BRAND_NAME, REGISTRO_WHATSAPP } from '../config/brand.js';
 
 type Campo = 'nombre' | 'negocio' | 'cel';
 type Errores = Partial<Record<Campo | 'acepto', string>>;
@@ -40,14 +38,16 @@ export function Formulario() {
     }
     const nombre = datos.nombre.trim();
     let url = '';
-    let texto = 'Esta vista es una muestra local: configura VITE_WHATSAPP_NUMERO para activar el envío.';
-    if (WHATSAPP && !trampa) {
+    let titulo = 'Todavía no abrimos el registro.';
+    let texto = 'Tus datos no se enviaron ni se guardaron. Mientras abrimos, puedes recorrer los demos.';
+    if (REGISTRO_WHATSAPP && !trampa) {
       const msj = `Hola, soy ${nombre} de ${datos.negocio.trim()}. Quiero activar ${BRAND_NAME}. Mi WhatsApp es ${datos.cel.replace(/\D/g, '')}.`;
-      url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msj)}`;
+      url = `https://wa.me/${REGISTRO_WHATSAPP}?text=${encodeURIComponent(msj)}`;
       window.open(url, '_blank', 'noopener');
+      titulo = `Listo, ${nombre}.`;
       texto = 'Se abrió WhatsApp con tu mensaje listo. Solo dale enviar.';
     }
-    setExito({ titulo: `Listo, ${nombre}.`, texto, url });
+    setExito({ titulo, texto, url });
     requestAnimationFrame(() => caja.current?.focus());
   };
 
@@ -77,9 +77,6 @@ export function Formulario() {
             </p>
           </div>
         ))}
-        <button className="hs-btn hs-btn--brass" type="submit">
-          Crear mi enlace
-        </button>
         <div className={`acepto${errores.acepto ? ' mal' : ''}`}>
           <input
             id="f-acepto"
@@ -99,6 +96,9 @@ export function Formulario() {
             {errores.acepto ?? ''}
           </p>
         </div>
+        <button className="hs-btn hs-btn--brass" type="submit">
+          Quiero probar {BRAND_NAME}
+        </button>
         <div className="trampa" aria-hidden="true">
           <label htmlFor="f-hp">No llenes este campo</label>
           <input

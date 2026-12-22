@@ -1,116 +1,71 @@
-import { UserRole, type AuthSessionUser, type CatalogItemDto, type DailyCashSummaryDto } from '@belleza-ya/shared';
-import { formatCop } from '../../services/format.js';
+import { UserRole, type AuthSessionUser, type DailyCashSummaryDto } from '@belleza-ya/shared';
+import { formatSelectedDayHeading } from '../../services/calendar-grid.js';
+import { formatCop, getTodayDateKey } from '../../services/format.js';
 import type { VerticalCopyPreset } from '../../types/index.js';
+import { PANEL_CARD } from './panel-ui.js';
+import { PanelHeading } from './PanelHeading.js';
+import { StaffPayoutCards } from './StaffPayoutCards.js';
 
 interface CashSummaryPanelProps {
   readonly preset: VerticalCopyPreset;
   readonly user: AuthSessionUser;
   readonly summary: DailyCashSummaryDto;
-  readonly products: readonly CatalogItemDto[];
 }
 
-export function CashSummaryPanel({ preset, user, summary, products }: CashSummaryPanelProps) {
+export function CashSummaryPanel({ preset, user, summary }: CashSummaryPanelProps) {
   const isOwner = user.role === UserRole.OWNER;
-  const rows = isOwner ? summary.byBarber : summary.byBarber.filter((r) => r.staffId === user.id);
-  const myRow = rows[0];
-  const lowStock = products.filter((p) => p.lowStockAlert || p.stockQuantity <= 3);
+  const mine = summary.byBarber.find((r) => r.staffId === user.id);
+  const specialist = preset.specialistSingular.toLowerCase();
 
-  const cashCards = isOwner
+  const total = isOwner ? summary.totalCents : (mine?.netPayoutCents ?? 0);
+  const lines = isOwner
     ? [
         { label: 'Efectivo', value: summary.cashCents },
+        { label: 'Nequi del negocio', value: summary.nequiBusinessCents },
+        { label: `Nequi de cada ${specialist}`, value: summary.nequiStaffCents },
         { label: 'Wompi', value: summary.wompiCents },
-        { label: 'Nequi negocio', value: summary.nequiBusinessCents },
-        { label: 'Nequi personal', value: summary.nequiStaffCents },
-        { label: 'Propinas', value: summary.tipsCents },
-        { label: 'Total caja', value: summary.totalCents, highlight: true },
       ]
     : [
-        { label: 'Comisión servicios', value: myRow?.servicesCommissionCents ?? 0 },
-        { label: 'Comisión productos', value: myRow?.productsCommissionCents ?? 0 },
-        { label: '− Nequi personal', value: myRow?.collectedPersonalNequiCents ?? 0 },
-        { label: 'Neto a recibir', value: myRow?.netPayoutCents ?? 0, highlight: true },
+        { label: 'Por servicios', value: mine?.servicesCommissionCents ?? 0 },
+        { label: 'Por productos', value: mine?.productsCommissionCents ?? 0 },
+        { label: 'Propinas (son todas tuyas)', value: mine?.tipsCents ?? 0 },
+        { label: 'Ya recibiste en tu Nequi', value: 0 - (mine?.collectedPersonalNequiCents ?? 0) },
       ];
 
   return (
-    <section className="space-y-5 rounded-2xl border border-linea bg-panel p-4 sm:p-5" aria-label="Caja y comisiones">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-linea pb-3">
-        <div>
-          <span className="font-etiqueta text-xs tracking-widest text-neon-azul uppercase">
-            {isOwner ? 'Cuadre completo · Solo dueño' : 'Tu liquidación de hoy'}
-          </span>
-          <h2 className="font-display text-2xl text-crema uppercase sm:text-3xl">
-            {isOwner ? `Caja y liquidación por ${preset.specialistSingular.toLowerCase()}` : 'Tus comisiones de hoy'}
-          </h2>
+    <section className="space-y-5" aria-label="Caja y comisiones">
+      <PanelHeading
+        title={isOwner ? 'Caja del día' : 'Mis comisiones'}
+        hint={formatSelectedDayHeading(summary.date, getTodayDateKey())}
+      />
+
+      <div className={`${PANEL_CARD} md:flex md:items-center md:gap-10`}>
+        <div className="md:shrink-0">
+          <p className="text-sm font-medium text-suave">{isOwner ? 'Entró en total' : total < 0 ? 'Le debes al negocio' : 'Te queda por recibir'}</p>
+          <p className="font-display text-5xl leading-tight font-bold text-acento-texto lining-nums tabular-nums">{formatCop(Math.abs(total))}</p>
+          {isOwner && summary.tipsCents > 0 && (
+            <p className="text-sm text-suave">Incluye {formatCop(summary.tipsCents)} de propinas</p>
+          )}
         </div>
-        <span className="font-etiqueta text-xs text-suave">{summary.date}</span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {cashCards.map((c) => (
-          <div
-            key={c.label}
-            className={`rounded-xl border p-3.5 ${
-              c.highlight ? 'border-acento bg-acento/15' : 'border-linea bg-panel-2'
-            }`}
-          >
-            <p className="font-etiqueta text-[11px] text-suave uppercase">{c.label}</p>
-            <p className={`mt-1 font-display text-2xl sm:text-3xl ${c.highlight ? 'text-acento-texto' : 'text-crema'}`}>
-              {formatCop(c.value)}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border border-linea">
-        <table className="w-full min-w-[540px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-linea bg-panel-2 font-etiqueta text-[11px] text-suave uppercase">
-              <th className="px-3.5 py-2.5">{preset.specialistSingular}</th>
-              <th className="px-3 py-2.5">Atendidos</th>
-              <th className="px-3 py-2.5">Servicios</th>
-              <th className="px-3 py-2.5">Productos</th>
-              <th className="px-3 py-2.5">− Nequi personal</th>
-              <th className="px-3.5 py-2.5 text-right">Neto</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.staffId} className="border-b border-linea/60 last:border-b-0">
-                <td className="px-3.5 py-3 font-semibold text-crema">{row.staffName}</td>
-                <td className="px-3 py-3 font-etiqueta text-xs text-suave">{row.completedCount}</td>
-                <td className="px-3 py-3 font-etiqueta text-xs text-crema">{formatCop(row.servicesCommissionCents)}</td>
-                <td className="px-3 py-3 font-etiqueta text-xs text-crema">{formatCop(row.productsCommissionCents)}</td>
-                <td className="px-3 py-3 font-etiqueta text-xs text-neon-rojo">
-                  {row.collectedPersonalNequiCents > 0 ? `−${formatCop(row.collectedPersonalNequiCents)}` : '$0'}
-                </td>
-                <td className="px-3.5 py-3 text-right font-etiqueta text-sm font-bold text-acento-texto">
-                  {formatCop(row.netPayoutCents)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <dl className="mt-4 flex-1 divide-y divide-linea border-t border-linea md:mt-0 md:border-t-0">
+          {lines.map((line) => (
+            <div key={line.label} className="flex items-baseline justify-between gap-4 py-2.5">
+              <dt className="text-sm text-suave">{line.label}</dt>
+              <dd className="text-lg font-semibold text-crema tabular-nums">{formatCop(line.value)}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       {isOwner && (
-        <div className="space-y-2 rounded-xl border border-linea bg-panel-2 p-4">
-          <p className="font-etiqueta text-xs tracking-wider text-neon-rojo uppercase">
-            Alertas de inventario bajo
-          </p>
-          {lowStock.length === 0 ? (
-            <p className="text-sm text-suave">Todos los productos tienen buen stock hoy.</p>
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {lowStock.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-lg border border-neon-rojo/60 bg-neon-rojo/15 px-3 py-1.5 font-etiqueta text-xs text-crema"
-                >
-                  {item.name}: <strong>{item.stockQuantity} und</strong>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="space-y-2.5">
+          <div>
+            <h3 className="text-lg font-semibold text-crema">Cuánto le toca a cada uno</h3>
+            <p className="text-sm text-suave">
+              Si alguien recibió de más en su propio Nequi, aquí ves cuánto le debe al negocio.
+            </p>
+          </div>
+          <StaffPayoutCards rows={summary.byBarber} />
         </div>
       )}
     </section>

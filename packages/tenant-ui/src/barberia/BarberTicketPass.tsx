@@ -37,7 +37,7 @@ export function BarberTicketPass({
   return (
     <div className="street-ticket rounded-2xl p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-etiqueta text-[11px] font-bold tracking-widest text-ticket-muted uppercase">
+        <span className="font-etiqueta text-xs font-bold tracking-widest text-ticket-muted uppercase">
           {headerLabel}{codeLabel ? ` · ${codeLabel}` : ''}
         </span>
         <svg viewBox="0 0 68 18" className="h-4 w-16 shrink-0 text-ticket-ink" aria-hidden="true">
@@ -88,7 +88,7 @@ export function BarberTicketPass({
       </div>
 
       {(address || paymentLabel) && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ticket-line pt-3 font-etiqueta text-[11px] text-ticket-muted">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ticket-line pt-3 font-etiqueta text-xs text-ticket-muted">
           {address && <span>{address}</span>}
           {paymentLabel && <span className="font-bold text-ticket-ink uppercase">{paymentLabel}</span>}
         </div>

@@ -1,5 +1,7 @@
 import { SELFIE_GUIDE_STEPS, type PromptStyleVariant } from '../../services/staff-ai-prompt.js';
 
+import { BTN_PRIMARY, choiceClass, PANEL_CARD } from './panel-ui.js';
+
 interface StaffAiPromptGuideCardProps {
   readonly styleVariant: PromptStyleVariant;
   readonly variantLabels: readonly [string, string];
@@ -18,16 +20,18 @@ export function StaffAiPromptGuideCard({
   onCopyPrompt,
 }: StaffAiPromptGuideCardProps) {
   return (
-    <div className="space-y-4 lg:col-span-7">
+    <details className={PANEL_CARD}>
+      <summary className="min-h-[44px] cursor-pointer content-center text-base font-semibold text-crema">¿Quieres una foto más profesional?</summary>
+      <div className="mt-3 space-y-4">
       <div className="grid gap-2.5">
         {SELFIE_GUIDE_STEPS.map((item) => (
           <article key={item.step} className="flex items-start gap-3 rounded-2xl border border-linea bg-panel-2 p-3.5">
-            <span className="shrink-0 rounded-lg border border-linea-fuerte bg-panel px-2 py-1 font-etiqueta text-[11px] font-bold tracking-wider text-acento-texto uppercase">
+            <span className="shrink-0 rounded-lg border border-linea-fuerte bg-panel px-2 py-1 font-etiqueta text-xs font-bold tracking-wider text-acento-texto uppercase">
               {item.step}
             </span>
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-crema">{item.title}</h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-suave">{item.detail}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-suave">{item.detail}</p>
             </div>
           </article>
         ))}
@@ -35,20 +39,16 @@ export function StaffAiPromptGuideCard({
 
       <div className="space-y-3 rounded-2xl border border-linea bg-panel-2 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-etiqueta text-xs tracking-wider text-crema uppercase">
-            Prompt listo para copiar y pegar
+          <p className="text-sm font-semibold text-crema">
+            Texto para tu aplicación de IA
           </p>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {(['primary', 'editorial'] as const).map((variant, idx) => (
               <button
                 key={variant}
                 type="button"
                 onClick={() => onSelectVariant(variant)}
-                className={`min-h-[36px] cursor-pointer rounded-lg border px-2.5 font-etiqueta text-[11px] uppercase transition-colors ${
-                  styleVariant === variant
-                    ? 'border-acento bg-acento font-bold text-tinta'
-                    : 'border-linea bg-panel text-suave hover:text-crema'
-                }`}
+                className={choiceClass(styleVariant === variant)}
               >
                 {variantLabels[idx]}
               </button>
@@ -63,16 +63,17 @@ export function StaffAiPromptGuideCard({
           className="w-full rounded-xl border border-linea bg-panel p-3 text-xs leading-relaxed text-crema"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-suave">Adjunta tu selfie base en tu IA y pega este texto tal cual.</span>
+          <span className="text-sm text-suave">Sube tu selfie a ChatGPT o Gemini y pega este texto.</span>
           <button
             type="button"
             onClick={onCopyPrompt}
-            className="min-h-[44px] cursor-pointer rounded-xl bg-acento px-5 font-etiqueta text-xs font-bold text-tinta uppercase transition-colors hover:bg-acento-hover"
+            className={BTN_PRIMARY}
           >
-            {copied ? '¡Prompt copiado!' : 'Copiar prompt IA'}
+            {copied ? '¡Copiado!' : 'Copiar texto'}
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </details>
   );
 }

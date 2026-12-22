@@ -9,6 +9,7 @@ interface EsteticaStepScheduleProps {
   readonly selectedSlot: TimeSlotDto | null;
   readonly onSelectSlot: (slot: TimeSlotDto) => void;
   readonly loadingSlots: boolean;
+  readonly slotsError: string | null;
   readonly specialistName: string;
   readonly onBack: () => void;
   readonly onContinue: () => void;
@@ -22,6 +23,7 @@ export function EsteticaStepSchedule({
   selectedSlot,
   onSelectSlot,
   loadingSlots,
+  slotsError,
   specialistName,
   onBack,
   onContinue,
@@ -34,7 +36,7 @@ export function EsteticaStepSchedule({
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Fecha de la cita">
+      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:[scrollbar-width:thin]" role="radiogroup" aria-label="Fecha de la cita">
         {days.map((day) => {
           const active = day.dateKey === selectedDate;
           return (
@@ -51,7 +53,7 @@ export function EsteticaStepSchedule({
               }`}
             >
               <span className="block text-xs font-semibold">{day.shortLabel}</span>
-              <span className={`block text-[11px] ${active ? 'text-tinta/85' : 'text-suave'}`}>
+              <span className={`block text-xs ${active ? 'text-tinta/85' : 'text-suave'}`}>
                 {day.fullLabel}
               </span>
             </button>
@@ -64,6 +66,8 @@ export function EsteticaStepSchedule({
           <p className="py-6 text-center text-sm text-suave">
             Consultando agenda disponible...
           </p>
+        ) : slotsError ? (
+          <p role="alert" className="py-6 text-center text-sm text-crema">{slotsError}</p>
         ) : slots.length === 0 || freeCount === 0 ? (
           <p className="py-6 text-center text-sm text-suave">
             No quedan espacios disponibles este día con {specialistName}. Prueba otra fecha arriba.
@@ -88,7 +92,7 @@ export function EsteticaStepSchedule({
                       aria-pressed={selected}
                       aria-label={slot.available ? `Elegir ${slot.label}` : `${slot.label} ocupado`}
                       onClick={() => onSelectSlot(slot)}
-                      className={`min-h-[44px] rounded-full border px-2.5 text-xs font-medium tabular-nums transition-colors ${
+                      className={`min-h-[44px] rounded-full border px-1.5 text-xs whitespace-nowrap font-medium tabular-nums transition-colors ${
                         !slot.available
                           ? 'cursor-not-allowed border-linea/60 bg-canvas/45 text-suave/50 line-through'
                           : selected
@@ -112,7 +116,7 @@ export function EsteticaStepSchedule({
           onClick={onBack}
           className="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-linea-fuerte bg-panel px-4 text-xs font-medium text-crema transition-colors hover:border-acento"
         >
-          &larr; Tratamiento
+          &larr;<span className="sr-only min-[380px]:not-sr-only min-[380px]:ml-1">Tratamiento</span>
         </button>
         <button
           type="button"
@@ -120,7 +124,7 @@ export function EsteticaStepSchedule({
           onClick={onContinue}
           className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-acento px-4 text-[13px] font-semibold text-tinta transition-colors hover:bg-acento-hover disabled:opacity-50 sm:px-5 sm:text-sm"
         >
-          {selectedSlot ? `Ver invitación · ${selectedSlot.label} \u2192` : 'Elige una hora libre'}
+          {selectedSlot ? `Continuar · ${selectedSlot.label} \u2192` : 'Elige una hora libre'}
         </button>
       </div>
     </div>

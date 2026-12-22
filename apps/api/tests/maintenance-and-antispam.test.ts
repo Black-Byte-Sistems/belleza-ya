@@ -6,9 +6,9 @@ import { PaymentMethod, type MaintenanceStatusDto } from '@belleza-ya/shared';
 import { loadApiConfig } from '../src/config/env.js';
 import type { TenantDetailsDto } from '../src/infrastructure/store-port.js';
 import { createApiApp } from '../src/interfaces/http/app.js';
-import { apiJson, bookSlot, startTestServer, stopTestServer } from './api-test-helpers.js';
+import { apiJson, bookSlot, futureWeekday, startTestServer, stopTestServer } from './api-test-helpers.js';
 
-const WORK_DATE = '2026-12-08';
+const WORK_DATE = futureWeekday(3);
 
 describe('Anti-spam email validation, contextual rate limits, Turnstile, and maintenance kill-switch', () => {
   it('blocks disposable email domains, suggests common typos, and accepts legitimate .co addresses', async () => {

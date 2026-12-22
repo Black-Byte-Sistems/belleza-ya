@@ -3,6 +3,7 @@ import type { TenantPublicSummary } from '@belleza-ya/shared';
 import type { VerticalAppView } from '../hooks/useVerticalRoute.js';
 import { getBusinessMonogram } from '../services/format.js';
 import type { VerticalCopyPreset } from '../types/index.js';
+import { SkipToContentLink } from '../components/shared/SkipToContentLink.js';
 import { AtelierDiamondDivider } from './AtelierOrnament.js';
 
 interface EsteticaPortalShellProps {
@@ -31,13 +32,8 @@ export function EsteticaPortalShell({
   const address = tenant?.branding.customFields['direccion'];
 
   return (
-    <div className="atelier-shell-bg flex min-h-screen flex-col text-crema">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-acento focus:px-4 focus:py-2 focus:font-etiqueta focus:text-xs focus:font-bold focus:text-tinta"
-      >
-        Saltar al contenido
-      </a>
+    <div className={`flex min-h-screen flex-col text-crema ${currentView === 'panel' ? 'panel-surface' : 'atelier-shell-bg'}`}>
+      <SkipToContentLink className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-acento focus:px-4 focus:py-2 focus:font-etiqueta focus:text-xs focus:font-bold focus:text-tinta" />
 
       <header className={`mx-auto w-full px-4 pt-6 sm:px-6 sm:pt-8 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
         <div className="flex items-center gap-4">
@@ -86,7 +82,7 @@ export function EsteticaPortalShell({
         {children}
       </main>
 
-      <footer className="mt-auto border-t border-linea bg-panel/60 py-5">
+      <footer className={`mt-auto border-t border-linea bg-panel/60 pt-5 ${currentView === 'panel' ? 'pb-24 lg:pb-5' : 'pb-5'}`}>
         <div className={`mx-auto flex flex-col gap-2 px-4 text-xs text-suave sm:flex-row sm:items-center sm:justify-between sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
           <p>
             {tenant ? `${tenant.openDaysLabel} · ${tenant.hoursLabel}` : preset.footerNote}

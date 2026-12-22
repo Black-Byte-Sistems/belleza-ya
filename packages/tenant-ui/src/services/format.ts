@@ -47,8 +47,8 @@ export function getNextDays(count = 7): readonly DayOption[] {
     const weekday = WEEKDAYS[d.getDay()] ?? '';
     const month = MONTHS[d.getMonth()] ?? '';
     const dayNum = d.getDate();
-    const shortLabel = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : `${weekday} ${dayNum}`;
-    const fullLabel = `${weekday} ${dayNum} ${month}`;
+    const shortLabel = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : weekday;
+    const fullLabel = `${dayNum} ${month}`;
     items.push({ dateKey, shortLabel, fullLabel });
   }
   return items;
@@ -78,9 +78,19 @@ export function formatTimeFromIso(iso: string): string {
   return `${h12}:${m} ${period}`;
 }
 
+/** Reads whole pesos from free text such as "$ 45.000". */
+export function parseCopInput(text: string): number {
+  return Number(text.replace(/\D/g, '') || 0);
+}
+
 export function addMinutesIso(startIso: string, minutes: number): string {
   const ms = new Date(startIso).getTime() + minutes * 60_000;
   return new Date(ms).toISOString();
+}
+
+/** Short code a client can read aloud; the full id stays internal. */
+export function formatBookingCode(appointmentId: string): string {
+  return appointmentId.replace(/-/g, '').slice(-6).toUpperCase();
 }
 
 export function getBusinessMonogram(name: string): string {

@@ -1,5 +1,6 @@
 import { BookingSummarySidebar } from '../components/client/BookingSummarySidebar.js';
 import { ProductCatalogDrawer } from '../components/client/ProductCatalogDrawer.js';
+import { ServiceUnavailable } from '../components/client/ServiceUnavailable.js';
 import { TenantProductStorefront } from '../components/client/TenantProductStorefront.js';
 import { useBookingFlow } from '../hooks/useBookingFlow.js';
 import type { BookingStep, VerticalCopyPreset } from '../types/index.js';
@@ -33,7 +34,7 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
     preset.specialistSingular,
     flow.selectedBarber?.fullName,
     flow.selectedService?.name,
-    activeDay?.shortLabel,
+    activeDay?.fullLabel,
     flow.selectedSlot?.label,
   );
 
@@ -47,10 +48,12 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
         </div>
       )}
 
-      {flow.loadError ? (
+      {flow.loadError?.unavailable ? (
+        <ServiceUnavailable message={flow.loadError.message} onRetry={flow.retryLoad} />
+      ) : flow.loadError ? (
         <div className="atelier-card-deco mx-auto max-w-2xl rounded-3xl p-6 text-center">
           <h2 className="font-display text-2xl font-semibold text-crema">No encontramos este estudio</h2>
-          <p className="mt-2 text-sm text-suave">{flow.loadError}</p>
+          <p className="mt-2 text-sm text-suave">{flow.loadError.message}</p>
           <a href={preset.clientRouteHash} onClick={() => onNavigate?.(preset.clientRouteHash)} className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-acento px-6 text-sm font-semibold text-tinta hover:bg-acento-hover">
             Ir al estudio principal
           </a>
@@ -63,7 +66,7 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
         </div>
       ) : (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0 flex-1">
               <EsteticaStepHeader step={effectiveStep} title={meta.title} subtitle={meta.subtitle} crumbs={crumbs} onJumpToStep={flow.setStep} />
             </div>
@@ -72,10 +75,10 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
               <button
                 type="button"
                 onClick={() => flow.productBag.setDrawerOpen(true)}
-                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-oro-deco/70 bg-panel px-4 text-xs font-semibold tracking-wider text-crema uppercase shadow-xs transition-colors hover:border-acento hover:bg-acento hover:text-tinta"
+                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-2 self-start rounded-full border border-oro-deco/70 sm:self-auto bg-panel px-4 text-sm font-semibold text-crema shadow-xs transition-colors hover:border-acento hover:bg-acento hover:text-tinta"
               >
-                <span>Boutique · Productos</span>
-                <span className="rounded-full bg-acento px-2 py-0.5 font-etiqueta text-[11px] font-bold text-tinta">
+                <span>Productos</span>
+                <span className="rounded-full bg-acento px-2 py-0.5 font-etiqueta text-xs font-bold text-tinta">
                   {flow.productBag.totalCount > 0 ? flow.productBag.totalCount : products.length}
                 </span>
               </button>
@@ -123,6 +126,7 @@ export function EsteticaClientPage({ preset, routeSlug, onNavigate }: EsteticaCl
                     selectedSlot={flow.selectedSlot}
                     onSelectSlot={flow.setSelectedSlot}
                     loadingSlots={flow.loadingSlots}
+                    slotsError={flow.slotsError}
                     specialistName={flow.selectedBarber?.fullName ?? preset.specialistSingular}
                     onBack={() => flow.setStep(2)}
                     onContinue={() => flow.advanceWithCurtain('Preparando tu invitación', 4)}
