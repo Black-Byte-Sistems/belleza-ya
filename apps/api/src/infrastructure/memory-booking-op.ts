@@ -7,8 +7,10 @@ import {
   type LoyaltyState,
 } from '@belleza-ya/shared';
 import { computeDepositCents, validateOptionalEmail } from '../domain/automations.js';
+import { assertSlotInFuture } from '../domain/booking-rules.js';
 import { StoreError } from '../domain/errors.js';
 import { formatMsAsCoIso, parseCoDateTimeToMs, toCoDateString } from '../domain/slots.js';
+import { releaseExpiredHolds } from './memory-holds.js';
 import {
   hasScheduleOverlap,
   normalizePhone,
@@ -68,6 +70,8 @@ export function bookAppointmentOp(
     throw new StoreError(404, 'Service not found for this barbershop');
   }
 
+  const nowMs = Date.now();
+  assertSlotInFuture(startMs, nowMs);
   const workDate = toCoDateString(startMs);
   const roster = resolveRoster(state, staff, workDate);
   if (!staff.canAcceptAppointments || !roster.isWorkingToday) {
@@ -80,6 +84,7 @@ export function bookAppointmentOp(
   if (startMs < shiftStartMs || endMs > shiftEndMs) {
     throw new StoreError(400, 'Requested slot falls outside barber shift hours');
   }
+  releaseExpiredHolds(state, tenant.id, nowMs);
   if (hasScheduleOverlap(state, tenant.id, staff.id, startMs, endMs)) {
     throw new StoreError(409, 'Requested time slot overlaps an existing booking or block');
   }
@@ -124,6 +129,7 @@ export function bookAppointmentOp(
     serviceId: service.id,
     startIso: formatMsAsCoIso(startMs),
     endIso: formatMsAsCoIso(endMs),
+    createdAtIso: new Date(nowMs).toISOString(),
     status:
       input.paymentMethod === PaymentMethod.WOMPI
         ? AppointmentStatus.PENDING
@@ -157,7 +163,8 @@ export function bookAppointmentOp(
   };
   const result: BookAppointmentResult = {
     statusCode: 201,
-    appointment: toAppointmentDto(state, record),
+    // Echo only what this visitor typed: the phone may belong to an existing customer.
+    appointment: { ...toAppointmentDto(state, record), customerName, customerEmail },
     loyalty,
     idempotentReplay: false,
   };

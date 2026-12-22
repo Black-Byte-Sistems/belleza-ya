@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { VerticalAppView } from '../hooks/useVerticalRoute.js';
 import { getBusinessMonogram } from '../services/format.js';
 import type { VerticalCopyPreset } from '../types/index.js';
+import { SkipToContentLink } from '../components/shared/SkipToContentLink.js';
 
 interface ShellBrandState {
   readonly businessName: string | null;
@@ -42,13 +43,8 @@ export function BarberPortalShell({
 
   return (
     <ShellBrandSetterContext.Provider value={setClientBrand}>
-      <div className="street-concrete-bg flex min-h-screen flex-col text-crema">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-acento focus:px-4 focus:py-2 focus:font-etiqueta focus:text-xs focus:font-bold focus:text-tinta"
-        >
-          Saltar al contenido
-        </a>
+      <div className={`flex min-h-screen flex-col text-crema ${currentView === 'panel' ? 'panel-surface' : 'street-concrete-bg'}`}>
+        <SkipToContentLink className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-acento focus:px-4 focus:py-2 focus:font-etiqueta focus:text-xs focus:font-bold focus:text-tinta" />
 
         <header className="border-b border-linea bg-canvas/90 backdrop-blur-sm">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -67,7 +63,7 @@ export function BarberPortalShell({
                   {monogram}
                 </span>
               )}
-              <span className="truncate font-display text-2xl leading-none tracking-wide text-crema uppercase sm:text-[26px]">
+              <span className="line-clamp-2 font-display text-[22px] leading-[1.02] tracking-wide text-balance text-crema uppercase sm:text-[26px]">
                 {displayTitle}
               </span>
             </a>
@@ -80,7 +76,7 @@ export function BarberPortalShell({
                 ← Reservas
               </a>
             ) : (
-              <span className="inline-flex min-h-[44px] shrink-0 items-center gap-2 font-etiqueta text-[11px] tracking-widest text-suave uppercase">
+              <span className="hidden min-h-[44px] shrink-0 items-center gap-2 font-etiqueta text-xs text-suave sm:inline-flex">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-acento" />
                 Agenda online
               </span>
@@ -90,7 +86,7 @@ export function BarberPortalShell({
 
         <div className="flex-1">{children}</div>
 
-        <footer className="border-t border-linea bg-panel/60 py-5">
+        <footer className={`border-t border-linea bg-panel/60 pt-5 ${currentView === 'panel' ? 'pb-24 lg:pb-5' : 'pb-5'}`}>
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 text-xs text-suave sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p>{preset.footerNote}</p>
             {currentView === 'panel' ? (

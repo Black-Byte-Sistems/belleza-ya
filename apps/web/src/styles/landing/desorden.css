@@ -1,6 +1,6 @@
 /* Interactive "Afeita el desorden" board in bone / walnut / brass Trazzo grammar */
 .hs-chaos {
-  padding: calc(110 * var(--u)) calc(66 * var(--u)) calc(44 * var(--u));
+  padding: var(--section) var(--gutter) 0;
 }
 
 .hs-chaos-head {
@@ -14,9 +14,9 @@
 .hs-eyebrow-serif {
   font-family: var(--serif);
   font-style: italic;
-  font-size: calc(30 * var(--u));
+  font-size: clamp(22px, 2vw, 28px);
   line-height: 1.1;
-  color: var(--brass);
+  color: var(--brass-ink);
 }
 
 .hs-chaos-title {
@@ -26,9 +26,8 @@
   font-family: var(--wide);
   font-stretch: 125%;
   font-weight: 900;
-  font-size: calc(64 * var(--u));
-  line-height: 0.94;
-  text-transform: uppercase;
+  font-size: clamp(28px, 3.3vw, 46px);
+  line-height: 1.02;
   letter-spacing: -0.015em;
   color: var(--ink);
 }
@@ -38,8 +37,7 @@
   font-family: var(--serif);
   font-stretch: normal;
   font-weight: 400;
-  text-transform: none;
-  color: var(--brass);
+  color: var(--brass-ink);
 }
 
 .hs-chaos-title .hs-after {
@@ -117,8 +115,8 @@
 .hs-board {
   --p: 0;
   position: relative;
-  margin-top: calc(36 * var(--u));
-  border-radius: 14px;
+  margin-top: 28px;
+  border-radius: 4px;
   overflow: hidden;
   background: var(--dark);
   border: 1px solid rgba(20, 24, 33, 0.14);
@@ -357,9 +355,7 @@
   font-family: var(--wide);
   font-stretch: 118%;
   font-weight: 800;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 14px;
   cursor: pointer;
   user-select: none;
   touch-action: none;
@@ -401,15 +397,12 @@
 }
 
 @media (max-width: 1023px) {
-  .hs-chaos { padding: calc(96 * var(--u)) calc(34 * var(--u)) calc(36 * var(--u)); }
-  .hs-chaos-title { font-size: calc(50 * var(--u)); }
   .hs-board-clean { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 767px) {
-  .hs-chaos { padding: calc(74 * var(--u)) calc(20 * var(--u)) calc(24 * var(--u)); }
-  .hs-chaos-title { font-size: calc(36 * var(--u)); }
   .hs-board-clean { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .hs-bcol:nth-child(n + 2) { display: none; }
   .hs-bubble, .hs-note { font-size: 11.5px; padding: 8px 10px; max-width: 175px; }
   .hs-missed { left: 22%; top: 44%; font-size: 11.5px; }
   .hs-shave-btn { width: calc(100% - 28px); justify-content: center; font-size: 11.5px; }

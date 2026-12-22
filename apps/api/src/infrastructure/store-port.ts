@@ -41,7 +41,6 @@ export interface AvailableSlotsResponseDto {
 
 export interface LoyaltyLookupDto extends LoyaltyState {
   readonly phone: string;
-  readonly customerName: string | null;
 }
 
 export interface BookAppointmentInput {

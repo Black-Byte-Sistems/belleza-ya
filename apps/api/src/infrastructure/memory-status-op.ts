@@ -4,7 +4,7 @@ import {
   type AppointmentDto,
 } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
-import { toAppointmentDto, type MemoryState } from './memory-state.js';
+import { hasScheduleOverlap, toAppointmentDto, type MemoryState } from './memory-state.js';
 
 const ALLOWED_STATUS_UPDATES = new Set<AppointmentStatus>([
   AppointmentStatus.CONFIRMED,
@@ -34,6 +34,12 @@ export function updateAppointmentStatusOp(
   }
   if (appt.status === AppointmentStatus.COMPLETED) {
     throw new StoreError(409, 'Completed appointments cannot change status');
+  }
+  if (
+    params.status === AppointmentStatus.CONFIRMED &&
+    hasScheduleOverlap(state, appt.tenantId, appt.staffId, Date.parse(appt.startIso), Date.parse(appt.endIso), appt.id)
+  ) {
+    throw new StoreError(409, 'Requested time slot overlaps an existing booking or block');
   }
   appt.status = params.status;
   return toAppointmentDto(state, appt);

@@ -18,8 +18,8 @@ export function TarjetaFidelidadInteractiva() {
       onClick={handleSellar}
     >
       <span className="hs-loyalty-head">
-        <span>Tarjeta de cliente frecuente · 5 + 1</span>
-        <strong>{llena ? 'PREMIO ACTIVO' : `${puestos} / ${SELLOS_META}`}</strong>
+        <span>Tarjeta de cliente</span>
+        <strong>{llena ? 'Premio listo' : `${puestos} / ${SELLOS_META}`}</strong>
       </span>
 
       <span className="hs-loyalty-stamps" aria-hidden="true">
@@ -31,13 +31,13 @@ export function TarjetaFidelidadInteractiva() {
             </span>
           );
         })}
-        <span className={`hs-stamp hs-stamp--gift${llena ? ' is-unlocked' : ''}`}>6.º</span>
+        <span className={`hs-stamp hs-stamp--gift${llena ? ' is-unlocked' : ''}`}>6.ª</span>
       </span>
 
       <span id="hs-loyalty-status" className="hs-loyalty-status" aria-live="polite">
         {llena
-          ? '¡5 visitas listas! El 6.º corte o servicio es gratis. Toca para reiniciar.'
-          : 'Toca para poner un sello de visita y probar el beneficio'}
+          ? 'Cinco visitas: la próxima va gratis. Toca para empezar de nuevo.'
+          : 'Toca la tarjeta para poner un sello'}
       </span>
     </button>
   );

@@ -27,7 +27,7 @@ export function EsteticaStepHeader({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        <span className="inline-flex shrink-0 items-center rounded-full border border-oro-deco/60 bg-panel px-3 py-1 font-etiqueta text-[11px] tracking-[0.18em] text-acento-texto tabular-nums uppercase">
+        <span className="inline-flex shrink-0 items-center rounded-full border border-oro-deco/60 bg-panel px-3 py-1 font-etiqueta text-xs tracking-[0.18em] text-acento-texto tabular-nums uppercase">
           {stepCode} / 04
         </span>
         <div
@@ -55,7 +55,7 @@ export function EsteticaStepHeader({
               key={item.step}
               type="button"
               onClick={() => onJumpToStep(item.step)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-linea bg-panel px-3.5 text-xs text-suave transition-colors hover:border-oro-deco hover:text-crema"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[22px] border border-linea bg-panel px-3.5 py-1.5 text-left text-xs text-suave transition-colors hover:border-oro-deco hover:text-crema"
             >
               <span>
                 {item.label}: <strong className="font-medium text-crema">{item.value}</strong>

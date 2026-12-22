@@ -23,6 +23,7 @@ export interface ComputeSlotsInput {
   readonly blocks: readonly SlotIntervalInput[];
   readonly appointments: readonly SlotAppointmentInput[];
   readonly isWorking?: boolean;
+  readonly nowMs?: number;
 }
 
 const ACTIVE_APPOINTMENT_STATUSES = new Set<AppointmentStatus>([
@@ -140,6 +141,7 @@ export function computeAvailableSlots(input: ComputeSlotsInput): TimeSlotDto[] {
   const shiftEndMs = parseCoDateTimeToMs(input.workDate, input.shiftEnd);
   if (shiftEndMs <= shiftStartMs) return [];
 
+  const nowMs = input.nowMs ?? Date.now();
   const occupied = toOccupiedRanges(input.blocks, input.appointments);
   const stepMs = SLOT_STEP_MINUTES * MS_PER_MINUTE;
   const durationMs = input.durationMinutes * MS_PER_MINUTE;
@@ -155,7 +157,7 @@ export function computeAvailableSlots(input: ComputeSlotsInput): TimeSlotDto[] {
       startIso: formatMsAsCoIso(cursor),
       endIso: formatMsAsCoIso(endMs),
       label: formatMsAsCoLabel(cursor),
-      available: !exceedsShift && !overlapsOccupied,
+      available: cursor > nowMs && !exceedsShift && !overlapsOccupied,
     });
   }
   return slots;

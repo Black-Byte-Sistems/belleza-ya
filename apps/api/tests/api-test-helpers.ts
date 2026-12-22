@@ -7,6 +7,13 @@ import { resolveDemoSeedPassword } from '../src/infrastructure/seed-data.js';
 import type { BookAppointmentResult } from '../src/infrastructure/store-port.js';
 import { createApiApp } from '../src/interfaces/http/app.js';
 
+/** Next date (YYYY-MM-DD, at least a week ahead) that falls on `weekday` (0 = Sunday). */
+export function futureWeekday(weekday: number): string {
+  const date = new Date(Date.now() + 7 * 86_400_000);
+  date.setUTCDate(date.getUTCDate() + ((weekday - date.getUTCDay() + 7) % 7));
+  return date.toISOString().slice(0, 10);
+}
+
 export async function startTestServer(
   envOverrides: Record<string, string> = {},
 ): Promise<{ server: Server; baseUrl: string }> {

@@ -14,6 +14,7 @@ import {
   isValidTimeString,
   parseCoDateTimeToMs,
 } from '../domain/slots.js';
+import { releaseExpiredHolds } from './memory-holds.js';
 import {
   hasScheduleOverlap,
   toBarberRosterDto,
@@ -114,6 +115,7 @@ export function createBlockOp(state: MemoryState, input: CreateBlockInput): Staf
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
     throw new StoreError(400, 'Block endIso must be after startIso');
   }
+  releaseExpiredHolds(state, input.tenantId, Date.now());
   if (hasScheduleOverlap(state, input.tenantId, staff.id, startMs, endMs)) {
     throw new StoreError(409, 'Block overlaps an existing appointment or block');
   }

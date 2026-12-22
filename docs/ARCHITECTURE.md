@@ -19,20 +19,33 @@
 
 ### B. Prevención de Cruces de Horario (Race Conditions)
 * Los bloques disponibles nunca se pre-almacenan; se calculan dinámicamente (`apps/api/src/domain/slots.ts`).
+* Una hora solo se ofrece y se acepta si no ha pasado, si el negocio abre ese día y si cabe en el turno. Los días se leen de `open_days_label` con `parseOpenDays` (`packages/shared/src/open-days.ts`); si el texto no se entiende, no se cierra ningún día. Un turno guardado para una fecha (`staff_daily_rosters`) manda sobre el día cerrado.
+* Reactivar una cita cancelada vuelve a revisar cruces con citas y bloqueos.
+* Una reserva con Wompi sin pagar aparta la silla `ONLINE_PAYMENT_HOLD_MINUTES` (30) minutos. Al vencer pasa a `cancelled` en la siguiente consulta de horarios, reserva, bloqueo o panel; no requiere tarea programada.
 * Las restricciones `EXCLUDE USING gist` sobre `appointments` y `staff_blocks` garantizan a nivel de motor de base de datos que dos clientes jamás reserven la misma hora para el mismo barbero ni sobre un bloqueo manual.
 
 ### C. Webhooks de Wompi e Idempotencia
 * El frontend nunca confirma una cita pagada por su cuenta.
-* El backend verifica la firma criptográfica (`WOMPI_EVENTS_SECRET`) en `POST /api/v1/webhooks/wompi` y usa `idempotency_keys` para evitar cobros o acreditaciones duplicadas.
+* **Pendiente:** el webhook firmado `POST /api/v1/webhooks/wompi` todavía no existe. Mientras tanto, el negocio confirma el pago desde la agenda con **Ya pagó · Confirmar**.
+* `idempotency_keys` evita reservas duplicadas: el cliente reutiliza la misma llave al reintentar la misma reserva.
+
+### C2. Demo y API Real
+* La demo en el navegador (`previewStore`) solo responde cuando **no** hay `VITE_API_URL`. Con API configurada, un fallo de red se muestra como error y nunca se reemplaza por datos de muestra (`apiOrDemo` en `api-transport.ts`).
+
+### C3. Liquidación del Barbero
+* `neto = comisión de servicios + comisión de productos + propinas - Nequi personal recibido`. La propina es 100 % del barbero, y el Nequi personal la incluye.
+
+### C4. Pruebas contra PostgreSQL
+* `apps/api/tests/postgres-store.test.ts` aplica todas las migraciones en PGlite (PostgreSQL dentro de Node) y prueba reservas, caja y RLS sin Docker.
 
 ### D. Portada Pública (`apps/web`) y Galería Dolly de Especialistas (`@belleza-ya/tenant-ui`)
 * **Identidad centralizada:** `packages/shared/src/brand.ts` (`DEFAULT_BRAND_NAME = 'Trazzo'`, `DEFAULT_BRAND_DOMAIN = 'trazzo.co'`) y `apps/web/src/config/brand.ts` leen `VITE_BRAND_NAME` y `VITE_SAAS_ROOT_DOMAIN` sin textos quemados.
-* **Portada Walk-In (`apps/web`):** `src/pages/LandingPage.tsx`, `src/hooks/useLenisScroll.ts` (`lenis` con `lerp: 0.1` y pausa automática al abrir el menú), `src/components/{Navegacion,HeroWalkIn,HistoriaSheet,ServiciosParallax,CalculadorasRecibo,DescargaApps,Formulario,Cierre,Pie}.tsx` y hojas modulares `src/styles/landing/` con unidad fluida `--u` (`100vw/1440` escritorio, `100vw/1000` tablet `<=1023px`, `100vw/420` móvil `<=767px`).
-* **Calculadoras de recibo (`CalculadorasRecibo.tsx`):** track sticky (`175vh`) cuyo progreso (`getBoundingClientRect().top + scrollY`) imprime tres recibos térmicos con borde zig-zag (`clip-path` + `conic-gradient`) mientras cada pantalla LCD en `DM Mono` suma las líneas en vivo.
+* **Portada Walk-In (`apps/web`):** `src/pages/LandingPage.tsx`, `src/hooks/useLenisScroll.ts` (`lenis` con `lerp: 0.1` y pausa automática al abrir el menú), `src/components/{Navegacion,HeroWalkIn,PortalesSheet,DesordenInteractivo,ComoFuncionaSheet,FuncionesYBeneficios,FlujoPagos,PlanesSuscripcion,PreguntasFrecuentes,Formulario,Cierre,Pie}.tsx` y hojas modulares `src/styles/landing/` con unidad fluida `--u` (`100vw/1440` escritorio, `100vw/1000` tablet `<=1023px`, `100vw/420` móvil `<=767px`).
 * **Galería arquitectónica de nichos con cámara dolly (`packages/tenant-ui`):** `useNicheCamera.ts` (`computeNicheCameraTransform`) + `SpecialistNicheStage.tsx` + `SpecialistDetailPanel.tsx` + `niche-stage.css` presentan al equipo activo en nichos iluminados (`variant="barber"` en nogal/piedra/latón y `variant="estetica"` en travertino/champán/borgoña) con zoom suave `1.4s cubic-bezier(.55,0,.22,1)`, desenfoque de fondo y navegación por flechas/teclado (`ArrowLeft`, `ArrowRight`, `Escape`).
 * **Accesibilidad y rutas:** foco visible `:focus-visible`, áreas táctiles `>=44px`, respeto estricto de `prefers-reduced-motion`, carga de media propia bajo `public/media/` resuelta con `import.meta.env.BASE_URL` (`publicAsset` y `resolvePublicAssetUrl` / `stripAppBasePath` en `asset-url.ts`) y compatibilidad total con subdominios `*.trazzo.co` / `*.localhost` y subdirectorios de GitHub Pages (`/belleza-ya/`, `/belleza-ya/barberia/`, `/belleza-ya/estetica/`).
 * **Panel Operativo, Calendario Mensual e Inventario Interno (`0007_internal_operations.sql`):**
-  * `BarberAgendaList` + `AgendaCalendarView` + `services/calendar-grid.ts` combinan grilla mensual y citas del día sobre `GET /api/v1/barber/dashboard?date=YYYY-MM-DD&scope=month`.
+  * `services/panel-nav.ts` define secciones y vistas por rol (`resolvePanelView` devuelve la agenda si el rol no tiene permiso) y `usePanelView` guarda la vista en el historial del navegador para que "atrás" funcione dentro del panel. `PanelNav` es barra inferior en celular y menú lateral desde 1024 px. La clase `.panel-surface` da al panel un fondo liso; la reserva conserva su fondo decorado.
+  * `BarberAgendaList` + `AgendaWeekStrip` + `AgendaCalendarView` + `services/calendar-grid.ts` combinan grilla mensual y citas del día sobre `GET /api/v1/barber/dashboard?date=YYYY-MM-DD&scope=month`.
   * `packages/shared/src/internal-ops.ts`, `apps/api/src/domain/internal-ops.ts`, `apps/api/src/infrastructure/{memory,postgres}-internal-ops.ts` y `routes-internal-ops.ts` implementan CRUD completo (crear, editar `PATCH`, ajustar/marcar y quitar `DELETE` con confirmación segura en 2 toques vía `ConfirmDeleteButton`) aislado por RLS (`tenant_supplies`, `tenant_assets`, `tenant_expenses`) y catálogo editable/desactivable (`PATCH/DELETE /api/v1/barber/catalog/:id`, soft-delete `is_active = FALSE` para preservar facturas históricas), accesible únicamente al rol `OWNER`.
   * `DemoRoleQuickAccess` y `DemoRoleSwitchButton` exponen accesos rápidos 1-clic (jefe/admin y barbero/estilista del equipo) estrictamente en modo `preview`, manteniendo el acceso de producción 100 % privado (correo y contraseña únicamente).
 * **Blindaje Perimetral, WAF y Modo Mantenimiento Global:**

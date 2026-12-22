@@ -48,14 +48,9 @@ export interface VerticalCopyPreset {
   readonly specialistSingular: string;
   readonly specialistPlural: string;
   readonly stationLabel: string;
-  readonly rosterTabLabel: string;
-  readonly ownerWorkSwitchLabel: string;
   readonly bookingEyebrow: string;
   readonly bookingDefaultTitle: string;
-  readonly panelEyebrow: string;
   readonly panelDefaultTitle: string;
-  readonly rosterHeadline: string;
-  readonly blockHeadline: string;
   readonly defaultTenantSlug: string;
   readonly defaultEmailHint: string;
   readonly clientDemoPhones: readonly { readonly phone: string; readonly label: string }[];

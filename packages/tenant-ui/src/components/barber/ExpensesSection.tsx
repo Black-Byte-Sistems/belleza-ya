@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   ExpenseCategory,
   ExpenseStatus,
@@ -6,11 +6,16 @@ import {
   type TenantExpenseDto,
   type UpdateExpensePayload,
 } from '@belleza-ya/shared';
-import { formatCop, getTodayDateKey } from '../../services/format.js';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton.js';
+import { usePanelForm } from '../../hooks/usePanelForm.js';
+import { formatSelectedDayHeading } from '../../services/calendar-grid.js';
+import { formatCop, getTodayDateKey, parseCopInput } from '../../services/format.js';
+import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, PANEL_FIELD, PANEL_ITEM } from './panel-ui.js';
+import { PanelFormShell } from './PanelFormShell.js';
+import { PanelFieldLabel, PanelHeading } from './PanelHeading.js';
 
 interface ExpensesSectionProps {
   readonly expenses: readonly TenantExpenseDto[];
+  readonly pendingCents: number;
   readonly onToggleStatus: (expenseId: string, nextStatus: ExpenseStatus) => Promise<void>;
   readonly onCreateExpense: (payload: CreateExpensePayload) => Promise<void>;
   readonly onUpdateExpense: (expenseId: string, payload: UpdateExpensePayload) => Promise<void>;
@@ -18,166 +23,163 @@ interface ExpensesSectionProps {
 }
 
 const CATEGORY_LABEL: Record<ExpenseCategory, string> = {
-  [ExpenseCategory.UTILITIES]: 'Agua / Luz',
+  [ExpenseCategory.UTILITIES]: 'Agua y luz',
   [ExpenseCategory.INTERNET]: 'Internet',
   [ExpenseCategory.RENT]: 'Arriendo',
   [ExpenseCategory.MAINTENANCE]: 'Mantenimiento',
-  [ExpenseCategory.SUPPLIES]: 'Compra insumos',
+  [ExpenseCategory.SUPPLIES]: 'Compra de insumos',
   [ExpenseCategory.OTHER]: 'Otro gasto',
 };
 
 export function ExpensesSection({
   expenses,
+  pendingCents,
   onToggleStatus,
   onCreateExpense,
   onUpdateExpense,
   onDeleteExpense,
 }: ExpensesSectionProps) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [concept, setConcept] = useState('');
-  const [category, setCategory] = useState<ExpenseCategory>(ExpenseCategory.UTILITIES);
-  const [amountCop, setAmountCop] = useState('120000');
-  const [dueDate, setDueDate] = useState(getTodayDateKey());
-  const [status, setStatus] = useState<ExpenseStatus>(ExpenseStatus.PENDING);
-  const [notes, setNotes] = useState('');
+  const todayKey = getTodayDateKey();
+  const empty = {
+    concept: '',
+    category: ExpenseCategory.UTILITIES as ExpenseCategory,
+    amount: '',
+    dueDate: todayKey,
+    paid: false,
+    notes: '',
+  };
+  const form = usePanelForm();
+  const [editing, setEditing] = useState<TenantExpenseDto | null>(null);
+  const [draft, setDraft] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const resetForm = (): void => {
-    setEditingId(null);
-    setConcept('');
-    setCategory(ExpenseCategory.UTILITIES);
-    setAmountCop('120000');
-    setDueDate(getTodayDateKey());
-    setStatus(ExpenseStatus.PENDING);
-    setNotes('');
+  const patch = (next: Partial<typeof empty>): void => setDraft((d) => ({ ...d, ...next }));
+
+  const openForm = (exp: TenantExpenseDto | null): void => {
+    setEditing(exp);
+    setDraft(exp
+      ? {
+          concept: exp.concept,
+          category: exp.category,
+          amount: String(Math.round(exp.amountCents / 100)),
+          dueDate: exp.dueDate,
+          paid: exp.status === ExpenseStatus.PAID,
+          notes: exp.notes ?? '',
+        }
+      : empty);
+    setError(null);
+    form.open(exp?.id);
   };
 
-  const startEdit = (exp: TenantExpenseDto): void => {
-    setEditingId(exp.id);
-    setConcept(exp.concept);
-    setCategory(exp.category);
-    setAmountCop(String(Math.round(exp.amountCents / 100)));
-    setDueDate(exp.dueDate);
-    setStatus(exp.status);
-    setNotes(exp.notes ?? '');
-    setFeedback(null);
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
-  const handleToggle = async (expense: TenantExpenseDto): Promise<void> => {
-    setBusyId(expense.id);
-    try {
-      await onToggleStatus(expense.id, expense.status === ExpenseStatus.PAID ? ExpenseStatus.PENDING : ExpenseStatus.PAID);
-    } finally { setBusyId(null); }
+  const handlePaid = async (id: string): Promise<void> => {
+    setBusyId(id);
+    try { await onToggleStatus(id, ExpenseStatus.PAID); } finally { setBusyId(null); }
   };
 
   const handleSubmit = async (ev: FormEvent<HTMLFormElement>): Promise<void> => {
     ev.preventDefault();
-    setFeedback(null);
-    const pesos = Math.max(0, Math.round(Number(amountCop.replace(/\D/g, '') || 0)));
-    if (concept.trim().length < 2 || pesos <= 0) {
-      setFeedback('Escribe el concepto y un valor mayor a $0.');
-      return;
-    }
+    const pesos = parseCopInput(draft.amount);
+    if (draft.concept.trim().length < 2) return setError('Escribe de qué es el gasto.');
+    if (pesos <= 0) return setError('Escribe cuánto vale.');
+    setError(null);
     setSaving(true);
     try {
-      const payload = { concept: concept.trim(), category, amountCents: pesos * 100, status, dueDate, notes: notes.trim() || null };
-      if (editingId) {
-        await onUpdateExpense(editingId, payload);
-        setFeedback('Recibo / gasto actualizado.');
-      } else {
-        await onCreateExpense(payload);
-        setFeedback('Recibo / gasto registrado.');
-      }
-      resetForm();
+      const payload = {
+        concept: draft.concept.trim(),
+        category: draft.category,
+        amountCents: pesos * 100,
+        status: draft.paid ? ExpenseStatus.PAID : ExpenseStatus.PENDING,
+        dueDate: draft.dueDate,
+        notes: draft.notes.trim() || null,
+      };
+      if (editing) await onUpdateExpense(editing.id, payload);
+      else await onCreateExpense(payload);
+      form.close();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'No pudimos guardar el gasto.');
+      setError(err instanceof Error ? err.message : 'No pudimos guardar el gasto.');
     } finally {
       setSaving(false);
     }
   };
 
+  const groups = [
+    { title: 'Por pagar', items: expenses.filter((e) => e.status !== ExpenseStatus.PAID) },
+    { title: 'Pagados', items: expenses.filter((e) => e.status === ExpenseStatus.PAID) },
+  ].filter((g) => g.items.length > 0);
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-2.5">
-        {expenses.map((exp) => {
-          const isPaid = exp.status === ExpenseStatus.PAID;
-          return (
-            <article
-              key={exp.id}
-              className={`flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between ${
-                editingId === exp.id ? 'border-acento bg-acento/10' : 'border-linea bg-panel-2'
-              }`}
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-sm font-semibold text-crema">{exp.concept}</strong>
-                  <span className="rounded-full border border-linea bg-panel px-2.5 py-0.5 font-etiqueta text-[10px] text-suave uppercase">
-                    {CATEGORY_LABEL[exp.category]}
-                  </span>
-                  <span className={`rounded-full px-2.5 py-0.5 font-etiqueta text-[10px] uppercase ${isPaid ? 'bg-neon-azul/15 text-neon-azul' : 'bg-neon-rojo/15 text-neon-rojo'}`}>
-                    {isPaid ? 'Pagado' : 'Pendiente'}
-                  </span>
+    <section className="space-y-4" aria-label="Gastos y recibos">
+      <PanelHeading
+        title="Gastos y recibos"
+        hint={pendingCents > 0 ? `Tienes ${formatCop(pendingCents)} por pagar.` : 'No tienes nada por pagar.'}
+        action={!form.isOpen && <button type="button" onClick={() => openForm(null)} className={BTN_PRIMARY}>Agregar gasto</button>}
+      />
+
+      {form.isOpen && (
+        <PanelFormShell
+          formRef={form.formRef}
+          title={editing ? `Editar ${editing.concept}` : 'Nuevo gasto o recibo'}
+          saving={saving}
+          error={error}
+          deletion={editing ? {
+            itemLabel: editing.concept,
+            onConfirm: async () => { await onDeleteExpense(editing.id); form.close(); },
+          } : undefined}
+          onSubmit={handleSubmit}
+          onCancel={form.close}
+        >
+          <PanelFieldLabel label="De qué es">
+            <input type="text" value={draft.concept} onChange={(e) => patch({ concept: e.target.value })} placeholder="Ej. Recibo de la luz" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Cuánto vale">
+            <input type="text" inputMode="numeric" value={draft.amount} onChange={(e) => patch({ amount: e.target.value })} placeholder="Ej. 120000" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Tipo">
+            <select value={draft.category} onChange={(e) => patch({ category: e.target.value as ExpenseCategory })} className={PANEL_FIELD}>
+              {(Object.entries(CATEGORY_LABEL) as [ExpenseCategory, string][]).map(([val, label]) => <option key={val} value={val}>{label}</option>)}
+            </select>
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Fecha límite">
+            <input type="date" value={draft.dueDate} onChange={(e) => patch({ dueDate: e.target.value })} className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="Nota (opcional)" className="sm:col-span-2">
+            <input type="text" value={draft.notes} onChange={(e) => patch({ notes: e.target.value })} placeholder="Referencia de pago o proveedor" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-base text-crema sm:col-span-2">
+            <input type="checkbox" checked={draft.paid} onChange={(e) => patch({ paid: e.target.checked })} className="h-5 w-5 accent-acento" />
+            Ya está pagado
+          </label>
+        </PanelFormShell>
+      )}
+
+      {expenses.length === 0 && <p className="text-sm text-suave">Todavía no has agregado gastos.</p>}
+      {groups.map((group) => (
+        <div key={group.title} className="space-y-2.5">
+          <h3 className="text-sm font-semibold text-suave">{group.title}</h3>
+          <ul className="space-y-2.5">
+            {group.items.map((exp) => (
+              <li key={exp.id} className={`${PANEL_ITEM} flex flex-wrap items-center justify-between gap-3`}>
+                <div className="min-w-0 flex-[1_1_12rem]">
+                  <p className="font-semibold break-words text-crema">{exp.concept}</p>
+                  <p className="text-sm text-suave">
+                    {CATEGORY_LABEL[exp.category]} · {formatSelectedDayHeading(exp.dueDate, todayKey)}
+                  </p>
+                  {exp.notes && <p className="text-sm text-suave">{exp.notes}</p>}
                 </div>
-                <p className="font-etiqueta text-xs text-suave">
-                  Valor: <strong className="text-crema">{formatCop(exp.amountCents)}</strong> · Vence: {exp.dueDate}
-                  {exp.notes ? ` · ${exp.notes}` : ''}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={busyId === exp.id}
-                  onClick={() => void handleToggle(exp)}
-                  className={`min-h-[38px] shrink-0 cursor-pointer rounded-xl border px-3.5 font-etiqueta text-[11px] uppercase transition-colors disabled:opacity-50 ${
-                    isPaid ? 'border-linea-fuerte bg-panel text-suave hover:text-crema' : 'border-acento bg-acento font-bold text-tinta hover:bg-acento-hover'
-                  }`}
-                >
-                  {isPaid ? 'Pendiente' : 'Pagado ✓'}
-                </button>
-                <button type="button" onClick={() => startEdit(exp)} className="min-h-[34px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2.5 font-etiqueta text-[10px] text-crema uppercase hover:border-acento">
-                  Editar
-                </button>
-                <ConfirmDeleteButton
-                  itemLabel={exp.concept}
-                  onConfirm={async () => {
-                    if (editingId === exp.id) resetForm();
-                    await onDeleteExpense(exp.id);
-                  }}
-                />
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      <form ref={formRef} onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 rounded-xl border border-linea bg-panel-2 p-4 sm:grid-cols-6">
-        <div className="flex items-center justify-between gap-2 sm:col-span-6">
-          <p className="font-etiqueta text-xs text-acento-texto uppercase">
-            {editingId ? 'Editando recibo o gasto' : 'Registrar recibo de servicios o gasto operativo'}
-          </p>
-          {editingId && (
-            <button type="button" onClick={resetForm} className="cursor-pointer font-etiqueta text-[11px] text-suave uppercase hover:text-crema">
-              Cancelar edición
-            </button>
-          )}
+                <p className="text-lg font-bold text-crema tabular-nums">{formatCop(exp.amountCents)}</p>
+                <div className="flex items-center gap-1">
+                  {exp.status !== ExpenseStatus.PAID && (
+                    <button type="button" disabled={busyId === exp.id} onClick={() => void handlePaid(exp.id)} className={BTN_SECONDARY}>Ya lo pagué</button>
+                  )}
+                  <button type="button" aria-label={`Editar ${exp.concept}`} onClick={() => openForm(exp)} className={BTN_QUIET}>Editar</button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-        <input type="text" aria-label="Concepto del recibo o gasto" placeholder="Ej. Recibo de luz, agua, internet fibra, afilado máquinas" value={concept} onChange={(e) => setConcept(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-3" />
-        <select aria-label="Categoría de gasto" value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1">
-          {(Object.entries(CATEGORY_LABEL) as [ExpenseCategory, string][]).map(([val, label]) => <option key={val} value={val}>{label}</option>)}
-        </select>
-        <input type="text" inputMode="numeric" aria-label="Valor en pesos COP" placeholder="Valor COP" value={amountCop} onChange={(e) => setAmountCop(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="date" aria-label="Fecha límite" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-1" />
-        <input type="text" aria-label="Nota opcional" placeholder="Nota opcional (referencia de pago o proveedor)" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[42px] rounded-xl border border-linea-fuerte bg-panel px-3 text-sm text-crema sm:col-span-4" />
-        <button type="submit" disabled={saving} className="min-h-[42px] cursor-pointer rounded-xl bg-acento px-4 font-etiqueta text-xs font-bold text-tinta uppercase hover:bg-acento-hover disabled:opacity-50 sm:col-span-2">
-          {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : '+ Registrar recibo'}
-        </button>
-        {feedback && <p className="font-etiqueta text-xs text-acento-texto sm:col-span-6">{feedback}</p>}
-      </form>
-    </div>
+      ))}
+    </section>
   );
 }

@@ -42,8 +42,8 @@ export function SpecialistDetailPanel({
   const totalStr = String(total).padStart(2, '0');
   const roleLabel =
     specialist.role === UserRole.OWNER
-      ? `N°${num} · Dirección & ${preset.specialistSingular}`
-      : `N°${num} · ${preset.specialistSingular}`;
+      ? `Dirige el local y también atiende`
+      : `${preset.specialistSingular}`;
 
   return (
     <section
@@ -61,7 +61,7 @@ export function SpecialistDetailPanel({
         </h2>
         <p className="niche-p-desc">
           {specialist.specialty ??
-            `${preset.specialistSingular} disponible hoy en ${businessName}. Atención puntual y reserva sin claves.`}
+            `${preset.specialistSingular} disponible hoy en ${businessName}. Reserva con tu nombre y celular.`}
         </p>
       </div>
 
@@ -73,12 +73,8 @@ export function SpecialistDetailPanel({
           </strong>
         </div>
         <div className="niche-p-row">
-          <span>Estación</span>
-          <strong>{businessName}</strong>
-        </div>
-        <div className="niche-p-row">
-          <span>Reserva</span>
-          <strong>Sin contraseña · Confirmación directa</strong>
+          <span>Para reservar</span>
+          <strong>Solo tu nombre y celular</strong>
         </div>
       </div>
 

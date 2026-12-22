@@ -26,12 +26,14 @@ interface MutableLedger {
   completedCount: number;
   servicesCommissionCents: number;
   productsCommissionCents: number;
+  tipsCents: number;
   collectedPersonalNequiCents: number;
 }
 
 /**
  * Aggregates daily cash buckets by payment method and computes per-barber net payout.
- * Personal Nequi collected directly by a barber is deducted from their shop payout.
+ * Tips belong entirely to the barber who served the client, whoever received the payment.
+ * Personal Nequi collected directly by a barber (tip included) is deducted from their shop payout.
  */
 export function computeDailyCashSummary(
   date: string,
@@ -53,6 +55,7 @@ export function computeDailyCashSummary(
       completedCount: 0,
       servicesCommissionCents: 0,
       productsCommissionCents: 0,
+      tipsCents: 0,
       collectedPersonalNequiCents: 0,
     });
   }
@@ -73,6 +76,7 @@ export function computeDailyCashSummary(
       barberLedger.completedCount += 1;
       barberLedger.servicesCommissionCents += inv.servicesCommissionCents;
       barberLedger.productsCommissionCents += inv.productsCommissionCents;
+      barberLedger.tipsCents += inv.tipCents;
     }
 
     if (inv.paymentMethod === PaymentMethod.NEQUI_STAFF) {
@@ -90,10 +94,12 @@ export function computeDailyCashSummary(
     completedCount: entry.completedCount,
     servicesCommissionCents: entry.servicesCommissionCents,
     productsCommissionCents: entry.productsCommissionCents,
+    tipsCents: entry.tipsCents,
     collectedPersonalNequiCents: entry.collectedPersonalNequiCents,
     netPayoutCents:
       entry.servicesCommissionCents +
-      entry.productsCommissionCents -
+      entry.productsCommissionCents +
+      entry.tipsCents -
       entry.collectedPersonalNequiCents,
   }));
 

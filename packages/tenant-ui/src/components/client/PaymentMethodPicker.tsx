@@ -1,4 +1,4 @@
-import { PaymentMethod } from '@belleza-ya/shared';
+import { ONLINE_PAYMENT_HOLD_MINUTES, PaymentMethod } from '@belleza-ya/shared';
 import { computeDepositPreview, formatCop } from '../../services/format.js';
 import { NequiQrPreview } from '../shared/NequiQrPreview.js';
 
@@ -26,7 +26,7 @@ export function PaymentMethodPicker({
   const { depositCents, balanceDueCents } = computeDepositPreview(priceCents, depositPercent, value);
   const options: { method: PaymentMethod; title: string; hint: string }[] = [
     { method: PaymentMethod.CASH, title: 'Efectivo en el local', hint: 'Pagas al terminar el servicio.' },
-    { method: PaymentMethod.NEQUI_BUSINESS, title: 'Nequi con QR', hint: 'Escanea el Nequi del negocio.' },
+    { method: PaymentMethod.NEQUI_BUSINESS, title: 'Nequi', hint: 'Le transfieres al Nequi del negocio.' },
     ...(acceptsWompi
       ? [{ method: PaymentMethod.WOMPI, title: 'Wompi', hint: 'Pago en línea directo al comercio.' }]
       : []),
@@ -68,7 +68,7 @@ export function PaymentMethodPicker({
       )}
       {value === PaymentMethod.WOMPI && (
         <p className="rounded-xl border border-neon-azul/40 bg-neon-azul/10 p-3 text-xs text-crema">
-          Wompi redirige al checkout oficial del comercio y confirma el abono vía webhook firmado. En modo muestra simula el pago pendiente.
+          Separamos tu hora {ONLINE_PAYMENT_HOLD_MINUTES} minutos mientras el negocio confirma tu pago. Si no llega, la hora queda libre.
         </p>
       )}
     </div>

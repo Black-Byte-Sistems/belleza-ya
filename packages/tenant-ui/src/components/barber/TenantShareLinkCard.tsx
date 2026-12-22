@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { TenantPublicSummary } from '@belleza-ya/shared';
 import { buildTenantBioUrl } from '../../services/tenant-links.js';
+import { BTN_PRIMARY, BTN_SECONDARY } from './panel-ui.js';
 
 interface TenantShareLinkCardProps {
   readonly tenant: TenantPublicSummary;
@@ -21,31 +22,27 @@ export function TenantShareLinkCard({ tenant }: TenantShareLinkCardProps) {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-linea-fuerte bg-panel-2 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-2xl border border-linea bg-panel p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <span className="block font-etiqueta text-[11px] tracking-wider text-acento-texto uppercase">
-          Tu enlace único para Instagram y WhatsApp
-        </span>
-        <p className="truncate font-etiqueta text-xs text-crema">{bioUrl}</p>
-        <p className="text-xs text-suave">
-          Abre solo tu negocio aislado. Nunca muestra competidores ni directorios públicos.
-        </p>
+        <h3 className="text-base font-semibold text-crema">Tu enlace para recibir reservas</h3>
+        <p className="break-all text-sm text-acento-texto">{bioUrl}</p>
+        <p className="text-sm text-suave">Ponlo en tu Instagram y en WhatsApp. Solo muestra tu negocio.</p>
       </div>
       <div className="flex shrink-0 gap-2">
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="min-h-[44px] cursor-pointer rounded-xl bg-acento px-4 font-etiqueta text-xs font-bold text-tinta uppercase transition-colors hover:bg-acento-hover"
+          className={BTN_PRIMARY}
         >
-          {copied ? '¡Copiado!' : 'Copiar link'}
+          {copied ? '¡Copiado!' : 'Copiar enlace'}
         </button>
         <a
           href={bioUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-linea-fuerte bg-panel px-3.5 font-etiqueta text-xs text-crema uppercase hover:border-acento"
+          className={BTN_SECONDARY}
         >
-          Probar →
+          Abrir
         </a>
       </div>
     </div>

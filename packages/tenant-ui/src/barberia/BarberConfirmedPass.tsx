@@ -1,7 +1,7 @@
-import { PaymentMethod, type TenantPublicSummary } from '@belleza-ya/shared';
+import { AppointmentStatus, ONLINE_PAYMENT_HOLD_MINUTES, PaymentMethod, type TenantPublicSummary } from '@belleza-ya/shared';
 import { LoyaltyCard } from '../components/shared/LoyaltyCard.js';
 import { NequiQrPreview } from '../components/shared/NequiQrPreview.js';
-import { buildWhatsappUrl, formatCop, resolveMapsLink } from '../services/format.js';
+import { buildWhatsappUrl, formatBookingCode, formatCop, resolveMapsLink } from '../services/format.js';
 import type { BookingReceipt, VerticalCopyPreset } from '../types/index.js';
 import { BarberTicketPass, formatStreetTime } from './BarberTicketPass.js';
 
@@ -25,6 +25,8 @@ export function BarberConfirmedPass({
   onBookAnother,
 }: BarberConfirmedPassProps) {
   const { appointment, loyalty, tenantName, nequiQrPhone } = receipt;
+  const bookingCode = formatBookingCode(appointment.id);
+  const awaitingPayment = appointment.status === AppointmentStatus.PENDING;
   const firstName = appointment.customerName.trim().split(/\s+/)[0] ?? appointment.customerName;
   const address = tenant.branding.customFields.direccion;
   const mapsLink = resolveMapsLink(tenant.mapsUrl, address);
@@ -33,33 +35,34 @@ export function BarberConfirmedPass({
 
   const paymentLabels: Record<PaymentMethod, string> = {
     [PaymentMethod.CASH]: 'Efectivo en el local',
-    [PaymentMethod.NEQUI_BUSINESS]: 'Nequi con QR',
+    [PaymentMethod.NEQUI_BUSINESS]: 'Nequi del negocio',
     [PaymentMethod.NEQUI_STAFF]: `Nequi ${preset.specialistSingular.toLowerCase()}`,
     [PaymentMethod.WOMPI]: 'Wompi en línea',
   };
 
   const waUrl = buildWhatsappUrl(
     tenant.nequiQrPhone,
-    `Hola ${tenantName}, reservé mi turno #${appointment.id}: ${appointment.serviceName} con ${appointment.staffName} el ${dateLabel} a las ${timeLabel} (${formatCop(appointment.totalCents)}). Soy ${appointment.customerName}.`,
+    `Hola ${tenantName}, reservé mi turno #${bookingCode}: ${appointment.serviceName} con ${appointment.staffName} el ${dateLabel} a las ${timeLabel} (${formatCop(appointment.totalCents)}). Soy ${appointment.customerName}.`,
   );
 
   return (
     <section className="space-y-4" role="status" aria-live="polite">
       <header className="space-y-2">
         <span className="inline-flex rounded-full bg-acento px-3 py-1 font-etiqueta text-xs font-bold tracking-wider text-tinta uppercase">
-          Pase confirmado · #{appointment.id}
+          {awaitingPayment ? 'Falta tu pago' : 'Pase confirmado'} · #{bookingCode}
         </span>
         <h1 className="font-display text-4xl leading-none font-black tracking-wide text-crema uppercase sm:text-5xl">
           ¡Listo, {firstName}!
         </h1>
         <p className="text-sm text-suave">
-          Tu silla quedó apartada en <strong className="text-crema">{tenantName}</strong>.
+          Tu silla quedó apartada en <strong className="text-crema">{tenantName}</strong>
+          {awaitingPayment ? ` por ${ONLINE_PAYMENT_HOLD_MINUTES} minutos. Se confirma cuando el negocio reciba tu pago.` : '.'}
         </p>
       </header>
 
       <BarberTicketPass
         headerLabel="Pase de entrada"
-        codeLabel={`#${appointment.id}`}
+        codeLabel={`#${bookingCode}`}
         dateLabel={dateLabel}
         startIso={appointment.startIso}
         barberName={appointment.staffName}

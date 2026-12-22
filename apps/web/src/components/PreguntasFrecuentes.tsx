@@ -4,7 +4,7 @@ import { BRAND_NAME } from '../config/brand.js';
 const PREGUNTAS: readonly (readonly [string, string])[] = [
   [
     '¿Necesito una cuenta de Wompi para empezar?',
-    'No. Sin Wompi tus clientes reservan igual y pagan en el local en efectivo o por Nequi. Si quieres cobrar anticipos en línea, conectas tu propia cuenta de Wompi cuando quieras.',
+    'No. Tus clientes reservan y pagan en el local, en efectivo o por Nequi. Muy pronto podrás conectar tu propia cuenta de Wompi para cobrar anticipos en línea.',
   ],
   [
     `¿${BRAND_NAME} se queda con un porcentaje de cada corte o servicio?`,
@@ -23,12 +23,16 @@ const PREGUNTAS: readonly (readonly [string, string])[] = [
     'No. Entran a tu enlace propio desde Instagram o WhatsApp, eligen especialista y hora libre, y reservan solo con su nombre y celular.',
   ],
   [
-    '¿Qué pasa si un mes no pago la suscripción?',
-    'Tienes días de gracia y luego se pausa el panel operativo sin borrar nada. Tus pagos recibidos siguen en tu cuenta bancaria/Wompi; al renovar continúas exactamente donde ibas.',
+    '¿Cómo lo uso en mi celular o en el computador del local?',
+    'Entras desde el navegador. Si quieres tenerlo como una aplicación más, abre tu panel y toca Instalar; en iPhone, usa Compartir y luego Agregar a inicio.',
   ],
   [
-    '¿Funciona igual para barberías y estudios de uñas o belleza? ¿Emite factura DIAN?',
-    'Sí, cada negocio recibe su portal dedicado (Barbería o Estética/Uñas) con estética, servicios y turnos propios. Lleva control interno de caja y reportes con snapshots, pero no emite facturación electrónica ante la DIAN.',
+    '¿Qué pasa si un mes no pago la suscripción?',
+    'Se pausa el panel, pero no se borra nada. El dinero de tus clientes ya está en tu cuenta, y al renovar sigues donde ibas.',
+  ],
+  [
+    '¿Emite factura electrónica de la DIAN?',
+    'No. Lleva el control interno de tu caja, tus comisiones y tu inventario, pero no emite facturación electrónica.',
   ],
 ];
 
@@ -48,13 +52,9 @@ export function PreguntasFrecuentes() {
     <section className="hs-faq" id="preguntas" aria-labelledby="t-faq">
       <div className="hs-faq-grid">
         <div className="hs-faq-side">
-          <p className="hs-eyebrow-serif hs-rev">Preguntas frecuentes</p>
           <h2 className="hs-sec-title hs-rev" id="t-faq">
-            Lo que todos preguntan.
+            Preguntas frecuentes
           </h2>
-          <p className="hs-sec-lead hs-rev">
-            Respuestas directas sobre pagos, fidelidad, comisiones y operación diaria antes de activar tu enlace.
-          </p>
         </div>
 
         <div className="hs-faq-list hs-rev">

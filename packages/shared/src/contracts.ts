@@ -170,6 +170,7 @@ export interface BarberCommissionLedgerDto {
   readonly completedCount: number;
   readonly servicesCommissionCents: number;
   readonly productsCommissionCents: number;
+  readonly tipsCents: number;
   readonly collectedPersonalNequiCents: number;
   readonly netPayoutCents: number;
 }

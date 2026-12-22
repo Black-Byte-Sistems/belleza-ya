@@ -1,5 +1,6 @@
 import type { TenantBrandThemeId } from '@belleza-ya/shared';
 import type { VerticalBrandThemePreset } from '../../types/index.js';
+import { PANEL_CARD } from './panel-ui.js';
 
 interface TenantThemePickerProps {
   readonly themes: readonly VerticalBrandThemePreset[];
@@ -9,8 +10,8 @@ interface TenantThemePickerProps {
 
 export function TenantThemePicker({ themes, selectedThemeId, onSelect }: TenantThemePickerProps) {
   return (
-    <div className="space-y-2">
-      <span className="font-etiqueta text-xs text-suave uppercase">Paleta visual del comercio</span>
+    <div className={`${PANEL_CARD} space-y-3.5`}>
+      <h3 className="text-lg font-semibold text-crema">Colores</h3>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {themes.map((theme) => {
           const selected = selectedThemeId === theme.id;
@@ -27,7 +28,7 @@ export function TenantThemePicker({ themes, selectedThemeId, onSelect }: TenantT
               <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full border border-white/30" style={{ backgroundColor: theme.previewSwatchHex }} />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-crema">{theme.label}</span>
-                <span className="block text-xs text-suave">{theme.description}</span>
+                <span className="block text-sm text-suave">{theme.description}</span>
               </span>
             </button>
           );

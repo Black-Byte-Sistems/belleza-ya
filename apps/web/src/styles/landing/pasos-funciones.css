@@ -1,52 +1,39 @@
-/* 3-step How It Works + 6-function Operations & Interactive 5+1 Loyalty Card */
+/* Three steps, daily-operation functions and the interactive loyalty card */
 .hs-steps,
 .hs-funcs {
-  padding: calc(104 * var(--u)) calc(66 * var(--u)) calc(24 * var(--u));
-}
-
-.hs-sec-head {
-  display: grid;
-  gap: calc(14 * var(--u));
-}
-
-.hs-sec-head--row {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  align-items: end;
-  gap: calc(40 * var(--u));
+  padding: var(--section) var(--gutter) 0;
 }
 
 .hs-sec-title {
   font-family: var(--wide);
   font-stretch: 125%;
   font-weight: 900;
-  font-size: calc(60 * var(--u));
-  line-height: 0.94;
-  letter-spacing: -0.015em;
-  text-transform: uppercase;
+  font-size: clamp(28px, 3.3vw, 46px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
   color: var(--ink);
 }
 
 .hs-sec-lead {
-  font-size: calc(18 * var(--u));
-  line-height: 1.55;
+  max-width: 54ch;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.6;
   color: var(--body-ink);
-  max-width: 52ch;
 }
-
 .hs-steps-grid {
-  margin-top: calc(46 * var(--u));
+  margin-top: 32px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(20 * var(--u));
+  gap: 14px;
 }
 
 .hs-step-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
+  gap: 12px;
   padding: 24px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--paper);
   border: 1px solid rgba(20, 24, 33, 0.1);
 }
@@ -55,15 +42,15 @@
   font-family: var(--mono);
   font-size: 13px;
   letter-spacing: 0.16em;
-  color: var(--brass);
+  color: var(--brass-ink);
 }
 
 .hs-step-copy h3 {
   font-family: var(--wide);
-  font-stretch: 120%;
-  font-weight: 900;
-  font-size: 20px;
-  text-transform: uppercase;
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
   color: var(--ink);
 }
 
@@ -75,6 +62,7 @@
 }
 
 .hs-step-preview {
+  margin-top: auto;
   padding: 14px;
   border-radius: 9px;
   background: var(--dark);
@@ -215,21 +203,21 @@
   font-weight: 700;
 }
 
-/* 6 Functions grid + Interactive 5+1 Loyalty Card (balanced 6-col rhythm: 4+2, 3+3, 3+3) */
+/* Loyalty card leads (4 + 2), then three equal cards */
 .hs-func-grid {
-  margin-top: calc(46 * var(--u));
+  margin-top: 32px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: calc(18 * var(--u));
+  gap: 14px;
 }
 
 .hs-func-card {
-  grid-column: span 3;
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 24px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--paper);
   border: 1px solid rgba(20, 24, 33, 0.1);
 }
@@ -241,28 +229,16 @@
   border-color: rgba(210, 166, 90, 0.28);
 }
 
-.hs-func-card:nth-child(2) {
-  grid-column: span 2;
-}
-
-.hs-func-kicker {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--brass);
-}
-
 .hs-func-card h3 {
   font-family: var(--wide);
-  font-stretch: 120%;
-  font-weight: 900;
-  font-size: 20px;
-  text-transform: uppercase;
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.2;
   color: var(--ink);
 }
 
-.hs-func-card--featured h3 { color: var(--bone); font-size: 24px; }
+.hs-func-card--featured h3 { color: var(--bone); font-size: clamp(21px, 2vw, 27px); text-wrap: balance; }
 
 .hs-func-card p {
   font-size: 14.5px;
@@ -276,7 +252,7 @@
   margin-top: auto;
   width: 100%;
   padding: 18px 20px;
-  border-radius: 10px;
+  border-radius: 4px;
   border: 1px solid rgba(210, 166, 90, 0.42);
   background: linear-gradient(135deg, rgba(184, 137, 58, 0.16), rgba(20, 24, 33, 0.5));
   color: var(--bone);
@@ -303,9 +279,7 @@
   gap: 10px;
   font-family: var(--mono);
   font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(241, 238, 232, 0.78);
+  color: rgba(241, 238, 232, 0.86);
 }
 
 .hs-loyalty-head strong { color: var(--brass-hi); }
@@ -358,17 +332,14 @@
 }
 
 .hs-mini-slots,
-.hs-mini-cash,
-.hs-bars,
-.hs-shelf,
-.hs-snap {
+.hs-mini-rows {
   margin-top: auto;
   padding-top: 10px;
   border-top: 1px dashed rgba(20, 24, 33, 0.16);
   display: grid;
   gap: 7px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .hs-mini-slots span {
@@ -383,64 +354,36 @@
   border-left: 3px solid var(--brass);
 }
 
-.hs-mini-cash > div,
-.hs-shelf > div {
+.hs-mini-rows > div {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
 }
 
-.hs-mini-cash > div.is-sum {
-  padding-top: 6px;
-  border-top: 1px solid rgba(20, 24, 33, 0.14);
+.hs-mini-rows > div.is-sum {
+  padding-top: 7px;
+  border-top: 1px solid rgba(20, 24, 33, 0.18);
+  font-weight: 500;
   color: #235937;
 }
 
-.hs-bars > div {
-  display: grid;
-  grid-template-columns: 74px 1fr 38px;
-  align-items: center;
-  gap: 8px;
-}
-
-.hs-bars i {
-  display: block;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--brass), var(--ink));
-}
-
-.hs-shelf > div.is-low strong { color: var(--oxblood); }
-
-.hs-snap {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.hs-snap span {
-  padding: 10px;
-  border-radius: 7px;
-  background: rgba(20, 24, 33, 0.06);
-  display: grid;
-  gap: 4px;
-}
-
-.hs-snap span.is-now {
-  background: rgba(184, 137, 58, 0.16);
-}
-
-.hs-snap s { opacity: 0.55; margin-right: 4px; }
-
+.hs-mini-rows > div.is-low strong { color: var(--oxblood); }
 @media (max-width: 1023px) {
-  .hs-steps, .hs-funcs { padding: calc(84 * var(--u)) calc(34 * var(--u)) calc(20 * var(--u)); }
-  .hs-sec-head--row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .hs-sec-title { font-size: calc(48 * var(--u)); }
-  .hs-steps-grid, .hs-func-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hs-func-card, .hs-func-card:nth-child(2) { grid-column: span 1; }
+  .hs-func-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hs-func-card { grid-column: span 1; }
   .hs-func-card--featured { grid-column: span 2; }
 }
 
-@media (max-width: 767px) {
-  .hs-steps, .hs-funcs { padding: calc(64 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u)); }
-  .hs-sec-title { font-size: calc(36 * var(--u)); }
-  .hs-steps-grid, .hs-func-grid { grid-template-columns: minmax(0, 1fr); }
-  .hs-func-card, .hs-func-card:nth-child(2), .hs-func-card--featured { grid-column: span 1; }
+@media (max-width: 860px) {
+  .hs-steps-grid { grid-template-columns: minmax(0, 1fr); }
+  .hs-step-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 24px; }
+  .hs-step-num { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .hs-func-grid,
+  .hs-step-card { grid-template-columns: minmax(0, 1fr); }
+  .hs-func-card--featured { grid-column: span 1; }
+  .hs-step-card,
+  .hs-func-card { padding: 20px; }
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AppointmentStatus,
   PaymentMethod,
@@ -9,9 +9,11 @@ import {
   type LoyaltyState,
 } from '@belleza-ya/shared';
 import { formatSelectedDayHeading } from '../../services/calendar-grid.js';
-import { formatCop, formatPhoneDisplay, formatTimeFromIso, getTodayDateKey, toLocalDateKey } from '../../services/format.js';
+import { formatCop, getTodayDateKey, toLocalDateKey } from '../../services/format.js';
 import type { VerticalCopyPreset } from '../../types/index.js';
-import { AgendaCalendarView } from './AgendaCalendarView.js';
+import { AgendaWeekStrip } from './AgendaWeekStrip.js';
+import { AppointmentCard } from './AppointmentCard.js';
+import { choiceClass } from './panel-ui.js';
 
 interface BarberAgendaListProps {
   readonly preset: VerticalCopyPreset;
@@ -19,17 +21,15 @@ interface BarberAgendaListProps {
   readonly roster: readonly BarberRosterDto[];
   readonly appointments: readonly AppointmentDto[];
   readonly loyaltyByPhone: Readonly<Record<string, LoyaltyState>>;
+  /** Shown right after the next client so that client always leads the screen. */
+  readonly summary: ReactNode;
   readonly onStartCheckout: (appointment: AppointmentDto) => void;
   readonly onUpdateStatus: (appointmentId: string, status: AppointmentStatus) => Promise<void>;
 }
 
-const STATUS_LABEL: Record<AppointmentStatus, string> = {
-  [AppointmentStatus.PENDING]: 'Pendiente',
-  [AppointmentStatus.CONFIRMED]: 'Confirmada',
-  [AppointmentStatus.COMPLETED]: 'Cobrada',
-  [AppointmentStatus.CANCELLED]: 'Cancelada',
-  [AppointmentStatus.NO_SHOW]: 'No asistió',
-};
+function isOpen(appt: AppointmentDto): boolean {
+  return appt.status === AppointmentStatus.PENDING || appt.status === AppointmentStatus.CONFIRMED;
+}
 
 export function BarberAgendaList({
   preset,
@@ -37,6 +37,7 @@ export function BarberAgendaList({
   roster,
   appointments,
   loyaltyByPhone,
+  summary,
   onStartCheckout,
   onUpdateStatus,
 }: BarberAgendaListProps) {
@@ -47,152 +48,96 @@ export function BarberAgendaList({
 
   const payLabel: Record<PaymentMethod, string> = {
     [PaymentMethod.CASH]: 'Efectivo',
-    [PaymentMethod.NEQUI_BUSINESS]: 'Nequi local',
-    [PaymentMethod.NEQUI_STAFF]: `Nequi ${preset.specialistSingular.toLowerCase()}`,
+    [PaymentMethod.NEQUI_BUSINESS]: 'Nequi del negocio',
+    [PaymentMethod.NEQUI_STAFF]: `Nequi de ${preset.specialistSingular.toLowerCase()}`,
     [PaymentMethod.WOMPI]: 'Wompi',
   };
 
-  const scopedAppointments = appointments.filter((a) =>
+  const scoped = appointments.filter((a) =>
     isOwner ? staffFilter === 'all' || a.staffId === staffFilter : a.staffId === user.id,
   );
-  const dayAppointments = scopedAppointments
+  const dayAppointments = scoped
     .filter((a) => toLocalDateKey(new Date(a.startIso)) === selectedDateKey)
-    .slice()
     .sort((a, b) => new Date(a.startIso).getTime() - new Date(b.startIso).getTime());
-
-  const dayRevenueCents = dayAppointments
+  const openOnes = dayAppointments.filter(isOpen);
+  const closedOnes = dayAppointments.filter((a) => !isOpen(a));
+  const collectedCents = closedOnes
     .filter((a) => a.status === AppointmentStatus.COMPLETED)
     .reduce((sum, a) => sum + a.totalCents, 0);
+
+  const next = selectedDateKey === todayKey ? openOnes[0] : undefined;
+  const nextLabel = next && new Date(next.startIso).getTime() <= Date.now() ? 'Ya es su hora' : 'Sigue';
   const activeStaff = roster.filter((b) => b.canAcceptAppointments);
 
-  return (
-    <section className="space-y-4 rounded-2xl border border-linea bg-panel p-4 sm:p-5" aria-label="Agenda y calendario">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-linea pb-3">
-        <div>
-          <span className="font-etiqueta text-xs tracking-widest text-acento-texto uppercase">
-            {isOwner ? 'Calendario completo del local' : `Tu calendario · ${preset.stationLabel}`}
-          </span>
-          <h2 className="font-display text-2xl text-crema uppercase sm:text-3xl">Agenda por días y cobro rápido</h2>
-        </div>
-        <span className="font-etiqueta text-xs text-suave">
-          {scopedAppointments.length} reservas en el mes
-        </span>
-      </div>
+  const renderCard = (appt: AppointmentDto, featuredLabel?: string) => (
+    <AppointmentCard
+      key={appt.id}
+      appointment={appt}
+      payLabel={payLabel[appt.paymentMethod]}
+      freeReady={loyaltyByPhone[`${appt.tenantId}:${appt.customerPhone}`]?.hasFreeReward ?? false}
+      showStaff={isOwner}
+      featuredLabel={featuredLabel}
+      onStartCheckout={onStartCheckout}
+      onUpdateStatus={onUpdateStatus}
+    />
+  );
 
-      {isOwner && activeStaff.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            aria-pressed={staffFilter === 'all'}
-            onClick={() => setStaffFilter('all')}
-            className={`min-h-[40px] shrink-0 cursor-pointer rounded-xl border px-3.5 font-etiqueta text-xs uppercase ${
-              staffFilter === 'all' ? 'border-acento bg-acento font-bold text-tinta' : 'border-linea bg-panel-2 text-suave'
-            }`}
-          >
+  return (
+    <section className="space-y-5" aria-label="Citas del día">
+      {next && renderCard(next, nextLabel)}
+      {summary}
+      <AgendaWeekStrip
+        appointments={scoped}
+        selectedDateKey={selectedDateKey}
+        todayKey={todayKey}
+        onSelectDate={setSelectedDateKey}
+      />
+
+      {isOwner && activeStaff.length > 1 && (
+        <div role="group" aria-label="Ver citas de" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          <button type="button" aria-pressed={staffFilter === 'all'} onClick={() => setStaffFilter('all')} className={choiceClass(staffFilter === 'all')}>
             Todos
           </button>
           {activeStaff.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              aria-pressed={staffFilter === b.id}
-              onClick={() => setStaffFilter(b.id)}
-              className={`min-h-[40px] shrink-0 cursor-pointer rounded-xl border px-3.5 font-etiqueta text-xs uppercase ${
-                staffFilter === b.id ? 'border-acento bg-acento font-bold text-tinta' : 'border-linea bg-panel-2 text-suave'
-              }`}
-            >
+            <button key={b.id} type="button" aria-pressed={staffFilter === b.id} onClick={() => setStaffFilter(b.id)} className={choiceClass(staffFilter === b.id)}>
               {b.fullName.split(' ')[0]}
             </button>
           ))}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[336px_minmax(0,1fr)] lg:items-start">
-        <AgendaCalendarView
-          appointments={scopedAppointments}
-          selectedDateKey={selectedDateKey}
-          todayKey={todayKey}
-          onSelectDate={setSelectedDateKey}
-        />
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="text-lg font-semibold text-crema">{formatSelectedDayHeading(selectedDateKey, todayKey)}</h2>
+        {selectedDateKey !== todayKey && dayAppointments.length > 0 && (
+          <p className="text-sm text-suave">
+            {openOnes.length} por atender
+            {collectedCents > 0 ? ` · ${formatCop(collectedCents)} cobrado` : ''}
+          </p>
+        )}
+      </div>
 
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-linea bg-panel-2 px-3.5 py-2.5">
-            <strong className="font-etiqueta text-xs tracking-wider text-crema uppercase">
-              {formatSelectedDayHeading(selectedDateKey, todayKey)}
-            </strong>
-            <span className="font-etiqueta text-xs text-suave">
-              {dayAppointments.length} {dayAppointments.length === 1 ? 'turno' : 'turnos'}
-              {dayRevenueCents > 0 ? ` · ${formatCop(dayRevenueCents)} cobrado` : ''}
-            </span>
-          </div>
-
-          {dayAppointments.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-linea-fuerte bg-panel-2 p-5 text-sm text-suave">
-              Sin citas registradas para este día. Toca cualquier fecha marcada en el calendario para ver historial o próximos turnos.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {dayAppointments.map((appt) => {
-                const open = appt.status === AppointmentStatus.PENDING || appt.status === AppointmentStatus.CONFIRMED;
-                const freeReady = loyaltyByPhone[`${appt.tenantId}:${appt.customerPhone}`]?.hasFreeReward;
-                return (
-                  <article key={appt.id} className="flex flex-col gap-3 rounded-xl border border-linea bg-panel-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-etiqueta text-sm font-bold text-acento-texto">{formatTimeFromIso(appt.startIso)}</span>
-                        <strong className="text-base text-crema">{appt.customerName}</strong>
-                        <span className={`rounded-full px-2.5 py-0.5 font-etiqueta text-[11px] uppercase ${open ? 'bg-neon-azul/15 text-neon-azul' : 'bg-panel text-suave'}`}>
-                          {STATUS_LABEL[appt.status]}
-                        </span>
-                        {open && freeReady && (
-                          <span className="rounded-full bg-acento/20 px-2.5 py-0.5 font-etiqueta text-[11px] text-acento-texto uppercase">
-                            6.° gratis listo
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-suave">
-                        {appt.serviceName} · {appt.staffName} · {formatPhoneDisplay(appt.customerPhone)}
-                      </p>
-                      <p className="font-etiqueta text-xs text-suave">
-                        {payLabel[appt.paymentMethod]} · <strong className="text-crema">{formatCop(appt.totalCents)}</strong>
-                      </p>
-                    </div>
-
-                    {open ? (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onStartCheckout(appt)}
-                          className="min-h-[44px] cursor-pointer rounded-xl bg-acento px-4 font-display text-lg tracking-wide text-tinta uppercase transition-colors hover:bg-acento-hover"
-                        >
-                          Cobrar y cerrar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void onUpdateStatus(appt.id, AppointmentStatus.NO_SHOW)}
-                          className="min-h-[44px] cursor-pointer rounded-xl border border-linea-fuerte bg-panel px-3 font-etiqueta text-xs text-suave uppercase hover:border-neon-rojo hover:text-crema"
-                        >
-                          No asistió
-                        </button>
-                      </div>
-                    ) : (
-                      appt.status === AppointmentStatus.COMPLETED &&
-                      appt.reviewToken && (
-                        <a
-                          href={`#/resena/${appt.reviewToken}`}
-                          className="inline-flex min-h-[44px] items-center rounded-xl border border-linea-fuerte bg-panel px-3 font-etiqueta text-xs text-acento-texto uppercase hover:border-acento"
-                        >
-                          Pedir reseña →
-                        </a>
-                      )
-                    )}
-                  </article>
-                );
-              })}
+      {dayAppointments.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-linea-fuerte p-6 text-center text-sm text-suave">
+          No hay citas este día. Comparte tu enlace para que tus clientes reserven solos.
+        </p>
+      ) : (
+        <>
+          {openOnes.length > (next ? 1 : 0) && (
+            <div className="space-y-2.5">
+              <h3 className="text-sm font-semibold text-suave">{next ? 'Después' : 'Por atender'}</h3>
+              <div className="grid gap-2.5 xl:grid-cols-2">
+                {openOnes.filter((a) => a !== next).map((a) => renderCard(a))}
+              </div>
             </div>
           )}
-        </div>
-      </div>
+          {closedOnes.length > 0 && (
+            <div className="space-y-2.5">
+              <h3 className="text-sm font-semibold text-suave">Terminadas</h3>
+              <div className="grid gap-2.5 xl:grid-cols-2">{closedOnes.map((a) => renderCard(a))}</div>
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }

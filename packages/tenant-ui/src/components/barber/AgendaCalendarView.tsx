@@ -66,13 +66,13 @@ export function AgendaCalendarView({
 
   return (
     <div className="space-y-3 rounded-2xl border border-linea bg-panel-2 p-3.5 sm:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label="Mes anterior"
             onClick={() => shiftMonth(-1)}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-linea-fuerte bg-panel text-sm text-crema hover:border-acento"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-linea-fuerte bg-panel text-sm text-crema hover:border-acento"
           >
             ‹
           </button>
@@ -80,20 +80,20 @@ export function AgendaCalendarView({
             type="button"
             aria-label="Mes siguiente"
             onClick={() => shiftMonth(1)}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-linea-fuerte bg-panel text-sm text-crema hover:border-acento"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-linea-fuerte bg-panel text-sm text-crema hover:border-acento"
           >
             ›
           </button>
         </div>
 
-        <h3 className="font-etiqueta text-xs font-bold tracking-wider text-crema uppercase">
+        <h3 className="min-w-0 text-center font-etiqueta text-[11px] min-[360px]:text-xs font-bold text-crema uppercase sm:tracking-wider">
           {formatMonthTitle(viewYear, viewMonth)}
         </h3>
 
         <button
           type="button"
           onClick={() => jumpTo(todayKey)}
-          className="min-h-[36px] cursor-pointer rounded-lg border border-acento/55 bg-acento/12 px-2.5 font-etiqueta text-[11px] font-bold text-acento-texto uppercase hover:bg-acento hover:text-tinta"
+          className="min-h-[42px] cursor-pointer rounded-lg border border-acento/55 bg-acento/12 px-2.5 font-etiqueta text-xs font-bold text-acento-texto uppercase hover:bg-acento hover:text-tinta"
         >
           Hoy
         </button>
@@ -101,7 +101,7 @@ export function AgendaCalendarView({
 
       <div className="grid grid-cols-7 gap-1 text-center">
         {CALENDAR_WEEKDAY_HEADERS.map((wd) => (
-          <span key={wd} className="py-1 font-etiqueta text-[10px] tracking-wider text-suave uppercase">
+          <span key={wd} className="py-1 font-etiqueta text-xs tracking-wider text-suave uppercase">
             {wd}
           </span>
         ))}
@@ -143,7 +143,7 @@ export function AgendaCalendarView({
                     />
                   )}
                   <span
-                    className={`font-etiqueta text-[9px] leading-none tabular-nums ${
+                    className={`font-etiqueta text-[11px] leading-none tabular-nums ${
                       isSelected ? 'font-bold text-tinta' : 'text-suave'
                     }`}
                   >
@@ -158,7 +158,7 @@ export function AgendaCalendarView({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linea/70 pt-2.5 text-[11px] text-suave">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linea/70 pt-2.5 text-xs text-suave">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-acento" /> Activas
@@ -176,7 +176,7 @@ export function AgendaCalendarView({
               key={quick.label}
               type="button"
               onClick={() => jumpTo(quick.key)}
-              className="cursor-pointer rounded-md border border-linea px-2 py-0.5 font-etiqueta text-[10px] uppercase hover:border-acento hover:text-crema"
+              className="min-h-[42px] cursor-pointer rounded-lg border border-linea px-3 font-etiqueta text-xs uppercase hover:border-acento hover:text-crema"
             >
               {quick.label}
             </button>
