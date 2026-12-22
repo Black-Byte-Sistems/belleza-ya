@@ -76,6 +76,7 @@ export interface AppointmentRecord {
   readonly serviceId: string;
   readonly startIso: string;
   readonly endIso: string;
+  readonly createdAtIso: string;
   status: AppointmentStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;

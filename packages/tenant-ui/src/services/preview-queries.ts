@@ -1,5 +1,6 @@
 import {
   CatalogItemType,
+  isOpenOnDate,
   type AuthSessionDto,
   type BarberRosterDto,
   type BusinessVertical,
@@ -16,6 +17,8 @@ import type { PreviewState } from './preview-seed.js';
 import { computeAvailableSlots } from './slots.js';
 
 export function getRosterForDateFromState(state: PreviewState, tenantId: string, workDate: string): BarberRosterDto[] {
+  const tenant = state.tenants.find((t) => t.id === tenantId);
+  const isOpen = tenant ? isOpenOnDate(tenant.openDaysLabel, workDate) : true;
   return state.staff
     .filter((s) => s.tenantId === tenantId)
     .map((s) => {
@@ -32,7 +35,7 @@ export function getRosterForDateFromState(state: PreviewState, tenantId: string,
         serviceCommissionBps: s.serviceCommissionBps,
         productCommissionBps: s.productCommissionBps,
         workDate,
-        isWorkingToday: ov ? ov.isWorkingToday : canAccept,
+        isWorkingToday: ov ? ov.isWorkingToday : canAccept && isOpen,
         shiftStart: ov ? ov.shiftStart : s.shiftStart,
         shiftEnd: ov ? ov.shiftEnd : s.shiftEnd,
       };

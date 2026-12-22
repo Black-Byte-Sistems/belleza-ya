@@ -1,6 +1,7 @@
 import { CatalogItemType } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
 import { computeAvailableSlots, isValidDateString } from '../domain/slots.js';
+import { releaseExpiredHolds } from './memory-holds.js';
 import {
   normalizePhone,
   requireTenantBySlug,
@@ -64,6 +65,7 @@ export function getAvailableSlotsOp(
     throw new StoreError(404, 'Service not found for this barbershop');
   }
 
+  releaseExpiredHolds(state, tenant.id, Date.now());
   const roster = resolveRoster(state, staff, params.date);
   const blocks = state.blocks.filter((b) => b.tenantId === tenant.id && b.staffId === staff.id);
   const appointments = state.appointments.filter((a) => a.tenantId === tenant.id && a.staffId === staff.id);
@@ -98,7 +100,6 @@ export function getLoyaltyByPhoneOp(
   const customer = state.customers.get(`${tenant.id}:${phone}`);
   return {
     phone,
-    customerName: customer?.fullName ?? null,
     stampsCount: customer?.stampsCount ?? 0,
     stampsThreshold: tenant.loyaltyThreshold,
     hasFreeReward: customer?.hasFreeReward ?? false,

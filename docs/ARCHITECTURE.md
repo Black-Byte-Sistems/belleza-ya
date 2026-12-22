@@ -19,11 +19,24 @@
 
 ### B. Prevención de Cruces de Horario (Race Conditions)
 * Los bloques disponibles nunca se pre-almacenan; se calculan dinámicamente (`apps/api/src/domain/slots.ts`).
+* Una hora solo se ofrece y se acepta si no ha pasado, si el negocio abre ese día y si cabe en el turno. Los días se leen de `open_days_label` con `parseOpenDays` (`packages/shared/src/open-days.ts`); si el texto no se entiende, no se cierra ningún día. Un turno guardado para una fecha (`staff_daily_rosters`) manda sobre el día cerrado.
+* Reactivar una cita cancelada vuelve a revisar cruces con citas y bloqueos.
+* Una reserva con Wompi sin pagar aparta la silla `ONLINE_PAYMENT_HOLD_MINUTES` (30) minutos. Al vencer pasa a `cancelled` en la siguiente consulta de horarios, reserva, bloqueo o panel; no requiere tarea programada.
 * Las restricciones `EXCLUDE USING gist` sobre `appointments` y `staff_blocks` garantizan a nivel de motor de base de datos que dos clientes jamás reserven la misma hora para el mismo barbero ni sobre un bloqueo manual.
 
 ### C. Webhooks de Wompi e Idempotencia
 * El frontend nunca confirma una cita pagada por su cuenta.
-* El backend verifica la firma criptográfica (`WOMPI_EVENTS_SECRET`) en `POST /api/v1/webhooks/wompi` y usa `idempotency_keys` para evitar cobros o acreditaciones duplicadas.
+* **Pendiente:** el webhook firmado `POST /api/v1/webhooks/wompi` todavía no existe. Mientras tanto, el negocio confirma el pago desde la agenda con **Ya pagó · Confirmar**.
+* `idempotency_keys` evita reservas duplicadas: el cliente reutiliza la misma llave al reintentar la misma reserva.
+
+### C2. Demo y API Real
+* La demo en el navegador (`previewStore`) solo responde cuando **no** hay `VITE_API_URL`. Con API configurada, un fallo de red se muestra como error y nunca se reemplaza por datos de muestra (`apiOrDemo` en `api-transport.ts`).
+
+### C3. Liquidación del Barbero
+* `neto = comisión de servicios + comisión de productos + propinas - Nequi personal recibido`. La propina es 100 % del barbero, y el Nequi personal la incluye.
+
+### C4. Pruebas contra PostgreSQL
+* `apps/api/tests/postgres-store.test.ts` aplica todas las migraciones en PGlite (PostgreSQL dentro de Node) y prueba reservas, caja y RLS sin Docker.
 
 ### D. Portada Pública (`apps/web`) y Galería Dolly de Especialistas (`@belleza-ya/tenant-ui`)
 * **Identidad centralizada:** `packages/shared/src/brand.ts` (`DEFAULT_BRAND_NAME = 'Trazzo'`, `DEFAULT_BRAND_DOMAIN = 'trazzo.co'`) y `apps/web/src/config/brand.ts` leen `VITE_BRAND_NAME` y `VITE_SAAS_ROOT_DOMAIN` sin textos quemados.

@@ -1,15 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type {
-  CatalogItemDto,
-  CreateCatalogItemPayload,
-  TenantBrandThemeId,
-  TenantPublicSummary,
-  UpdateCatalogItemPayload,
-  UpdateTenantSettingsPayload,
+import {
+  formatOpenDays,
+  parseOpenDays,
+  WEEKDAYS_MONDAY_FIRST,
+  type CatalogItemDto,
+  type CreateCatalogItemPayload,
+  type TenantBrandThemeId,
+  type TenantPublicSummary,
+  type UpdateCatalogItemPayload,
+  type UpdateTenantSettingsPayload,
 } from '@belleza-ya/shared';
 import type { VerticalCopyPreset } from '../../types/index.js';
 import { TenantAutomationFields } from './TenantAutomationFields.js';
 import { TenantCatalogSection } from './TenantCatalogSection.js';
+import { TenantHoursFields } from './TenantHoursFields.js';
 import { TenantShareLinkCard } from './TenantShareLinkCard.js';
 import { TenantThemePicker } from './TenantThemePicker.js';
 
@@ -22,6 +26,12 @@ interface TenantSettingsPanelProps {
   readonly onCreateCatalogItem: (item: CreateCatalogItemPayload) => Promise<void>;
   readonly onUpdateCatalogItem: (itemId: string, patch: UpdateCatalogItemPayload) => Promise<void>;
   readonly onDeleteCatalogItem: (itemId: string) => Promise<void>;
+}
+
+function readHours(tenant: TenantPublicSummary) {
+  const [openTime = '09:00', closeTime = '19:00'] = tenant.hoursLabel.split(' - ');
+  const openDays = parseOpenDays(tenant.openDaysLabel) ?? new Set(WEEKDAYS_MONDAY_FIRST.map((d) => d.day));
+  return { openDays, openTime, closeTime };
 }
 
 export function TenantSettingsPanel({
@@ -40,6 +50,7 @@ export function TenantSettingsPanel({
   const [address, setAddress] = useState(tenant.branding.customFields.direccion ?? '');
   const [nequiPhone, setNequiPhone] = useState(tenant.nequiQrPhone ?? '');
   const [themeId, setThemeId] = useState<TenantBrandThemeId>(tenant.branding.themeId);
+  const [hours, setHours] = useState(() => readHours(tenant));
   const [mapsUrl, setMapsUrl] = useState(tenant.mapsUrl ?? '');
   const [depositPercent, setDepositPercent] = useState(tenant.depositPercent);
   const [reactivationDays, setReactivationDays] = useState(tenant.reactivationDays);
@@ -57,6 +68,7 @@ export function TenantSettingsPanel({
     setAddress(tenant.branding.customFields.direccion ?? '');
     setNequiPhone(tenant.nequiQrPhone ?? '');
     setThemeId(tenant.branding.themeId);
+    setHours(readHours(tenant));
     setMapsUrl(tenant.mapsUrl ?? '');
     setDepositPercent(tenant.depositPercent);
     setReactivationDays(tenant.reactivationDays);
@@ -69,6 +81,8 @@ export function TenantSettingsPanel({
 
   const handleSaveBrand = async (ev: FormEvent<HTMLFormElement>): Promise<void> => {
     ev.preventDefault();
+    if (hours.openDays.size === 0) return setMessage('Marca al menos un día de atención.');
+    if (hours.closeTime <= hours.openTime) return setMessage('La hora de cierre debe ser posterior a la de apertura.');
     setMessage(null);
     setSaving(true);
     try {
@@ -83,6 +97,9 @@ export function TenantSettingsPanel({
       }
       await onUpdateSettings({
         businessName: businessName.trim(),
+        openDaysLabel: formatOpenDays(hours.openDays),
+        defaultOpenTime: hours.openTime,
+        defaultCloseTime: hours.closeTime,
         nequiQrPhone: nequiPhone.trim() || null,
         mapsUrl: mapsUrl.trim() || null,
         depositPercent,
@@ -96,7 +113,7 @@ export function TenantSettingsPanel({
           customFields: nextCustomFields,
         },
       });
-      setMessage('Configuración y marca guardadas en JSONB.');
+      setMessage('Cambios guardados.');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'No pudimos guardar los cambios.');
     } finally {
@@ -108,7 +125,7 @@ export function TenantSettingsPanel({
     <section className="space-y-5 rounded-2xl border border-linea bg-panel p-4 sm:p-5" aria-label="Configuración del negocio">
       <div className="border-b border-linea pb-3">
         <span className="font-etiqueta text-xs tracking-widest text-acento-texto uppercase">
-          Personalización multi-tenant · JSONB aislado
+          Tu negocio · Solo tú lo editas
         </span>
         <h2 className="font-display text-2xl text-crema uppercase sm:text-3xl">
           Configurar mi {preset.businessSingular}
@@ -141,6 +158,12 @@ export function TenantSettingsPanel({
           </label>
         </div>
 
+        <TenantHoursFields
+          openDays={hours.openDays} onOpenDaysChange={(openDays) => setHours((h) => ({ ...h, openDays }))}
+          openTime={hours.openTime} onOpenTimeChange={(openTime) => setHours((h) => ({ ...h, openTime }))}
+          closeTime={hours.closeTime} onCloseTimeChange={(closeTime) => setHours((h) => ({ ...h, closeTime }))}
+        />
+
         <TenantThemePicker themes={preset.availableThemes} selectedThemeId={themeId} onSelect={setThemeId} />
 
         <TenantAutomationFields
@@ -153,7 +176,7 @@ export function TenantSettingsPanel({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1" htmlFor="cfg-jsonb-key">
-            <span className="font-etiqueta text-xs text-suave uppercase">Campo propio JSONB (clave)</span>
+            <span className="font-etiqueta text-xs text-suave uppercase">Dato propio (nombre)</span>
             <input id="cfg-jsonb-key" name="customFieldKey" type="text" value={customNoteKey} onChange={(e) => setCustomNoteKey(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-linea-fuerte bg-panel-2 px-3 text-sm text-crema" />
           </label>
           <label className="block space-y-1" htmlFor="cfg-jsonb-val">

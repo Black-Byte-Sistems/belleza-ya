@@ -8,6 +8,7 @@ import {
 import { StoreError } from '../domain/errors.js';
 import { computeAvailableSlots, isValidDateString } from '../domain/slots.js';
 import { normalizePhone } from './memory-state.js';
+import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {
   mapBlockRow,
   mapCatalogRow,
@@ -113,6 +114,7 @@ export async function pgGetAvailableSlots(
     const service = svcRes.rows[0];
     if (!service || service.duration_minutes === null) throw new StoreError(404, 'Service not found for this barbershop');
 
+    await pgReleaseExpiredHolds(client, tenant.id);
     const roster = mapRosterRow(staffRow, tenant, params.date);
     const blkRes = await client.query<BlockRow>(
       `SELECT id, tenant_id, staff_id, reason, notes,
@@ -163,14 +165,13 @@ export async function pgGetLoyaltyByPhone(
   if (phone.length < 7) throw new StoreError(400, 'A valid phone number is required');
 
   return withTenantTx(pool, tenant.id, async (client) => {
-    const res = await client.query<{ full_name: string; stamps_count: number; has_free_reward: boolean }>(
-      `SELECT full_name, stamps_count, has_free_reward FROM customers WHERE tenant_id = $1 AND phone = $2`,
+    const res = await client.query<{ stamps_count: number; has_free_reward: boolean }>(
+      `SELECT stamps_count, has_free_reward FROM customers WHERE tenant_id = $1 AND phone = $2`,
       [tenant.id, phone],
     );
     const row = res.rows[0];
     return {
       phone,
-      customerName: row?.full_name ?? null,
       stampsCount: row?.stamps_count ?? 0,
       stampsThreshold: tenant.loyaltyThreshold,
       hasFreeReward: row?.has_free_reward ?? false,

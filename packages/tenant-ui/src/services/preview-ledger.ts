@@ -31,6 +31,7 @@ export function computeDailyCashSummary(
       completedCount: number;
       servicesCommissionCents: number;
       productsCommissionCents: number;
+      tipsCents: number;
       collectedPersonalNequiCents: number;
     }
   >();
@@ -42,6 +43,7 @@ export function computeDailyCashSummary(
       completedCount: 0,
       servicesCommissionCents: 0,
       productsCommissionCents: 0,
+      tipsCents: 0,
       collectedPersonalNequiCents: 0,
     });
   }
@@ -60,6 +62,7 @@ export function computeDailyCashSummary(
       completedCount: 0,
       servicesCommissionCents: 0,
       productsCommissionCents: 0,
+      tipsCents: 0,
       collectedPersonalNequiCents: 0,
     };
 
@@ -74,6 +77,7 @@ export function computeDailyCashSummary(
     entry.completedCount += 1;
     entry.servicesCommissionCents += svcComm;
     entry.productsCommissionCents += prodComm;
+    entry.tipsCents += appt.tipCents;
     if (appt.paymentMethod === PaymentMethod.NEQUI_STAFF) {
       entry.collectedPersonalNequiCents += gross;
     }
@@ -86,9 +90,10 @@ export function computeDailyCashSummary(
     completedCount: row.completedCount,
     servicesCommissionCents: row.servicesCommissionCents,
     productsCommissionCents: row.productsCommissionCents,
+    tipsCents: row.tipsCents,
     collectedPersonalNequiCents: row.collectedPersonalNequiCents,
     netPayoutCents:
-      row.servicesCommissionCents + row.productsCommissionCents - row.collectedPersonalNequiCents,
+      row.servicesCommissionCents + row.productsCommissionCents + row.tipsCents - row.collectedPersonalNequiCents,
   }));
 
   const totalCents = cashCents + wompiCents + nequiBusinessCents + nequiStaffCents;

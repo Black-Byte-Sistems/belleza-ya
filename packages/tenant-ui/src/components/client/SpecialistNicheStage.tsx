@@ -165,10 +165,10 @@ export function SpecialistNicheStage({
 
       <div className="niche-shelf-copy">
         <p className="niche-shelf-eyebrow">
-          {tenant.businessName} · {staff.length} en turno hoy
+          {tenant.businessName} · {staff.length} {staff.length === 1 ? 'disponible' : 'disponibles'}
         </p>
         <h1 className="niche-shelf-title">
-          {variant === 'estetica' ? 'Elige a tu especialista' : 'Elige tu silla de hoy'}
+          {variant === 'estetica' ? 'Elige a tu especialista' : 'Elige tu silla'}
         </h1>
         <p className="niche-shelf-hint">
           Toca cualquier retrato iluminado para acercar la cámara y ver su horario.

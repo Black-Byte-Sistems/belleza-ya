@@ -15,11 +15,11 @@ import type {
   UpdateExpensePayload,
   UpdateSupplyPayload,
 } from '@belleza-ya/shared';
-import { fetchApiJson, notifyApiListeners, previewStore, withApiFallback } from './api-transport.js';
+import { fetchApiJson, notifyApiListeners, previewStore, apiOrDemo } from './api-transport.js';
 
 export const internalOpsApiMethods = {
   async updateCatalogItem(session: AuthSessionDto, itemId: string, patch: UpdateCatalogItemPayload): Promise<CatalogItemDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ item: CatalogItemDto }>(`/api/v1/barber/catalog/${encodeURIComponent(itemId)}`, { method: 'PATCH', body: JSON.stringify(patch) }, session.token);
       notifyApiListeners();
       return res.item;
@@ -27,21 +27,21 @@ export const internalOpsApiMethods = {
   },
 
   async deleteCatalogItem(session: AuthSessionDto, itemId: string): Promise<void> {
-    await withApiFallback(async () => {
+    await apiOrDemo(async () => {
       await fetchApiJson(`/api/v1/barber/catalog/${encodeURIComponent(itemId)}`, { method: 'DELETE' }, session.token);
       notifyApiListeners();
     }, () => previewStore.deleteCatalogItem(session.user.tenantId, itemId));
   },
 
   async getInternalOperations(session: AuthSessionDto): Promise<InternalOperationsDto> {
-    return withApiFallback(
+    return apiOrDemo(
       () => fetchApiJson<InternalOperationsDto>('/api/v1/barber/operations', undefined, session.token),
       () => previewStore.getInternalOperations(session.user.tenantId),
     );
   },
 
   async createSupply(session: AuthSessionDto, payload: CreateSupplyPayload): Promise<TenantSupplyDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ supply: TenantSupplyDto }>('/api/v1/barber/operations/supplies', { method: 'POST', body: JSON.stringify(payload) }, session.token);
       notifyApiListeners();
       return res.supply;
@@ -49,7 +49,7 @@ export const internalOpsApiMethods = {
   },
 
   async updateSupply(session: AuthSessionDto, supplyId: string, payload: UpdateSupplyPayload): Promise<TenantSupplyDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ supply: TenantSupplyDto }>(`/api/v1/barber/operations/supplies/${encodeURIComponent(supplyId)}`, { method: 'PATCH', body: JSON.stringify(payload) }, session.token);
       notifyApiListeners();
       return res.supply;
@@ -57,7 +57,7 @@ export const internalOpsApiMethods = {
   },
 
   async adjustSupplyStock(session: AuthSessionDto, supplyId: string, delta: number): Promise<TenantSupplyDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ supply: TenantSupplyDto }>(`/api/v1/barber/operations/supplies/${encodeURIComponent(supplyId)}/adjust`, { method: 'PATCH', body: JSON.stringify({ delta }) }, session.token);
       notifyApiListeners();
       return res.supply;
@@ -65,14 +65,14 @@ export const internalOpsApiMethods = {
   },
 
   async deleteSupply(session: AuthSessionDto, supplyId: string): Promise<void> {
-    await withApiFallback(async () => {
+    await apiOrDemo(async () => {
       await fetchApiJson(`/api/v1/barber/operations/supplies/${encodeURIComponent(supplyId)}`, { method: 'DELETE' }, session.token);
       notifyApiListeners();
     }, () => previewStore.deleteSupply(session.user.tenantId, supplyId));
   },
 
   async createAsset(session: AuthSessionDto, payload: CreateAssetPayload): Promise<TenantAssetDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ asset: TenantAssetDto }>('/api/v1/barber/operations/assets', { method: 'POST', body: JSON.stringify(payload) }, session.token);
       notifyApiListeners();
       return res.asset;
@@ -80,7 +80,7 @@ export const internalOpsApiMethods = {
   },
 
   async updateAsset(session: AuthSessionDto, assetId: string, payload: UpdateAssetPayload): Promise<TenantAssetDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ asset: TenantAssetDto }>(`/api/v1/barber/operations/assets/${encodeURIComponent(assetId)}`, { method: 'PATCH', body: JSON.stringify(payload) }, session.token);
       notifyApiListeners();
       return res.asset;
@@ -88,7 +88,7 @@ export const internalOpsApiMethods = {
   },
 
   async updateAssetCondition(session: AuthSessionDto, assetId: string, condition: AssetCondition): Promise<TenantAssetDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ asset: TenantAssetDto }>(`/api/v1/barber/operations/assets/${encodeURIComponent(assetId)}/condition`, { method: 'PATCH', body: JSON.stringify({ condition }) }, session.token);
       notifyApiListeners();
       return res.asset;
@@ -96,14 +96,14 @@ export const internalOpsApiMethods = {
   },
 
   async deleteAsset(session: AuthSessionDto, assetId: string): Promise<void> {
-    await withApiFallback(async () => {
+    await apiOrDemo(async () => {
       await fetchApiJson(`/api/v1/barber/operations/assets/${encodeURIComponent(assetId)}`, { method: 'DELETE' }, session.token);
       notifyApiListeners();
     }, () => previewStore.deleteAsset(session.user.tenantId, assetId));
   },
 
   async createExpense(session: AuthSessionDto, payload: CreateExpensePayload): Promise<TenantExpenseDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ expense: TenantExpenseDto }>('/api/v1/barber/operations/expenses', { method: 'POST', body: JSON.stringify(payload) }, session.token);
       notifyApiListeners();
       return res.expense;
@@ -111,7 +111,7 @@ export const internalOpsApiMethods = {
   },
 
   async updateExpense(session: AuthSessionDto, expenseId: string, payload: UpdateExpensePayload): Promise<TenantExpenseDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ expense: TenantExpenseDto }>(`/api/v1/barber/operations/expenses/${encodeURIComponent(expenseId)}`, { method: 'PATCH', body: JSON.stringify(payload) }, session.token);
       notifyApiListeners();
       return res.expense;
@@ -119,7 +119,7 @@ export const internalOpsApiMethods = {
   },
 
   async updateExpenseStatus(session: AuthSessionDto, expenseId: string, status: ExpenseStatus): Promise<TenantExpenseDto> {
-    return withApiFallback(async () => {
+    return apiOrDemo(async () => {
       const res = await fetchApiJson<{ expense: TenantExpenseDto }>(`/api/v1/barber/operations/expenses/${encodeURIComponent(expenseId)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, session.token);
       notifyApiListeners();
       return res.expense;
@@ -127,7 +127,7 @@ export const internalOpsApiMethods = {
   },
 
   async deleteExpense(session: AuthSessionDto, expenseId: string): Promise<void> {
-    await withApiFallback(async () => {
+    await apiOrDemo(async () => {
       await fetchApiJson(`/api/v1/barber/operations/expenses/${encodeURIComponent(expenseId)}`, { method: 'DELETE' }, session.token);
       notifyApiListeners();
     }, () => previewStore.deleteExpense(session.user.tenantId, expenseId));

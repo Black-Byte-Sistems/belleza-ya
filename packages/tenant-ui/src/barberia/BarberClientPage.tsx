@@ -1,5 +1,6 @@
 import { BookingSummarySidebar } from '../components/client/BookingSummarySidebar.js';
 import { ProductCatalogDrawer } from '../components/client/ProductCatalogDrawer.js';
+import { ServiceUnavailable } from '../components/client/ServiceUnavailable.js';
 import { TenantProductStorefront } from '../components/client/TenantProductStorefront.js';
 import { useBookingFlow } from '../hooks/useBookingFlow.js';
 import type { VerticalCopyPreset } from '../types/index.js';
@@ -31,10 +32,18 @@ export function BarberClientPage({ preset, routeSlug, onNavigate }: BarberClient
     window.location.hash = hash;
   };
 
+  if (flow.loadError?.unavailable) {
+    return (
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+        <ServiceUnavailable message={flow.loadError.message} onRetry={flow.retryLoad} />
+      </main>
+    );
+  }
+
   if (flow.loadError) {
     return (
       <BarberMissingTenant
-        loadError={flow.loadError}
+        loadError={flow.loadError.message}
         routeSlug={routeSlug}
         defaultRouteHash={preset.clientRouteHash}
         onNavigateHash={navigateHash}
@@ -134,7 +143,7 @@ export function BarberClientPage({ preset, routeSlug, onNavigate }: BarberClient
                     preset={preset} days={flow.days} selectedDate={flow.selectedDate}
                     onSelectDate={(d) => { flow.setSelectedDate(d); flow.setSelectedSlot(null); }}
                     slots={flow.slots} selectedSlot={flow.selectedSlot} onSelectSlot={flow.setSelectedSlot}
-                    loadingSlots={flow.loadingSlots}
+                    loadingSlots={flow.loadingSlots} slotsError={flow.slotsError}
                     onContinue={() => flow.advanceWithCurtain(`Turno ${flow.selectedSlot?.label ?? ''}`, 4)}
                   />
                 )}

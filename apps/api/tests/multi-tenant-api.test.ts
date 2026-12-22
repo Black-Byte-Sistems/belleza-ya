@@ -3,12 +3,12 @@ import type { Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { BusinessVertical, PaymentMethod, ScheduleBlockReason, type AppointmentDto, type StaffBlockDto, type TenantPublicSummary } from '@belleza-ya/shared';
 import type { AvailableSlotsResponseDto, BarberDashboardDto, CompleteAppointmentResult, LoyaltyLookupDto, TenantDetailsDto } from '../src/infrastructure/store-port.js';
-import { apiJson, bookSlot, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
+import { apiJson, bookSlot, futureWeekday, loginStaff, startTestServer, stopTestServer } from './api-test-helpers.js';
 
 describe('Multi-tenant Belleza-Ya API integration', () => {
   let server: Server;
   let baseUrl: string;
-  const workDate = '2026-12-07';
+  const workDate = futureWeekday(3);
 
   before(async () => {
     const started = await startTestServer();
@@ -173,7 +173,7 @@ describe('Multi-tenant Belleza-Ya API integration', () => {
     assert.equal(ownerDash.body.cashSummary.nequiStaffCents, 50_000_00);
     assert.equal(ownerDash.body.cashSummary.tipsCents, 5_000_00);
     assert.equal(ownerDash.body.lowStockProducts.some((p) => p.name === 'Pomada' && p.stockQuantity === 1), true);
-    assert.equal(ownerDash.body.cashSummary.byBarber.find((b) => b.staffId === andres.id)?.netPayoutCents, 14_500_00);
+    assert.equal(ownerDash.body.cashSummary.byBarber.find((b) => b.staffId === andres.id)?.netPayoutCents, 19_500_00);
     assert.equal(ownerDash.body.loyaltyByPhone[`${esquina.body.tenant.id}:${phone}`]?.stampsCount, 0);
 
     const extraBooking = await bookSlot(baseUrl, 'barberia-la-esquina', {

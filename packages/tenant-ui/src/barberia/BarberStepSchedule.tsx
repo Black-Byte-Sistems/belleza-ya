@@ -11,6 +11,7 @@ interface BarberStepScheduleProps {
   readonly selectedSlot: TimeSlotDto | null;
   readonly onSelectSlot: (slot: TimeSlotDto) => void;
   readonly loadingSlots: boolean;
+  readonly slotsError: string | null;
   readonly onContinue: () => void;
 }
 
@@ -23,6 +24,7 @@ export function BarberStepSchedule({
   selectedSlot,
   onSelectSlot,
   loadingSlots,
+  slotsError,
   onContinue,
 }: BarberStepScheduleProps) {
   const freeCount = slots.filter((s) => s.available).length;
@@ -70,6 +72,8 @@ export function BarberStepSchedule({
           <p className="rounded-xl border border-linea bg-panel-2 p-4 text-sm text-suave">
             Buscando horas libres sin cruces...
           </p>
+        ) : slotsError ? (
+          <p role="alert" className="rounded-xl border border-neon-rojo/50 bg-panel-2 p-4 text-sm text-crema">{slotsError}</p>
         ) : slots.length === 0 ? (
           <p className="rounded-xl border border-dashed border-linea-fuerte bg-panel-2 p-4 text-sm text-suave">
             Este {preset.specialistSingular.toLowerCase()} no tiene turno este día. Prueba otra fecha arriba.

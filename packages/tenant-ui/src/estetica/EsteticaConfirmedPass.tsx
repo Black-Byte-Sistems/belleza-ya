@@ -1,7 +1,7 @@
-import { PaymentMethod, type TenantPublicSummary } from '@belleza-ya/shared';
+import { AppointmentStatus, ONLINE_PAYMENT_HOLD_MINUTES, PaymentMethod, type TenantPublicSummary } from '@belleza-ya/shared';
 import { LoyaltyCard } from '../components/shared/LoyaltyCard.js';
 import { NequiQrPreview } from '../components/shared/NequiQrPreview.js';
-import { buildWhatsappUrl, formatCop, formatPhoneDisplay, resolveMapsLink } from '../services/format.js';
+import { buildWhatsappUrl, formatBookingCode, formatCop, formatPhoneDisplay, resolveMapsLink } from '../services/format.js';
 import type { BookingReceipt, VerticalCopyPreset } from '../types/index.js';
 import { AtelierCornerSprig, AtelierDiamondDivider } from './AtelierOrnament.js';
 import { formatEditorialTime, getFirstName } from './atelierFormat.js';
@@ -20,6 +20,8 @@ export function EsteticaConfirmedPass({
   onBookAnother,
 }: EsteticaConfirmedPassProps) {
   const { appointment, loyalty, tenantName, nequiQrPhone } = receipt;
+  const bookingCode = formatBookingCode(appointment.id);
+  const awaitingPayment = appointment.status === AppointmentStatus.PENDING;
   const firstName = getFirstName(appointment.customerName);
   const address = tenant.branding.customFields['direccion'];
   const mapsLink = resolveMapsLink(tenant.mapsUrl, address);
@@ -31,7 +33,7 @@ export function EsteticaConfirmedPass({
   };
   const whatsappUrl = buildWhatsappUrl(
     tenant.nequiQrPhone,
-    `Hola ${tenantName}, confirmé mi cita #${appointment.id} para ${appointment.serviceName} a las ${formatEditorialTime(appointment.startIso)}.`,
+    `Hola ${tenantName}, confirmé mi cita #${bookingCode} para ${appointment.serviceName} a las ${formatEditorialTime(appointment.startIso)}.`,
   );
 
   return (
@@ -42,10 +44,10 @@ export function EsteticaConfirmedPass({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="rounded-full bg-acento px-3.5 py-1 font-etiqueta text-[11px] font-bold text-tinta uppercase">
-            Cita confirmada
+            {awaitingPayment ? 'Falta tu pago' : 'Cita confirmada'}
           </span>
           <span className="font-etiqueta text-xs text-suave tabular-nums">
-            Código #{appointment.id}
+            Código #{bookingCode}
           </span>
         </div>
 
@@ -53,7 +55,9 @@ export function EsteticaConfirmedPass({
           ¡Cita reservada, {firstName}!
         </h2>
         <p className="mt-1 text-sm text-suave">
-          Te esperamos en {tenantName}{address ? ` · ${address}` : ''}.
+          {awaitingPayment
+            ? `Guardamos tu hora ${ONLINE_PAYMENT_HOLD_MINUTES} minutos. Se confirma cuando ${tenantName} reciba tu pago.`
+            : `Te esperamos en ${tenantName}${address ? ` · ${address}` : ''}.`}
         </p>
 
         <AtelierDiamondDivider className="my-5" />

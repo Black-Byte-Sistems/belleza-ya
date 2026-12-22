@@ -27,6 +27,7 @@ export function CashSummaryPanel({ preset, user, summary, products }: CashSummar
     : [
         { label: 'Comisión servicios', value: myRow?.servicesCommissionCents ?? 0 },
         { label: 'Comisión productos', value: myRow?.productsCommissionCents ?? 0 },
+        { label: 'Propinas (100 % tuyas)', value: myRow?.tipsCents ?? 0 },
         { label: '− Nequi personal', value: myRow?.collectedPersonalNequiCents ?? 0 },
         { label: 'Neto a recibir', value: myRow?.netPayoutCents ?? 0, highlight: true },
       ];
@@ -62,13 +63,14 @@ export function CashSummaryPanel({ preset, user, summary, products }: CashSummar
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-linea">
-        <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[620px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-linea bg-panel-2 font-etiqueta text-[11px] text-suave uppercase">
               <th className="px-3.5 py-2.5">{preset.specialistSingular}</th>
               <th className="px-3 py-2.5">Atendidos</th>
               <th className="px-3 py-2.5">Servicios</th>
               <th className="px-3 py-2.5">Productos</th>
+              <th className="px-3 py-2.5">Propinas</th>
               <th className="px-3 py-2.5">− Nequi personal</th>
               <th className="px-3.5 py-2.5 text-right">Neto</th>
             </tr>
@@ -80,6 +82,7 @@ export function CashSummaryPanel({ preset, user, summary, products }: CashSummar
                 <td className="px-3 py-3 font-etiqueta text-xs text-suave">{row.completedCount}</td>
                 <td className="px-3 py-3 font-etiqueta text-xs text-crema">{formatCop(row.servicesCommissionCents)}</td>
                 <td className="px-3 py-3 font-etiqueta text-xs text-crema">{formatCop(row.productsCommissionCents)}</td>
+                <td className="px-3 py-3 font-etiqueta text-xs text-crema">{formatCop(row.tipsCents)}</td>
                 <td className="px-3 py-3 font-etiqueta text-xs text-neon-rojo">
                   {row.collectedPersonalNequiCents > 0 ? `−${formatCop(row.collectedPersonalNequiCents)}` : '$0'}
                 </td>

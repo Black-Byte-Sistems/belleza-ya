@@ -83,6 +83,11 @@ export function addMinutesIso(startIso: string, minutes: number): string {
   return new Date(ms).toISOString();
 }
 
+/** Short code a client can read aloud; the full id stays internal. */
+export function formatBookingCode(appointmentId: string): string {
+  return appointmentId.replace(/-/g, '').slice(-6).toUpperCase();
+}
+
 export function getBusinessMonogram(name: string): string {
   const words = name
     .replace(/&/g, ' ')
