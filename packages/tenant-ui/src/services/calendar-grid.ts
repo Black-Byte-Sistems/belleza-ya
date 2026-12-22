@@ -37,6 +37,13 @@ export function shiftDateKey(baseDateKey: string, daysOffset: number): string {
   return toLocalDateKey(d);
 }
 
+/** Monday-to-Sunday date keys of the week that contains the given day. */
+export function buildWeek(dateKey: string): readonly string[] {
+  const { year, monthIndex, day } = parseDateKeyParts(dateKey);
+  const mondayOffset = (new Date(year, monthIndex, day, 12).getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => shiftDateKey(dateKey, i - mondayOffset));
+}
+
 export function buildMonthGrid(year: number, monthIndex: number): readonly CalendarDayCell[] {
   const firstDay = new Date(year, monthIndex, 1);
   const mondayOffset = (firstDay.getDay() + 6) % 7;

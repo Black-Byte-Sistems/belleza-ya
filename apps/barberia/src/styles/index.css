@@ -53,6 +53,8 @@
   --color-ticket-line: #d6cfc2;
 }
 
+html { color-scheme: dark; }
+
 html, body {
   overflow-x: clip;
   background-color: var(--color-canvas);
@@ -60,6 +62,8 @@ html, body {
   font-family: var(--font-cuerpo);
   -webkit-font-smoothing: antialiased;
 }
+
+.panel-title { text-transform: uppercase; }
 
 :focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 
@@ -77,6 +81,16 @@ html, body {
     ),
     linear-gradient(180deg, #131215 0%, #0b0c10 52%, #110e0c 100%);
   background-attachment: fixed;
+}
+
+/* Panel: superficie lisa de trabajo; el fondo con textura queda solo para la reserva. */
+.panel-surface {
+  --color-canvas: #121316;
+  --color-panel: #1b1d22;
+  --color-panel-2: #24272e;
+  --color-linea: #31353e;
+  --color-linea-fuerte: #5b6272;
+  background-color: var(--color-canvas);
 }
 
 .street-chamfer {

@@ -35,7 +35,7 @@ export function BarberConfirmedPass({
 
   const paymentLabels: Record<PaymentMethod, string> = {
     [PaymentMethod.CASH]: 'Efectivo en el local',
-    [PaymentMethod.NEQUI_BUSINESS]: 'Nequi con QR',
+    [PaymentMethod.NEQUI_BUSINESS]: 'Nequi del negocio',
     [PaymentMethod.NEQUI_STAFF]: `Nequi ${preset.specialistSingular.toLowerCase()}`,
     [PaymentMethod.WOMPI]: 'Wompi en línea',
   };

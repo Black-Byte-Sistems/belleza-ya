@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BTN_DANGER, BTN_QUIET } from './panel-ui.js';
 
 interface ConfirmDeleteButtonProps {
   readonly itemLabel: string;
@@ -24,15 +25,15 @@ export function ConfirmDeleteButton({ itemLabel, disabled = false, onConfirm }: 
               setConfirming(false);
             });
           }}
-          className="min-h-[42px] cursor-pointer rounded-lg border border-neon-rojo bg-neon-rojo px-2.5 font-etiqueta text-xs font-bold text-white uppercase disabled:opacity-50"
+          className={BTN_DANGER}
         >
-          {busy ? '...' : 'Sí, quitar'}
+          {busy ? 'Quitando...' : 'Sí, quitar'}
         </button>
         <button
           type="button"
           disabled={busy}
           onClick={() => setConfirming(false)}
-          className="min-h-[42px] cursor-pointer rounded-lg border border-linea-fuerte bg-panel px-2 font-etiqueta text-xs text-suave uppercase hover:text-crema"
+          className={BTN_QUIET}
         >
           No
         </button>
@@ -46,7 +47,7 @@ export function ConfirmDeleteButton({ itemLabel, disabled = false, onConfirm }: 
       disabled={disabled}
       aria-label={`Quitar ${itemLabel}`}
       onClick={() => setConfirming(true)}
-      className="min-h-[42px] cursor-pointer rounded-lg border border-linea bg-panel px-2.5 font-etiqueta text-xs text-suave uppercase transition-colors hover:border-neon-rojo hover:text-neon-rojo disabled:opacity-50"
+      className={`${BTN_QUIET} hover:text-neon-rojo`}
     >
       Quitar
     </button>

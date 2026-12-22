@@ -26,6 +26,11 @@
   font: 400 16px/1.55 var(--body);
   color: rgba(241, 238, 232, 0.72);
 }
+.hs-close-demos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .forma {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;

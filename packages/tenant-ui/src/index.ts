@@ -16,7 +16,8 @@ export { detectDevicePlatform, resolveInstallTargets, describePlatformLabel, typ
 export { computeNicheCameraTransform, IDENTITY_CAMERA, type CameraTransform, type RectBox } from './hooks/useNicheCamera.js';
 export { SpecialistNicheStage } from './components/client/SpecialistNicheStage.js';
 export { TenantProductStorefront } from './components/client/TenantProductStorefront.js';
-export { buildMonthGrid, shiftDateKey, formatSelectedDayHeading } from './services/calendar-grid.js';
+export { getPanelSections, resolvePanelView } from './services/panel-nav.js';
+export { buildMonthGrid, buildWeek, shiftDateKey, formatSelectedDayHeading } from './services/calendar-grid.js';
 export { MaintenanceScreen } from './components/shared/MaintenanceScreen.js';
 export { useMaintenanceGate } from './hooks/useMaintenanceGate.js';
 export { setAppBaseUrl, getAppBaseUrl, resolvePublicAssetUrl, stripAppBasePath } from './services/asset-url.js';

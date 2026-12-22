@@ -8,6 +8,7 @@ import {
 } from '@belleza-ya/shared';
 import { formatCop } from '../../services/format.js';
 import type { CheckoutInput, VerticalCopyPreset } from '../../types/index.js';
+import { BTN_PRIMARY, BTN_QUIET } from './panel-ui.js';
 import { CheckoutExtrasAndTip } from './CheckoutExtrasAndTip.js';
 
 interface CheckoutDrawerProps {
@@ -105,15 +106,15 @@ export function CheckoutDrawer({
       >
         <div className="flex items-start justify-between gap-3 border-b border-linea pb-3">
           <div>
-            <span className="font-etiqueta text-xs text-acento-texto uppercase">Cobrar y cerrar</span>
-            <h3 id="checkout-title" className="font-display text-3xl text-crema uppercase">
-              {appointment.customerName} · {appointment.serviceName}
+            <p className="text-sm text-suave">{appointment.serviceName}</p>
+            <h3 id="checkout-title" className="panel-title font-display text-3xl leading-tight text-crema">
+              Cobrar a {appointment.customerName}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] cursor-pointer rounded-xl border border-linea-fuerte px-3 font-etiqueta text-xs text-suave uppercase hover:text-crema"
+            className={BTN_QUIET}
           >
             Cerrar
           </button>
@@ -121,10 +122,29 @@ export function CheckoutDrawer({
 
         {loyalty?.hasFreeReward && (
           <label htmlFor="checkout-redeem-reward" className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-acento bg-acento/15 p-3.5">
-            <span className="text-sm font-semibold text-crema">Cliente con 5/5 sellos · Aplicar 6.º servicio gratis</span>
+            <span className="text-sm font-semibold text-crema">Completó sus 5 visitas: este servicio va gratis</span>
             <input id="checkout-redeem-reward" name="applyFreeReward" type="checkbox" checked={applyFreeReward} onChange={(e) => setApplyFreeReward(e.target.checked)} className="h-5 w-5 accent-acento" />
           </label>
         )}
+
+        <div className="space-y-2">
+          <p className="text-base font-semibold text-crema">¿Cómo pagó?</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {payMethods.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={paymentMethod === m.id}
+                onClick={() => setPaymentMethod(m.id)}
+                className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-left text-sm font-semibold ${
+                  paymentMethod === m.id ? 'border-acento bg-acento text-tinta' : 'border-linea bg-panel-2 text-crema'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <CheckoutExtrasAndTip
           products={products}
@@ -134,39 +154,20 @@ export function CheckoutDrawer({
           onChangeTip={setTipCents}
         />
 
-        <div className="space-y-2">
-          <p className="font-etiqueta text-xs text-suave uppercase">Medio de pago final</p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {payMethods.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={paymentMethod === m.id}
-                onClick={() => setPaymentMethod(m.id)}
-                className={`min-h-[44px] cursor-pointer rounded-xl border px-3 text-left text-xs font-semibold ${
-                  paymentMethod === m.id ? 'border-neon-azul bg-neon-azul/15 text-crema' : 'border-linea bg-panel-2 text-suave'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {error && <p role="alert" className="rounded-xl border border-neon-rojo/60 bg-neon-rojo/15 p-3 text-sm text-crema">{error}</p>}
 
-        <div className="flex items-center justify-between border-t border-linea pt-3">
+        <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-linea-fuerte bg-panel px-5 py-4">
           <div>
-            <p className="font-etiqueta text-xs text-suave uppercase">Total a cobrar</p>
-            <p className="font-display text-3xl text-acento-texto">{formatCop(grandTotal)}</p>
+            <p className="text-sm text-suave">Total</p>
+            <p className="font-display text-3xl text-acento-texto lining-nums">{formatCop(grandTotal)}</p>
           </div>
           <button
             type="button"
             disabled={saving}
             onClick={() => void handleConfirm()}
-            className="min-h-[48px] cursor-pointer rounded-xl bg-acento px-5 font-display text-xl tracking-wide text-tinta uppercase hover:bg-acento-hover disabled:opacity-50"
+            className={BTN_PRIMARY}
           >
-            {saving ? 'Cerrando...' : 'Confirmar cobro y cerrar'}
+            {saving ? 'Guardando...' : 'Confirmar cobro'}
           </button>
         </div>
       </div>

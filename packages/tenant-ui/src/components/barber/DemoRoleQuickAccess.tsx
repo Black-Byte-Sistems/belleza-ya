@@ -121,7 +121,7 @@ export function DemoRoleSwitchButton({
       type="button"
       disabled={switching}
       onClick={() => onSwitch(target)}
-      className="min-h-[44px] cursor-pointer rounded-xl border border-acento/60 bg-acento/12 px-3.5 font-etiqueta text-xs text-acento-texto uppercase transition-colors hover:bg-acento hover:text-tinta disabled:opacity-60"
+      className="min-h-[44px] cursor-pointer font-semibold text-crema underline underline-offset-4 disabled:opacity-60"
     >
       {switching ? 'Cambiando...' : label}
     </button>

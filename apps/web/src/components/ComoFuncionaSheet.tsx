@@ -1,5 +1,3 @@
-import { BARBER_DISPLAY_HOST } from '../config/brand.js';
-
 export function ComoFuncionaSheet() {
   return (
     <section className="hs-steps" id="como-funciona" aria-labelledby="t-pasos">
@@ -45,7 +43,7 @@ export function ComoFuncionaSheet() {
           </div>
           <div className="hs-step-preview" aria-hidden="true">
             <div className="hs-mini-bar">
-              <span>{BARBER_DISPLAY_HOST}</span>
+              <span>Barbería La Esquina</span>
               <span>Sin contraseña</span>
             </div>
             <div className="hs-slot-chips">
