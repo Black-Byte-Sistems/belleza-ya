@@ -11,6 +11,7 @@ import type {
   InternalOperationsDto,
   LoyaltyState,
   PaymentMethod,
+  ProductLine,
   ScheduleBlockReason,
   StaffBlockDto,
   TenantBrandThemeId,
@@ -79,6 +80,8 @@ export interface BookingInput {
   readonly customerPhone: string;
   readonly customerEmail?: string | null;
   readonly paymentMethod: PaymentMethod;
+  /** Products the client wants set aside for the visit. */
+  readonly products?: readonly ProductLine[];
   readonly consentAccepted: boolean;
   readonly _hp_website: string;
 }
@@ -122,6 +125,9 @@ export interface CheckoutInput {
   readonly tipCents: number;
   readonly paymentMethod: PaymentMethod;
   readonly applyFreeReward: boolean;
+  /** Whoever charges confirms the booking deposit really arrived. */
+  readonly depositReceived: boolean;
+  readonly chargedById: string;
 }
 
 export interface StatusUpdateInput {
@@ -138,7 +144,14 @@ export interface LoginInput {
 
 export type BookingStep = 1 | 2 | 3 | 4;
 
+export interface WorkspaceViewer {
+  readonly role: UserRole;
+  readonly canAcceptAppointments: boolean;
+}
+
 export interface BarberWorkspaceData {
+  /** Current permissions, which the owner may have changed since login. */
+  readonly viewer: WorkspaceViewer;
   readonly tenant: TenantPublicSummary;
   readonly roster: readonly BarberRosterDto[];
   readonly services: readonly CatalogItemDto[];

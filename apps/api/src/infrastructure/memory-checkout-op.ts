@@ -6,7 +6,8 @@ import {
   InventoryMovementType,
   PaymentMethod,
   PaymentStatus,
-  UserRole,
+  applyDeposit,
+  canManageShop,
 } from '@belleza-ya/shared';
 import { generateReviewToken } from '../domain/automations.js';
 import { calculateCommissionSnapshot } from '../domain/commission.js';
@@ -20,6 +21,7 @@ import {
   type CatalogRecord,
   type MemoryState,
 } from './memory-state.js';
+import { releaseProducts } from './memory-reservations.js';
 import type { CompleteAppointmentInput, CompleteAppointmentResult } from './store-port.js';
 
 const VALID_PAYMENT_METHODS = new Set<string>(Object.values(PaymentMethod));
@@ -33,7 +35,7 @@ export function completeAppointmentOp(
     (a) => a.id === input.appointmentId && a.tenantId === input.tenantId,
   );
   if (!appt) throw new StoreError(404, 'Appointment not found');
-  if (input.actorRole !== UserRole.OWNER && appt.staffId !== input.actorUserId) {
+  if (!canManageShop(input.actorRole) && appt.staffId !== input.actorUserId) {
     throw new StoreError(403, 'Not authorized to complete another barber appointment');
   }
   if (appt.status !== AppointmentStatus.PENDING && appt.status !== AppointmentStatus.CONFIRMED) {
@@ -50,6 +52,8 @@ export function completeAppointmentOp(
     throw new StoreError(400, 'Wompi checkout is not enabled for this barbershop');
   }
 
+  // The list sent at checkout is final: reserved products left out of it go back to stock.
+  const reserved = new Map(appt.reservedProducts.map((line) => [line.productId, line]));
   const productQuantities = new Map<string, { record: CatalogRecord; quantity: number }>();
   for (const productId of input.extraProductIds) {
     const existing = productQuantities.get(productId);
@@ -67,7 +71,7 @@ export function completeAppointmentOp(
     productQuantities.set(productId, { record: product, quantity: 1 });
   }
   for (const { record, quantity } of productQuantities.values()) {
-    if (record.stockQuantity < quantity) {
+    if (record.stockQuantity + (reserved.get(record.id)?.quantity ?? 0) < quantity) {
       throw new StoreError(409, `Insufficient stock for ${record.name}`);
     }
   }
@@ -102,6 +106,7 @@ export function completeAppointmentOp(
     barber.serviceCommissionBps,
   );
 
+  releaseProducts(state, appt, input.actorUserId);
   let extrasTotalCents = 0;
   let productsCommissionCents = 0;
   const touchedProducts: CatalogRecord[] = [];
@@ -117,7 +122,7 @@ export function completeAppointmentOp(
       reason: `Appointment ${appt.id} checkout`,
       createdBy: input.actorUserId,
     });
-    const lineTotal = record.salePriceCents * quantity;
+    const lineTotal = (reserved.get(record.id)?.unitSaleCents ?? record.salePriceCents) * quantity;
     extrasTotalCents += lineTotal;
     productsCommissionCents += calculateCommissionSnapshot(
       lineTotal,
@@ -136,7 +141,9 @@ export function completeAppointmentOp(
 
   const totalCents = servicePriceCents + extrasTotalCents + input.tipCents;
   const reviewToken = tenant.reviewsEnabled ? generateReviewToken() : null;
+  const depositApplied = applyDeposit(appt, totalCents, input.depositReceived ?? false);
   appt.status = AppointmentStatus.COMPLETED;
+  appt.depositApplied = depositApplied;
   appt.paymentMethod = paymentMethod;
   appt.paymentStatus = PaymentStatus.PAID;
   appt.servicePriceCents = servicePriceCents;
@@ -145,6 +152,7 @@ export function completeAppointmentOp(
   appt.totalCents = totalCents;
   appt.freeRewardApplied = input.redeemFreeReward;
   appt.reviewToken = reviewToken;
+  appt.chargedByUserId = input.actorUserId;
 
   if (reviewToken) {
     state.automationLogs.push({
@@ -164,9 +172,10 @@ export function completeAppointmentOp(
   state.invoices.push({
     workDate: toCoDateString(appt.startIso),
     staffId: barber.id,
-    collectedByStaffId: paymentMethod === PaymentMethod.NEQUI_STAFF ? barber.id : null,
+    collectedByStaffId: [paymentMethod, depositApplied?.method].includes(PaymentMethod.NEQUI_STAFF) ? barber.id : null,
     paymentMethod,
     totalCents,
+    depositApplied,
     tipCents: input.tipCents,
     servicesCommissionCents: serviceComm.staffCommissionCents,
     productsCommissionCents,

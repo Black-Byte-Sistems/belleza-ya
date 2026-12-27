@@ -29,8 +29,10 @@ import {
   pgCreateBlock,
   pgDeleteBlock,
   pgGetBarberDashboard,
+  pgGetStaffAccess,
   pgUpdateRoster,
   pgUpdateStaffProfile,
+  pgUpdateStaffRole,
 } from './postgres-barber.js';
 import { pgBookAppointment } from './postgres-booking.js';
 import { pgCompleteAppointment, pgUpdateAppointmentStatus } from './postgres-checkout.js';
@@ -54,9 +56,11 @@ import type {
   CreateBlockInput,
   IBarberStore,
   LoyaltyLookupDto,
+  StaffAccess,
   TenantDetailsDto,
   UpdateRosterInput,
   UpdateStaffProfileInput,
+  UpdateStaffRoleInput,
 } from './store-port.js';
 
 /**
@@ -109,14 +113,23 @@ export class PostgresStore implements IBarberStore {
     return pgAuthenticateStaff(this.pool, input);
   }
 
-  getBarberDashboard(params: {
+  getStaffAccess(tenantId: string, userId: string): Promise<StaffAccess | null> {
+    return pgGetStaffAccess(this.pool, tenantId, userId);
+  }
+
+  updateStaffRole(input: UpdateStaffRoleInput): Promise<BarberRosterDto> {
+    return pgUpdateStaffRole(this.pool, input);
+  }
+
+  async getBarberDashboard(params: {
     readonly tenantId: string;
     readonly actorUserId: string;
     readonly actorRole: UserRole;
     readonly date: string;
     readonly scope?: 'day' | 'month';
   }): Promise<BarberDashboardDto> {
-    return pgGetBarberDashboard(this.pool, params);
+    const dashboard = await pgGetBarberDashboard(this.pool, params);
+    return { ...dashboard, reviewsSummary: await pgGetTenantReviews(this.pool, dashboard.tenant.slug) };
   }
 
   updateRoster(input: UpdateRosterInput): Promise<BarberRosterDto> {

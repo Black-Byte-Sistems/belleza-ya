@@ -15,6 +15,7 @@ import { createBarberRouter } from './routes-barber.js';
 import { createInternalOpsRouter } from './routes-internal-ops.js';
 import { createOwnerSettingsRouter } from './routes-owner-settings.js';
 import { createPublicRouter } from './routes-public.js';
+import { createTeamRouter } from './routes-team.js';
 import {
   createIpRateLimiter,
   createSecurityHeadersMiddleware,
@@ -91,6 +92,7 @@ export function createApiApp(
   app.use(createBarberRouter(store, config.jwtSecret, config.jwtTtlSeconds, authRateLimiter));
   app.use(createOwnerSettingsRouter(store, config.jwtSecret));
   app.use(createInternalOpsRouter(store, config.jwtSecret));
+  app.use(createTeamRouter(store, config.jwtSecret));
 
   app.use(notFoundHandler);
   app.use(globalErrorHandler);

@@ -9,9 +9,11 @@ import type {
   ClientReviewDto,
   CreateCatalogItemPayload,
   CreateClientReviewPayload,
+  DelegableRole,
   DailyCashSummaryDto,
   LoyaltyState,
   PaymentMethod,
+  ProductLine,
   ReviewPromptDetailsDto,
   ScheduleBlockReason,
   StaffBlockDto,
@@ -56,6 +58,7 @@ export interface BookAppointmentInput {
   readonly policyVersion: string;
   readonly acceptedIp: string;
   readonly idempotencyKey: string | null;
+  readonly products?: readonly ProductLine[];
 }
 
 export interface BookAppointmentResult {
@@ -71,7 +74,20 @@ export interface AuthenticateStaffInput {
   readonly password: string;
 }
 
+export interface StaffAccess {
+  readonly role: UserRole;
+  readonly canAcceptAppointments: boolean;
+}
+
+export interface UpdateStaffRoleInput {
+  readonly tenantId: string;
+  readonly staffId: string;
+  readonly role: DelegableRole;
+}
+
 export interface BarberDashboardDto {
+  /** Current permissions of whoever asked; they may have changed since login. */
+  readonly viewer: StaffAccess;
   readonly date: string;
   readonly tenant: TenantPublicSummary;
   readonly barbers: readonly BarberRosterDto[];
@@ -125,6 +141,8 @@ export interface CompleteAppointmentInput {
   readonly tipCents: number;
   readonly paymentMethod?: PaymentMethod;
   readonly redeemFreeReward: boolean;
+  /** The person charging confirms the booking deposit really arrived. */
+  readonly depositReceived?: boolean;
 }
 
 export interface CompleteAppointmentResult {
@@ -146,6 +164,9 @@ export interface IBarberStore {
   getLoyaltyByPhone(tenantSlug: string, phone: string): Promise<LoyaltyLookupDto>;
   bookAppointment(input: BookAppointmentInput): Promise<BookAppointmentResult>;
   authenticateStaff(input: AuthenticateStaffInput): Promise<AuthSessionUser | null>;
+  /** Null when the account no longer exists or was deactivated. */
+  getStaffAccess(tenantId: string, userId: string): Promise<StaffAccess | null>;
+  updateStaffRole(input: UpdateStaffRoleInput): Promise<BarberRosterDto>;
   getBarberDashboard(params: {
     readonly tenantId: string;
     readonly actorUserId: string;

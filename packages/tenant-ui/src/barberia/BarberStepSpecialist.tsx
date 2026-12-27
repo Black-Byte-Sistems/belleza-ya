@@ -25,7 +25,7 @@ export function BarberStepSpecialist({
 }: BarberStepSpecialistProps) {
   const mapsLink = resolveMapsLink(tenant.mapsUrl, tenant.branding.customFields.direccion);
   const waUrl = buildWhatsappUrl(
-    tenant.nequiQrPhone,
+    tenant.whatsappPhone,
     `Hola ${tenant.businessName}, quiero consultar disponibilidad para un turno.`,
   );
 

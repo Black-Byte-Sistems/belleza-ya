@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { CatalogItemDto } from '@belleza-ya/shared';
+import { MAX_UNITS_PER_PRODUCT, type CatalogItemDto } from '@belleza-ya/shared';
 
 export interface SelectedProductLine {
   readonly product: CatalogItemDto;
@@ -17,17 +17,22 @@ export interface ProductBagController {
   readonly clearBag: () => void;
 }
 
+function maxUnits(product: CatalogItemDto): number {
+  return Math.min(product.stockQuantity, MAX_UNITS_PER_PRODUCT);
+}
+
 export function useProductBag(products: readonly CatalogItemDto[]): ProductBagController {
-  const [bag, setBag] = useState<Readonly<Record<string, number>>>({});
+  const [requested, setBag] = useState<Readonly<Record<string, number>>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const selectedLines = useMemo<readonly SelectedProductLine[]>(
     () =>
       products
-        .map((product) => ({ product, qty: bag[product.id] ?? 0 }))
+        .map((product) => ({ product, qty: Math.min(requested[product.id] ?? 0, maxUnits(product)) }))
         .filter((line) => line.qty > 0),
-    [products, bag],
+    [products, requested],
   );
+  const bag = useMemo(() => Object.fromEntries(selectedLines.map((line) => [line.product.id, line.qty])), [selectedLines]);
 
   const totalCount = useMemo(
     () => selectedLines.reduce((acc, line) => acc + line.qty, 0),
@@ -42,7 +47,7 @@ export function useProductBag(products: readonly CatalogItemDto[]): ProductBagCo
   const adjustQty = useCallback((product: CatalogItemDto, delta: number): void => {
     setBag((prev) => {
       const current = prev[product.id] ?? 0;
-      const next = Math.max(0, Math.min(product.stockQuantity, current + delta));
+      const next = Math.max(0, Math.min(maxUnits(product), current + delta));
       if (next === 0) {
         const clone = { ...prev };
         delete clone[product.id];

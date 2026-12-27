@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UserRole, type AuthSessionDto, type BusinessVertical } from '@belleza-ya/shared';
+import type { AuthSessionDto, BusinessVertical } from '@belleza-ya/shared';
 import { isSessionExpired } from '../services/api-errors.js';
 import { apiClient } from '../services/api-client.js';
 import type { BarberWorkspaceData, DataSourceMode } from '../types/index.js';
@@ -19,6 +19,10 @@ function loadSavedSession(vertical: BusinessVertical): AuthSessionDto | null {
   }
 }
 
+function saveSession(vertical: BusinessVertical, session: AuthSessionDto): void {
+  try { window.sessionStorage.setItem(storageKeyFor(vertical), JSON.stringify(session)); } catch { /* ignore */ }
+}
+
 export function useBarberWorkspace(vertical: BusinessVertical) {
   const [session, setSession] = useState<AuthSessionDto | null>(() => loadSavedSession(vertical));
   const [workspace, setWorkspace] = useState<BarberWorkspaceData | null>(null);
@@ -26,9 +30,14 @@ export function useBarberWorkspace(vertical: BusinessVertical) {
   const [mode, setMode] = useState<DataSourceMode>(() => apiClient.getSourceMode());
 
   const refreshWorkspace = useCallback(async (auth: AuthSessionDto) => {
-    const staffFilter = auth.user.role === UserRole.OWNER ? undefined : auth.user.id;
     try {
-      setWorkspace(await apiClient.getWorkspace(auth, staffFilter));
+      const data = await apiClient.getWorkspace(auth);
+      setWorkspace(data);
+      if (data.viewer.role !== auth.user.role) {
+        const updated = { ...auth, user: { ...auth.user, ...data.viewer } };
+        setSession(updated);
+        saveSession(vertical, updated);
+      }
       setMode(apiClient.getSourceMode());
       setNotice(null);
     } catch (err) {
@@ -67,7 +76,7 @@ export function useBarberWorkspace(vertical: BusinessVertical) {
   const authenticate = (next: AuthSessionDto): void => {
     setNotice(null);
     setSession(next);
-    try { window.sessionStorage.setItem(storageKeyFor(vertical), JSON.stringify(next)); } catch { /* ignore */ }
+    saveSession(vertical, next);
   };
 
   const logout = (): void => {

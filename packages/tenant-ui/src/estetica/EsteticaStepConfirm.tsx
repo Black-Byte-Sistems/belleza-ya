@@ -94,7 +94,7 @@ export function EsteticaStepConfirm(p: EsteticaStepConfirmProps) {
             />
           </label>
           <label className="block space-y-1.5 sm:col-span-2" htmlFor="estetica-email">
-            <span className="font-etiqueta text-xs text-suave uppercase">Tu correo (opcional · recordatorios 24h y 2h)</span>
+            <span className="font-etiqueta text-xs text-suave uppercase">Tu correo (opcional)</span>
             <input
               id="estetica-email"
               name="customerEmail"

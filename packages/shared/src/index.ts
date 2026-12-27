@@ -6,3 +6,6 @@ export * from './internal-ops.js';
 export * from './maintenance.js';
 export * from './open-days.js';
 export * from './booking-policy.js';
+export * from './permissions.js';
+export * from './visibility.js';
+export * from './payments.js';

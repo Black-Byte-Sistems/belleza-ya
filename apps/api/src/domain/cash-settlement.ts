@@ -1,7 +1,9 @@
 import {
   PaymentMethod,
+  splitPayment,
   type BarberCommissionLedgerDto,
   type DailyCashSummaryDto,
+  type PaymentPart,
 } from '@belleza-ya/shared';
 
 export interface CashSettlementBarber {
@@ -15,6 +17,7 @@ export interface CompletedInvoiceSummary {
   readonly collectedByStaffId: string | null;
   readonly paymentMethod: PaymentMethod;
   readonly totalCents: number;
+  readonly depositApplied?: PaymentPart | null;
   readonly tipCents: number;
   readonly servicesCommissionCents: number;
   readonly productsCommissionCents: number;
@@ -66,10 +69,14 @@ export function computeDailyCashSummary(
     tipsCents += inv.tipCents;
     totalCents += inv.totalCents;
 
-    if (inv.paymentMethod === PaymentMethod.CASH) cashCents += inv.totalCents;
-    else if (inv.paymentMethod === PaymentMethod.WOMPI) wompiCents += inv.totalCents;
-    else if (inv.paymentMethod === PaymentMethod.NEQUI_BUSINESS) nequiBusinessCents += inv.totalCents;
-    else if (inv.paymentMethod === PaymentMethod.NEQUI_STAFF) nequiStaffCents += inv.totalCents;
+    let toPersonalNequiCents = 0;
+    for (const { method, cents } of splitPayment(inv)) {
+      if (method === PaymentMethod.CASH) cashCents += cents;
+      else if (method === PaymentMethod.WOMPI) wompiCents += cents;
+      else if (method === PaymentMethod.NEQUI_BUSINESS) nequiBusinessCents += cents;
+      else if (method === PaymentMethod.NEQUI_STAFF) toPersonalNequiCents += cents;
+    }
+    nequiStaffCents += toPersonalNequiCents;
 
     const barberLedger = ledgers.get(inv.staffId);
     if (barberLedger) {
@@ -79,11 +86,11 @@ export function computeDailyCashSummary(
       barberLedger.tipsCents += inv.tipCents;
     }
 
-    if (inv.paymentMethod === PaymentMethod.NEQUI_STAFF) {
+    if (toPersonalNequiCents > 0) {
       const collectorId = inv.collectedByStaffId ?? inv.staffId;
       const collectorLedger = ledgers.get(collectorId);
       if (collectorLedger) {
-        collectorLedger.collectedPersonalNequiCents += inv.totalCents;
+        collectorLedger.collectedPersonalNequiCents += toPersonalNequiCents;
       }
     }
   }

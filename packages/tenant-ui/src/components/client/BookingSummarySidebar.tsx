@@ -134,7 +134,7 @@ export function BookingSummarySidebar({
         </div>
         {totalCount > 0 && (
           <p className="t-side-foot-note">
-            Los productos se apartan para entregar y pagar en el local junto a tu cita.
+            Al confirmar tu cita te apartamos los productos. Los pagas en el local.
           </p>
         )}
       </div>

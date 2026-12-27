@@ -100,6 +100,15 @@ export function applyTenantSettingsPatch(
     nequiQrPhone = cleanPhone.length > 0 ? cleanPhone.slice(0, 24) : null;
   }
 
+  let whatsappPhone = current.whatsappPhone;
+  if (patch.whatsappPhone !== undefined) {
+    const digits = patch.whatsappPhone?.replace(/\D/g, '') ?? '';
+    if (digits && (digits.length < 10 || digits.length > 15)) {
+      throw new StoreError(400, 'whatsappPhone must have between 10 and 15 digits');
+    }
+    whatsappPhone = digits || null;
+  }
+
   let loyaltyThreshold = current.loyaltyThreshold;
   if (patch.loyaltyThreshold !== undefined) {
     if (!Number.isInteger(patch.loyaltyThreshold) || patch.loyaltyThreshold < 1 || patch.loyaltyThreshold > 20) {
@@ -155,6 +164,7 @@ export function applyTenantSettingsPatch(
       openDaysLabel,
       hoursLabel: `${openTime.slice(0, 5)} - ${closeTime.slice(0, 5)}`,
       nequiQrPhone,
+      whatsappPhone,
       loyaltyThreshold,
       depositPercent,
       mapsUrl,

@@ -4,6 +4,8 @@ import {
   ExpenseCategory,
   ExpenseStatus,
   UserRole,
+  canSeeIncome,
+  keepSuppliesOnly,
 } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
@@ -52,29 +54,33 @@ function parseExpenseBody(body: Record<string, unknown>) {
 
 export function createInternalOpsRouter(store: IBarberStore, jwtSecret: string): Router {
   const router = Router();
-  const ownerOnly = [createRequireAuth(jwtSecret), requireRole(UserRole.OWNER)] as const;
+  const requireAuth = createRequireAuth(jwtSecret, store);
+  const ownerOnly = [requireAuth, requireRole(UserRole.OWNER)] as const;
+  const shopManagers = [requireAuth, requireRole(UserRole.OWNER, UserRole.MANAGER)] as const;
 
-  router.get('/api/v1/barber/operations', ...ownerOnly, async (_req, res) => {
+  router.get('/api/v1/barber/operations', ...shopManagers, async (_req, res) => {
     try {
-      res.status(200).json(await store.internalOps.getOperations(getAuthContext(res).tenantId));
+      const auth = getAuthContext(res);
+      const operations = await store.internalOps.getOperations(auth.tenantId);
+      res.status(200).json(canSeeIncome(auth.role) ? operations : keepSuppliesOnly(operations));
     } catch (err) { handleRouteError(res, err); }
   });
 
-  router.post('/api/v1/barber/operations/supplies', ...ownerOnly, async (req, res) => {
+  router.post('/api/v1/barber/operations/supplies', ...shopManagers, async (req, res) => {
     try {
       const supply = await store.internalOps.createSupply(getAuthContext(res).tenantId, parseSupplyBody(readBodyRecord(req)));
       res.status(201).json({ supply });
     } catch (err) { handleRouteError(res, err); }
   });
 
-  router.patch('/api/v1/barber/operations/supplies/:id', ...ownerOnly, async (req, res) => {
+  router.patch('/api/v1/barber/operations/supplies/:id', ...shopManagers, async (req, res) => {
     try {
       const supply = await store.internalOps.updateSupply(getAuthContext(res).tenantId, readRouteParam(req, 'id'), parseSupplyBody(readBodyRecord(req)));
       res.status(200).json({ supply });
     } catch (err) { handleRouteError(res, err); }
   });
 
-  router.patch('/api/v1/barber/operations/supplies/:id/adjust', ...ownerOnly, async (req, res) => {
+  router.patch('/api/v1/barber/operations/supplies/:id/adjust', ...shopManagers, async (req, res) => {
     try {
       const body = readBodyRecord(req);
       if (typeof body.delta !== 'number') throw new StoreError(400, 'delta is required');
@@ -83,7 +89,7 @@ export function createInternalOpsRouter(store: IBarberStore, jwtSecret: string):
     } catch (err) { handleRouteError(res, err); }
   });
 
-  router.delete('/api/v1/barber/operations/supplies/:id', ...ownerOnly, async (req, res) => {
+  router.delete('/api/v1/barber/operations/supplies/:id', ...shopManagers, async (req, res) => {
     try {
       res.status(200).json(await store.internalOps.deleteSupply(getAuthContext(res).tenantId, readRouteParam(req, 'id')));
     } catch (err) { handleRouteError(res, err); }

@@ -146,12 +146,18 @@ export function toAppointmentDto(state: MemoryState, appt: AppointmentRecord): A
     paymentStatus: appt.paymentStatus,
     servicePriceCents: appt.servicePriceCents,
     depositCents: appt.depositCents,
-    balanceDueCents: Math.max(0, appt.totalCents - appt.depositCents),
+    balanceDueCents: appt.status === AppointmentStatus.COMPLETED ? 0 : Math.max(0, appt.totalCents - appt.depositCents),
     extrasTotalCents: appt.extrasTotalCents,
     tipCents: appt.tipCents,
     totalCents: appt.totalCents,
     freeRewardApplied: appt.freeRewardApplied,
     reviewToken: appt.reviewToken,
+    reservedProducts: appt.reservedProducts,
+    depositApplied: appt.depositApplied ?? null,
+    chargedByName:
+      appt.chargedByUserId && appt.chargedByUserId !== appt.staffId
+        ? (state.staff.find((s) => s.id === appt.chargedByUserId)?.fullName ?? null)
+        : null,
   };
 }
 

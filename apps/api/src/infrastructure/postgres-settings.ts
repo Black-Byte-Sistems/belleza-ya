@@ -33,7 +33,8 @@ export async function pgUpdateTenantSettings(
            reminders_enabled = $10,
            reviews_enabled = $11,
            reactivation_days = $12,
-           branding_json = $13::jsonb
+           branding_json = $13::jsonb,
+           whatsapp_phone = $14
        WHERE id = $1`,
       [
         params.tenantId,
@@ -49,6 +50,7 @@ export async function pgUpdateTenantSettings(
         next.reviewsEnabled,
         next.reactivationDays,
         JSON.stringify(next.branding),
+        next.whatsappPhone,
       ],
     );
     return next;

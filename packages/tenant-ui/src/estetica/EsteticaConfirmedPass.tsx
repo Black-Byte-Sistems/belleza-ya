@@ -1,4 +1,5 @@
 import { AppointmentStatus, ONLINE_PAYMENT_HOLD_MINUTES, PaymentMethod, type TenantPublicSummary } from '@belleza-ya/shared';
+import { ReservedProductsNote } from '../components/client/ReservedProductsNote.js';
 import { LoyaltyCard } from '../components/shared/LoyaltyCard.js';
 import { NequiQrPreview } from '../components/shared/NequiQrPreview.js';
 import { buildWhatsappUrl, formatBookingCode, formatCop, formatPhoneDisplay, resolveMapsLink } from '../services/format.js';
@@ -32,7 +33,7 @@ export function EsteticaConfirmedPass({
     [PaymentMethod.WOMPI]: 'Wompi (pago en línea)',
   };
   const whatsappUrl = buildWhatsappUrl(
-    tenant.nequiQrPhone,
+    tenant.whatsappPhone,
     `Hola ${tenantName}, confirmé mi cita #${bookingCode} para ${appointment.serviceName} a las ${formatEditorialTime(appointment.startIso)}.`,
   );
 
@@ -80,7 +81,7 @@ export function EsteticaConfirmedPass({
           <div>
             <dt className="font-etiqueta text-xs text-suave uppercase">Valor estimado</dt>
             <dd className="font-semibold text-crema tabular-nums">
-              {formatCop(appointment.totalCents)}
+              {formatCop(appointment.servicePriceCents)}
               {appointment.depositCents > 0 ? ` (Anticipo ${formatCop(appointment.depositCents)})` : ''}
             </dd>
           </div>
@@ -94,6 +95,8 @@ export function EsteticaConfirmedPass({
           </div>
         </dl>
       </div>
+
+      <ReservedProductsNote appointment={appointment} />
 
       {appointment.paymentMethod === PaymentMethod.NEQUI_BUSINESS && (
         <NequiQrPreview phone={nequiQrPhone} businessName={tenantName} specialistLabel={preset.specialistSingular} />

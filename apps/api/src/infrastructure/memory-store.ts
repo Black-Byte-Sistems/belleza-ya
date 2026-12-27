@@ -35,7 +35,9 @@ import {
   updateAppointmentStatusOp,
   updateCatalogItemOp,
   updateRosterOp,
+  getStaffAccessOp,
   updateStaffProfileOp,
+  updateStaffRoleOp,
   updateTenantSettingsOp,
 } from './memory-barber-ops.js';
 import {
@@ -58,9 +60,11 @@ import type {
   CreateBlockInput,
   IBarberStore,
   LoyaltyLookupDto,
+  StaffAccess,
   TenantDetailsDto,
   UpdateRosterInput,
   UpdateStaffProfileInput,
+  UpdateStaffRoleInput,
 } from './store-port.js';
 
 /**
@@ -104,6 +108,14 @@ export class MemoryStore implements IBarberStore {
 
   async authenticateStaff(input: AuthenticateStaffInput): Promise<AuthSessionUser | null> {
     return authenticateStaffOp(this.state, input);
+  }
+
+  async getStaffAccess(tenantId: string, userId: string): Promise<StaffAccess | null> {
+    return getStaffAccessOp(this.state, tenantId, userId);
+  }
+
+  async updateStaffRole(input: UpdateStaffRoleInput): Promise<BarberRosterDto> {
+    return updateStaffRoleOp(this.state, input);
   }
 
   async getBarberDashboard(params: {

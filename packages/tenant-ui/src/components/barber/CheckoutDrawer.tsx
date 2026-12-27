@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
+  AppointmentStatus,
   PaymentMethod,
   type AppointmentDto,
   type CatalogItemDto,
   type LoyaltyState,
   type TenantPublicSummary,
 } from '@belleza-ya/shared';
+import { buildCheckoutProducts } from '../../services/checkout-products.js';
 import { formatCop } from '../../services/format.js';
 import type { CheckoutInput, VerticalCopyPreset } from '../../types/index.js';
 import { BTN_PRIMARY, BTN_QUIET } from './panel-ui.js';
@@ -14,6 +16,7 @@ import { CheckoutExtrasAndTip } from './CheckoutExtrasAndTip.js';
 interface CheckoutDrawerProps {
   readonly preset: VerticalCopyPreset;
   readonly tenant: TenantPublicSummary;
+  readonly userId: string;
   readonly appointment: AppointmentDto | null;
   readonly products: readonly CatalogItemDto[];
   readonly loyalty: LoyaltyState | null;
@@ -24,8 +27,9 @@ interface CheckoutDrawerProps {
 export function CheckoutDrawer({
   preset,
   tenant,
+  userId,
   appointment,
-  products,
+  products: catalog,
   loyalty,
   onClose,
   onConfirm,
@@ -34,15 +38,18 @@ export function CheckoutDrawer({
   const [tipCents, setTipCents] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
   const [applyFreeReward, setApplyFreeReward] = useState(false);
+  const [depositReceived, setDepositReceived] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!appointment) return;
-    setQuantities({});
+    setQuantities(Object.fromEntries((appointment.reservedProducts ?? []).map((line) => [line.productId, line.quantity])));
     setTipCents(0);
     setError(null);
     setPaymentMethod(appointment.paymentMethod);
+    // Wompi bookings are confirmed only after the payment; a Nequi transfer has to be checked by a person.
+    setDepositReceived(appointment.paymentMethod === PaymentMethod.WOMPI && appointment.status === AppointmentStatus.CONFIRMED);
     setApplyFreeReward(Boolean(loyalty?.hasFreeReward));
   }, [appointment, loyalty?.hasFreeReward]);
 
@@ -57,8 +64,12 @@ export function CheckoutDrawer({
 
   if (!appointment) return null;
 
+  const products = buildCheckoutProducts(catalog, appointment);
   const extrasCents = products.reduce((sum, p) => sum + (quantities[p.id] ?? 0) * p.salePriceCents, 0);
   const grandTotal = (applyFreeReward ? 0 : appointment.servicePriceCents) + extrasCents + tipCents;
+
+  const paidBefore = depositReceived ? appointment.depositCents : 0;
+  const dueCents = grandTotal - paidBefore;
 
   const payMethods: { id: PaymentMethod; label: string }[] = [
     { id: PaymentMethod.CASH, label: 'Efectivo' },
@@ -87,6 +98,8 @@ export function CheckoutDrawer({
         tipCents,
         paymentMethod,
         applyFreeReward,
+        depositReceived,
+        chargedById: userId,
       });
       onClose();
     } catch (err) {
@@ -127,8 +140,18 @@ export function CheckoutDrawer({
           </label>
         )}
 
+        {appointment.depositCents > 0 && (
+          <label htmlFor="checkout-deposit" className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-linea-fuerte bg-panel-2 p-3.5">
+            <span className="text-sm text-crema">
+              <span className="block font-semibold">Ya pagó el anticipo de {formatCop(appointment.depositCents)}</span>
+              <span className="text-suave">Márcalo solo si la plata ya llegó.</span>
+            </span>
+            <input id="checkout-deposit" name="depositReceived" type="checkbox" checked={depositReceived} onChange={(e) => setDepositReceived(e.target.checked)} className="h-5 w-5 shrink-0 accent-acento" />
+          </label>
+        )}
+
         <div className="space-y-2">
-          <p className="text-base font-semibold text-crema">¿Cómo pagó?</p>
+          <p className="text-base font-semibold text-crema">{paidBefore > 0 ? '¿Cómo pagó lo que faltaba?' : '¿Cómo pagó?'}</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {payMethods.map((m) => (
               <button
@@ -148,6 +171,7 @@ export function CheckoutDrawer({
 
         <CheckoutExtrasAndTip
           products={products}
+          hasReserved={(appointment.reservedProducts ?? []).length > 0}
           quantities={quantities}
           tipCents={tipCents}
           onAdjustQty={adjustQty}
@@ -158,8 +182,9 @@ export function CheckoutDrawer({
 
         <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-linea-fuerte bg-panel px-5 py-4">
           <div>
-            <p className="text-sm text-suave">Total</p>
-            <p className="font-display text-3xl text-acento-texto lining-nums">{formatCop(grandTotal)}</p>
+            <p className="text-sm text-suave">{dueCents < 0 ? 'Devuélvele del anticipo' : paidBefore > 0 ? 'Falta por cobrar' : 'Total'}</p>
+            <p className="font-display text-3xl text-acento-texto lining-nums">{formatCop(Math.abs(dueCents))}</p>
+            {paidBefore > 0 && <p className="text-sm text-suave">Total de la visita: {formatCop(grandTotal)}</p>}
           </div>
           <button
             type="button"

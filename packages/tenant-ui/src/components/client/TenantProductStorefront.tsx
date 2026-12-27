@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { CatalogItemDto, TenantPublicSummary } from '@belleza-ya/shared';
 import type { ProductBagController } from '../../hooks/useProductBag.js';
 import { resolvePublicAssetUrl } from '../../services/asset-url.js';
-import { formatCop, normalizePhone } from '../../services/format.js';
+import { buildWhatsappUrl, formatCop } from '../../services/format.js';
 import { classifyProduct, ProductGlyph } from './ProductCategoryGlyph.js';
 
 interface TenantProductStorefrontProps {
@@ -23,7 +23,6 @@ export function TenantProductStorefront({
   onDoneInDrawer,
 }: TenantProductStorefrontProps) {
   const [activeCategory, setActiveCategory] = useState<string>('Todos');
-  const [copiedNotice, setCopiedNotice] = useState(false);
 
   const categories = useMemo(() => {
     const set = new Set<string>(['Todos']);
@@ -47,16 +46,7 @@ export function TenantProductStorefront({
     return `Hola ${tenant.businessName}, quiero apartar estos productos de su tienda:\n${items}\nTotal estimado: ${formatCop(totalCents)}`;
   };
 
-  const whatsappDigits = normalizePhone(tenant.nequiQrPhone ?? '');
-  const whatsappUrl =
-    whatsappDigits.length >= 10 && totalCount > 0
-      ? `https://wa.me/57${whatsappDigits.slice(-10)}?text=${encodeURIComponent(buildOrderSummary())}`
-      : null;
-
-  const handleCopyFallback = (): void => {
-    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(buildOrderSummary());
-    setCopiedNotice(true);
-  };
+  const whatsappUrl = totalCount > 0 ? buildWhatsappUrl(tenant.whatsappPhone, buildOrderSummary()) : null;
 
   return (
     <section
@@ -71,8 +61,8 @@ export function TenantProductStorefront({
           </h2>
           <p className="t-shop-sub">
             {variant === 'estetica'
-              ? 'Suma perfumes, cremas, aceites o kits a tu visita o apártalos para recoger hoy.'
-              : 'Suma perfumes, gorras, ceras o cremas a tu cita o apártalos directo en el local.'}
+              ? 'Suma perfumes, cremas, aceites o kits a tu visita: te los apartamos al confirmar tu cita.'
+              : 'Suma perfumes, gorras, ceras o cremas: te los apartamos al confirmar tu cita.'}
           </p>
         </div>
 
@@ -114,7 +104,6 @@ export function TenantProductStorefront({
                   </div>
                 )}
 
-                <span className="t-shop-cat-pill">{meta.label}</span>
                 <span className={`t-shop-stock-pill${soldOut ? ' is-out' : product.lowStockAlert ? ' is-low' : ''}`}>
                   {soldOut
                     ? 'Agotado'
@@ -133,10 +122,7 @@ export function TenantProductStorefront({
                       type="button"
                       disabled={soldOut}
                       className="t-shop-add"
-                      onClick={() => {
-                        setCopiedNotice(false);
-                        adjustQty(product, 1);
-                      }}
+                      onClick={() => adjustQty(product, 1)}
                     >
                       {soldOut ? 'Sin stock' : '+ Añadir'}
                     </button>
@@ -170,6 +156,7 @@ export function TenantProductStorefront({
               {totalCount} {totalCount === 1 ? 'producto en tu bolsa' : 'productos en tu bolsa'}
             </span>
             <strong className="t-shop-bag-total">{formatCop(totalCents)}</strong>
+            <p className="text-sm text-suave">Los apartamos al confirmar tu cita.</p>
           </div>
 
           <div className="t-shop-bag-actions">
@@ -184,11 +171,7 @@ export function TenantProductStorefront({
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="t-shop-order">
                 Apartar por WhatsApp →
               </a>
-            ) : (
-              <button type="button" className="t-shop-order" onClick={handleCopyFallback}>
-                {copiedNotice ? 'Pedido copiado ✓' : 'Copiar pedido →'}
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
       )}

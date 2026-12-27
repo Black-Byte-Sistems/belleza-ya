@@ -5,7 +5,9 @@ import type {
   ClientReviewDto,
   InventoryMovementType,
   PaymentMethod,
+  PaymentPart,
   PaymentStatus,
+  ReservedProductDto,
   StaffBlockDto,
   TenantAssetDto,
   TenantExpenseDto,
@@ -22,7 +24,7 @@ export interface StaffRecord {
   readonly fullName: string;
   readonly email: string;
   readonly passwordHash: string;
-  readonly role: UserRole;
+  role: UserRole;
   specialty?: string | null;
   avatarUrl?: string | null;
   canAcceptAppointments: boolean;
@@ -65,6 +67,8 @@ export interface RosterOverride {
   readonly shiftEnd: string;
 }
 
+export type ReservedProductRecord = ReservedProductDto;
+
 export interface AppointmentRecord {
   readonly id: string;
   readonly tenantId: string;
@@ -77,6 +81,9 @@ export interface AppointmentRecord {
   readonly startIso: string;
   readonly endIso: string;
   readonly createdAtIso: string;
+  readonly reservedProducts: readonly ReservedProductRecord[];
+  chargedByUserId: string | null;
+  depositApplied?: PaymentPart | null;
   status: AppointmentStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -98,7 +105,7 @@ export interface InventoryMovementRecord {
   readonly movementType: InventoryMovementType;
   readonly quantityDelta: number;
   readonly reason: string;
-  readonly createdBy: string;
+  readonly createdBy: string | null;
 }
 
 export interface ConsentLogRecord {

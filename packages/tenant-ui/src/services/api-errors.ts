@@ -17,8 +17,14 @@ const KNOWN_MESSAGES: Readonly<Record<string, string>> = {
   'This appointment was already reviewed': 'Esta visita ya tiene una reseña.',
   'Review link is invalid or expired': 'Este enlace de reseña no existe o ya caducó.',
   'Disposable email domains are not allowed': 'Usa un correo permanente o deja el campo vacío.',
+  'Product not found': 'Uno de los productos ya no está a la venta. Quítalo e intenta de nuevo.',
+  'Too many products in one booking': 'Son demasiados productos para una sola reserva.',
+  'whatsappPhone must have between 10 and 15 digits': 'El WhatsApp debe tener 10 dígitos.',
+  'The owner role cannot be changed': 'El permiso del dueño no se puede cambiar.',
   'Invalid email format': 'Revisa el formato de tu correo o déjalo vacío.',
 };
+
+const OUT_OF_STOCK = /^Insufficient stock for (.+)$/;
 
 const STATUS_MESSAGES: Readonly<Record<number, string>> = {
   400: 'Revisa los datos e intenta de nuevo.',
@@ -39,14 +45,18 @@ export class ApiNetworkError extends Error {
 
 export class ApiHttpError extends Error {
   readonly status: number;
+  readonly outOfStock: boolean;
   constructor(status: number, serverMessage?: string) {
     super(describeApiError(status, serverMessage));
     this.name = 'ApiHttpError';
     this.status = status;
+    this.outOfStock = OUT_OF_STOCK.test(serverMessage ?? '');
   }
 }
 
 export function describeApiError(status: number, serverMessage?: string): string {
+  const missing = serverMessage?.match(OUT_OF_STOCK)?.[1];
+  if (missing) return `Ya no hay suficiente ${missing}. Ajusta la cantidad e intenta de nuevo.`;
   const known = serverMessage ? KNOWN_MESSAGES[serverMessage] : undefined;
   return known ?? STATUS_MESSAGES[status] ?? 'El servicio tuvo un problema. Intenta de nuevo en un momento.';
 }
@@ -54,6 +64,10 @@ export function describeApiError(status: number, serverMessage?: string): string
 /** True when the business may exist but the service could not answer. */
 export function isServiceUnavailable(err: unknown): boolean {
   return err instanceof ApiNetworkError || (err instanceof ApiHttpError && err.status >= 500);
+}
+
+export function isOutOfStock(err: unknown): boolean {
+  return err instanceof ApiHttpError && err.outOfStock;
 }
 
 export function isSessionExpired(err: unknown): boolean {

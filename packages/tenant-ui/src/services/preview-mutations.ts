@@ -1,5 +1,6 @@
 import {
   AppointmentStatus,
+  applyDeposit,
   CatalogItemType,
   PaymentMethod,
   PaymentStatus,
@@ -12,14 +13,19 @@ import {
 } from '@belleza-ya/shared';
 import type { BookingInput, BookingReceipt, CheckoutInput, StatusUpdateInput } from '../types/index.js';
 import { computeDepositPreview, normalizePhone } from './format.js';
+import { returnToStock, takeFromStock } from './preview-reservations.js';
 import type { PreviewState } from './preview-seed.js';
+
+function isActive({ status }: Pick<AppointmentDto, 'status'>): boolean {
+  return status === AppointmentStatus.PENDING || status === AppointmentStatus.CONFIRMED;
+}
 
 function hasActiveBooking(state: PreviewState, staffId: string, startMs: number, endMs: number, ignoredId?: string): boolean {
   return state.appointments.some(
     (a) =>
       a.staffId === staffId &&
       a.id !== ignoredId &&
-      (a.status === AppointmentStatus.PENDING || a.status === AppointmentStatus.CONFIRMED) &&
+      isActive(a) &&
       startMs < new Date(a.endIso).getTime() &&
       new Date(a.startIso).getTime() < endMs,
   );
@@ -33,7 +39,13 @@ export function applyStatusMutation(state: PreviewState, input: StatusUpdateInpu
   if (input.status === AppointmentStatus.CONFIRMED && hasActiveBooking(state, appt.staffId, startMs, endMs, appt.id)) {
     throw new Error('Esa hora ya está ocupada. Elige otra.');
   }
-  return { ...state, appointments: state.appointments.map((a) => (a.id === appt.id ? { ...a, status: input.status } : a)) };
+  const products = appt.reservedProducts ?? [];
+  const wasActive = isActive(appt);
+  const willBeActive = isActive(input);
+  let { catalog } = state;
+  if (wasActive && !willBeActive) catalog = returnToStock(catalog, products);
+  if (!wasActive && willBeActive) catalog = takeFromStock(catalog, products);
+  return { ...state, catalog, appointments: state.appointments.map((a) => (a.id === appt.id ? { ...a, status: input.status } : a)) };
 }
 
 export function applyBookingMutation(
@@ -58,6 +70,12 @@ export function applyBookingMutation(
     tenant.depositPercent,
     input.paymentMethod,
   );
+  const catalog = takeFromStock(state.catalog, input.products ?? []);
+  const reservedProducts = (input.products ?? []).flatMap(({ productId, quantity }) => {
+    const product = state.catalog.find((c) => c.id === productId && c.tenantId === tenant.id);
+    return product ? [{ productId, quantity, name: product.name, unitSaleCents: product.salePriceCents }] : [];
+  });
+  const productsCents = reservedProducts.reduce((sum, p) => sum + p.unitSaleCents * p.quantity, 0);
   const appt: AppointmentDto = {
     id: `a-${Date.now().toString(36)}`,
     tenantId: tenant.id,
@@ -75,10 +93,11 @@ export function applyBookingMutation(
     paymentStatus: PaymentStatus.PENDING,
     servicePriceCents: service.salePriceCents,
     depositCents,
-    balanceDueCents,
-    extrasTotalCents: 0,
+    balanceDueCents: balanceDueCents + productsCents,
+    extrasTotalCents: productsCents,
     tipCents: 0,
-    totalCents: service.salePriceCents,
+    totalCents: service.salePriceCents + productsCents,
+    reservedProducts,
     freeRewardApplied: false,
     reviewToken: null,
   };
@@ -90,7 +109,7 @@ export function applyBookingMutation(
   };
 
   return {
-    nextState: { ...state, appointments: [...state.appointments, appt] },
+    nextState: { ...state, catalog, appointments: [...state.appointments, appt] },
     receipt: { appointment: appt, loyalty, tenantName: tenant.businessName, nequiQrPhone: tenant.nequiQrPhone },
   };
 }
@@ -101,19 +120,20 @@ export function applyCheckoutMutation(
 ): { readonly nextState: PreviewState; readonly appointment: AppointmentDto } {
   const appt = state.appointments.find((a) => a.id === input.appointmentId && a.tenantId === input.tenantId);
   if (!appt) throw new Error('Cita no encontrada.');
+  if (!isActive(appt)) throw new Error('Esta cita ya está cerrada.');
 
   const staff = state.staff.find((s) => s.id === appt.staffId);
   const tenant = state.tenants.find((t) => t.id === input.tenantId);
-  let extrasCents = 0;
-
-  const nextCatalog = state.catalog.map((item) => {
-    const line = input.extraProducts.find((p) => p.catalogItemId === item.id);
-    if (!line || line.quantity <= 0) return item;
-    const qty = Math.min(line.quantity, item.stockQuantity);
-    extrasCents += item.salePriceCents * qty;
-    const nextStock = Math.max(0, item.stockQuantity - qty);
-    return { ...item, stockQuantity: nextStock, lowStockAlert: nextStock <= 3 };
-  });
+  const reserved = appt.reservedProducts ?? [];
+  const sold = input.extraProducts.map((line) => ({ productId: line.catalogItemId, quantity: line.quantity }));
+  const nextCatalog = takeFromStock(returnToStock(state.catalog, reserved), sold);
+  const extrasCents = sold.reduce((sum, line) => {
+    const unitCents =
+      reserved.find((r) => r.productId === line.productId)?.unitSaleCents ??
+      state.catalog.find((c) => c.id === line.productId)?.salePriceCents ??
+      0;
+    return sum + unitCents * line.quantity;
+  }, 0);
 
   const serviceCharge = input.applyFreeReward ? 0 : appt.servicePriceCents;
   const grandTotal = serviceCharge + extrasCents + input.tipCents;
@@ -127,8 +147,10 @@ export function applyCheckoutMutation(
     tipCents: input.tipCents,
     totalCents: grandTotal,
     balanceDueCents: 0,
+    depositApplied: applyDeposit(appt, grandTotal, input.depositReceived),
     freeRewardApplied: input.applyFreeReward,
     reviewToken,
+    chargedByName: input.chargedById === appt.staffId ? null : (state.staff.find((s) => s.id === input.chargedById)?.fullName ?? null),
   };
 
   const key = `${appt.tenantId}:${appt.customerPhone}`;
@@ -151,6 +173,12 @@ export function applyCheckoutMutation(
   };
 }
 
+function normalizeWhatsapp(raw: string | null | undefined): string | null {
+  const digits = (raw ?? '').replace(/\D/g, '');
+  if (digits && (digits.length < 10 || digits.length > 15)) throw new Error('El WhatsApp debe tener 10 dígitos.');
+  return digits || null;
+}
+
 export function applyTenantSettingsMutation(
   state: PreviewState,
   tenantId: string,
@@ -168,6 +196,7 @@ export function applyTenantSettingsMutation(
       openDaysLabel: patch.openDaysLabel?.trim() || t.openDaysLabel,
       hoursLabel: `${open} - ${close}`,
       nequiQrPhone: 'nequiQrPhone' in patch ? (patch.nequiQrPhone ?? null) : t.nequiQrPhone,
+      whatsappPhone: 'whatsappPhone' in patch ? normalizeWhatsapp(patch.whatsappPhone) : t.whatsappPhone,
       loyaltyThreshold: patch.loyaltyThreshold ?? t.loyaltyThreshold,
       depositPercent: patch.depositPercent ?? t.depositPercent,
       mapsUrl: 'mapsUrl' in patch ? (patch.mapsUrl ?? null) : t.mapsUrl,

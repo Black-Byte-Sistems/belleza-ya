@@ -1,4 +1,4 @@
-import { AppointmentStatus, UserRole, type AppointmentDto, type AuthSessionUser, type DailyCashSummaryDto } from '@belleza-ya/shared';
+import { AppointmentStatus, canManageShop, UserRole, type AppointmentDto, type AuthSessionUser, type DailyCashSummaryDto } from '@belleza-ya/shared';
 import { formatCop, getTodayDateKey, toLocalDateKey } from '../../services/format.js';
 
 interface PanelKpiStripProps {
@@ -14,7 +14,7 @@ export function PanelKpiStrip({ user, appointments, cashSummary, onOpenCash }: P
   const openCount = appointments.filter(
     (a) =>
       toLocalDateKey(new Date(a.startIso)) === todayKey &&
-      (isOwner || a.staffId === user.id) &&
+      (canManageShop(user.role) || a.staffId === user.id) &&
       (a.status === AppointmentStatus.PENDING || a.status === AppointmentStatus.CONFIRMED),
   ).length;
   const amountCents = isOwner

@@ -8,6 +8,11 @@ export interface OnlinePaymentHoldInput {
   readonly createdAtIso: string;
 }
 
+/** Active bookings hold a chair and their reserved products. */
+export function isActiveStatus(status: AppointmentStatus): boolean {
+  return status === AppointmentStatus.PENDING || status === AppointmentStatus.CONFIRMED;
+}
+
 export function isOnlinePaymentHoldExpired(appt: OnlinePaymentHoldInput, nowMs: number): boolean {
   return (
     appt.status === AppointmentStatus.PENDING &&

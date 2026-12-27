@@ -41,7 +41,7 @@ function parseBrandingPatch(raw: unknown): Partial<TenantBrandingConfig> | undef
 
 export function createOwnerSettingsRouter(store: IBarberStore, jwtSecret: string): Router {
   const router = Router();
-  const requireAuth = createRequireAuth(jwtSecret);
+  const requireAuth = createRequireAuth(jwtSecret, store);
 
   router.patch('/api/v1/barber/settings', requireAuth, requireRole(UserRole.OWNER), async (req, res) => {
     try {
@@ -53,6 +53,7 @@ export function createOwnerSettingsRouter(store: IBarberStore, jwtSecret: string
         ...(readString(body, 'defaultOpenTime') !== null ? { defaultOpenTime: readString(body, 'defaultOpenTime')! } : {}),
         ...(readString(body, 'defaultCloseTime') !== null ? { defaultCloseTime: readString(body, 'defaultCloseTime')! } : {}),
         ...('nequiQrPhone' in body ? { nequiQrPhone: typeof body.nequiQrPhone === 'string' ? body.nequiQrPhone : null } : {}),
+        ...('whatsappPhone' in body ? { whatsappPhone: typeof body.whatsappPhone === 'string' ? body.whatsappPhone : null } : {}),
         ...(typeof body.loyaltyThreshold === 'number' ? { loyaltyThreshold: body.loyaltyThreshold } : {}),
         ...(typeof body.depositPercent === 'number' ? { depositPercent: body.depositPercent } : {}),
         ...('mapsUrl' in body ? { mapsUrl: typeof body.mapsUrl === 'string' ? body.mapsUrl : null } : {}),

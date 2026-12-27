@@ -4,6 +4,7 @@ import type {
   BarberRosterDto,
   ClientReviewDto,
   CreateClientReviewPayload,
+  DelegableRole,
   ReviewPromptDetailsDto,
   TenantReviewsSummaryDto,
   UpdateStaffProfilePayload,
@@ -45,6 +46,16 @@ export const automationsApiMethods = {
       return res;
     }, () => previewStore.runAutomations(session.user.tenantId));
   },
+  async updateStaffRole(session: AuthSessionDto, staffId: string, role: DelegableRole): Promise<void> {
+    await apiOrDemo(async () => {
+      await fetchApiJson(
+        `/api/v1/barber/team/${encodeURIComponent(staffId)}/role`,
+        { method: 'PATCH', body: JSON.stringify({ role }) },
+        session.token,
+      );
+      notifyApiListeners();
+    }, () => previewStore.updateStaffRole(session.user.tenantId, staffId, role));
+  },
   async updateStaffProfile(session: AuthSessionDto, payload: UpdateStaffProfilePayload): Promise<BarberRosterDto> {
     return apiOrDemo(async () => {
       const res = await fetchApiJson<BarberRosterDto>(
@@ -56,7 +67,7 @@ export const automationsApiMethods = {
       return res;
     }, () => {
       previewStore.updateStaffProfile(session.user.tenantId, payload);
-      const ws = previewStore.getWorkspace(session.user.tenantId);
+      const ws = previewStore.getWorkspace(session.user.tenantId, session.user.id);
       const updated = ws.roster.find((r) => r.id === payload.staffId);
       if (!updated) throw new Error('Especialista no encontrado en esta sesión.');
       return updated;

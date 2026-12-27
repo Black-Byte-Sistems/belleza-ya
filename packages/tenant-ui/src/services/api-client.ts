@@ -1,5 +1,5 @@
 import {
-  UserRole,
+  canManageShop,
   type AppointmentDto,
   type AuthSessionDto,
   type AutomationSummaryDto,
@@ -28,6 +28,7 @@ import type {
   RosterUpdateInput,
   StatusUpdateInput,
   TenantBootstrapData,
+  WorkspaceViewer,
 } from '../types/index.js';
 import {
   fetchApiJson,
@@ -41,6 +42,7 @@ import {
 import { addMinutesIso, getTodayDateKey, toLocalIso } from './format.js';
 
 interface ApiDashboardResponse {
+  readonly viewer: WorkspaceViewer;
   readonly tenant: TenantPublicSummary;
   readonly barbers: readonly BarberRosterDto[];
   readonly services: readonly CatalogItemDto[];
@@ -118,16 +120,17 @@ export const apiClient = {
       () => previewStore.login(input),
     );
   },
-  async getWorkspace(session: AuthSessionDto, staffFilterId?: string): Promise<BarberWorkspaceData> {
+  async getWorkspace(session: AuthSessionDto): Promise<BarberWorkspaceData> {
     return apiOrDemo(async () => {
       const dateParam = encodeURIComponent(getTodayDateKey());
       const [res, internalOps] = await Promise.all([
         fetchApiJson<ApiDashboardResponse>(`/api/v1/barber/dashboard?date=${dateParam}&scope=month`, undefined, session.token),
-        session.user.role === UserRole.OWNER
+        canManageShop(session.user.role)
           ? fetchApiJson<InternalOperationsDto>('/api/v1/barber/operations', undefined, session.token).catch(() => undefined)
           : Promise.resolve(undefined),
       ]);
       return {
+        viewer: res.viewer,
         tenant: res.tenant,
         roster: res.barbers,
         services: res.services,
@@ -143,7 +146,7 @@ export const apiClient = {
         },
         ...(internalOps ? { internalOps } : {}),
       };
-    }, () => previewStore.getWorkspace(session.user.tenantId, staffFilterId));
+    }, () => previewStore.getWorkspace(session.user.tenantId, session.user.id));
   },
   async updateDailyRoster(session: AuthSessionDto, input: RosterUpdateInput): Promise<void> {
     await apiOrDemo(async () => {
@@ -177,7 +180,7 @@ export const apiClient = {
       const extraProductIds = input.extraProducts.flatMap((line) => Array.from({ length: line.quantity }, () => line.catalogItemId));
       const res = await fetchApiJson<{ appointment: AppointmentDto }>(
         `/api/v1/barber/appointments/${encodeURIComponent(input.appointmentId)}/complete`,
-        { method: 'POST', body: JSON.stringify({ extraProductIds, tipCents: input.tipCents, paymentMethod: input.paymentMethod, redeemFreeReward: input.applyFreeReward }) },
+        { method: 'POST', body: JSON.stringify({ extraProductIds, tipCents: input.tipCents, paymentMethod: input.paymentMethod, redeemFreeReward: input.applyFreeReward, depositReceived: input.depositReceived }) },
         session.token,
       );
       notifyApiListeners();

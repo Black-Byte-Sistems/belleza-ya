@@ -1,3 +1,5 @@
+import { UserRole } from '@belleza-ya/shared';
+
 export type PanelView =
   | 'agenda'
   | 'cash'
@@ -12,7 +14,7 @@ export type PanelView =
   | 'settings'
   | 'reviews';
 
-export type PanelSectionId = 'today' | 'cash' | 'team' | 'business' | 'profile';
+export type PanelSectionId = 'today' | 'cash' | 'team' | 'stock' | 'business' | 'profile';
 
 export interface PanelSection {
   readonly id: PanelSectionId;
@@ -48,6 +50,21 @@ const OWNER_SECTIONS: readonly PanelSection[] = [
   },
 ];
 
+const MANAGER_SECTIONS: readonly PanelSection[] = [
+  { id: 'today', label: 'Hoy', views: [{ id: 'agenda', label: 'Citas' }] },
+  { id: 'cash', label: 'Mis comisiones', views: [{ id: 'cash', label: 'Mis comisiones' }] },
+  {
+    id: 'team',
+    label: 'Equipo',
+    views: [
+      { id: 'roster', label: 'Turnos' },
+      { id: 'blocks', label: 'Horas bloqueadas' },
+    ],
+  },
+  { id: 'stock', label: 'Insumos', views: [{ id: 'supplies', label: 'Insumos' }] },
+  { id: 'profile', label: 'Mi perfil', views: [{ id: 'photo', label: 'Mi foto' }] },
+];
+
 const STAFF_SECTIONS: readonly PanelSection[] = [
   { id: 'today', label: 'Hoy', views: [{ id: 'agenda', label: 'Citas' }] },
   { id: 'cash', label: 'Mis comisiones', views: [{ id: 'cash', label: 'Mis comisiones' }] },
@@ -61,16 +78,17 @@ const STAFF_SECTIONS: readonly PanelSection[] = [
   },
 ];
 
-export function getPanelSections(isOwner: boolean): readonly PanelSection[] {
-  return isOwner ? OWNER_SECTIONS : STAFF_SECTIONS;
+export function getPanelSections(role: UserRole): readonly PanelSection[] {
+  if (role === UserRole.OWNER) return OWNER_SECTIONS;
+  return role === UserRole.MANAGER ? MANAGER_SECTIONS : STAFF_SECTIONS;
 }
 
 /** Falls back to the agenda when the role cannot open the requested view. */
 export function resolvePanelView(
-  isOwner: boolean,
+  role: UserRole,
   requested: PanelView,
 ): { readonly section: PanelSection; readonly view: PanelView } {
-  const sections = getPanelSections(isOwner);
+  const sections = getPanelSections(role);
   const section = sections.find((s) => s.views.some((v) => v.id === requested));
   return section ? { section, view: requested } : { section: sections[0]!, view: 'agenda' };
 }

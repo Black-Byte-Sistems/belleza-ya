@@ -1,6 +1,11 @@
 import {
   CatalogItemType,
+  canManageShop,
+  canSeeIncome,
   isOpenOnDate,
+  keepSuppliesOnly,
+  redactAppointment,
+  redactRosterMember,
   type AuthSessionDto,
   type BarberRosterDto,
   type BusinessVertical,
@@ -54,7 +59,7 @@ export function queryTenantBootstrap(state: PreviewState, slug: string, workDate
     tenant,
     services: items.filter((c) => c.itemType === CatalogItemType.SERVICE),
     products: items.filter((c) => c.itemType === CatalogItemType.PRODUCT),
-    roster: getRosterForDateFromState(state, tenant.id, workDate),
+    roster: getRosterForDateFromState(state, tenant.id, workDate).map((member) => redactRosterMember(member, null)),
   };
 }
 
@@ -114,29 +119,36 @@ export function authenticatePreviewStaff(state: PreviewState, input: LoginInput)
   };
 }
 
-export function queryWorkspace(state: PreviewState, tenantId: string, staffFilterId?: string): BarberWorkspaceData {
+export function queryWorkspace(state: PreviewState, tenantId: string, viewerId: string): BarberWorkspaceData {
   const today = getTodayDateKey();
   const tenant = state.tenants.find((t) => t.id === tenantId);
-  if (!tenant) throw new Error('Negocio no encontrado.');
+  const self = state.staff.find((s) => s.id === viewerId && s.tenantId === tenantId);
+  if (!tenant || !self) throw new Error('Negocio no encontrado.');
+  const viewer = { userId: self.id, role: self.role };
+  const seesShop = canManageShop(self.role);
+  const seesIncome = canSeeIncome(self.role);
   const roster = getRosterForDateFromState(state, tenantId, today);
   const items = state.catalog.filter((c) => c.tenantId === tenantId);
   const services = items.filter((c) => c.itemType === CatalogItemType.SERVICE);
   const products = items.filter((c) => c.itemType === CatalogItemType.PRODUCT);
-  const appointments = state.appointments.filter((a) => a.tenantId === tenantId && (!staffFilterId || a.staffId === staffFilterId));
-  const blocks = state.blocks.filter((b) => b.tenantId === tenantId && (!staffFilterId || b.staffId === staffFilterId));
-  const scopedStaff = staffFilterId ? roster.filter((r) => r.id === staffFilterId) : roster;
+  const appointments = state.appointments.filter((a) => a.tenantId === tenantId && (seesShop || a.staffId === viewerId));
+  const blocks = state.blocks.filter((b) => b.tenantId === tenantId && (seesShop || b.staffId === viewerId));
+  const paidStaff = seesIncome ? roster : roster.filter((r) => r.id === viewerId);
+  const paidAppointments = seesIncome ? appointments : appointments.filter((a) => a.staffId === viewerId);
+  const internalOps = queryInternalOps(state, tenantId);
   const loyaltyByPhone = Object.fromEntries(Object.entries(state.loyalty).filter(([k]) => k.startsWith(`${tenantId}:`)));
   return {
+    viewer: { role: self.role, canAcceptAppointments: self.canAcceptAppointments },
     tenant,
-    roster: scopedStaff,
+    roster: (seesShop ? roster : paidStaff).map((member) => redactRosterMember(member, viewer)),
     services,
     products,
-    appointments,
+    appointments: appointments.map((a) => redactAppointment(a, viewer)),
     blocks,
-    cashSummary: computeDailyCashSummary(today, scopedStaff, appointments, state.extraCommissions),
+    cashSummary: computeDailyCashSummary(today, paidStaff, paidAppointments, state.extraCommissions),
     loyaltyByPhone,
     reviewsSummary: queryTenantReviews(state, tenant.slug),
     automationSummary: queryAutomationSummary(state, tenant),
-    ...(staffFilterId ? {} : { internalOps: queryInternalOps(state, tenantId) }),
+    ...(seesShop ? { internalOps: seesIncome ? internalOps : keepSuppliesOnly(internalOps) } : {}),
   };
 }

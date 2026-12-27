@@ -4,6 +4,7 @@ import {
   type AppointmentStatus,
   type BusinessVertical,
   type TenantPublicSummary,
+  redactRosterMember,
 } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
 import { computeAvailableSlots, isValidDateString } from '../domain/slots.js';
@@ -26,7 +27,7 @@ import type {
   TenantDetailsDto,
 } from './store-port.js';
 
-const TENANT_COLS = `id, slug, vertical, business_name, loyalty_threshold, wompi_public_key, nequi_qr_phone, open_days_label, default_open_time::text, default_close_time::text, deposit_percent, maps_url, reminders_enabled, reviews_enabled, reactivation_days, branding_json`;
+const TENANT_COLS = `id, slug, vertical, business_name, loyalty_threshold, wompi_public_key, nequi_qr_phone, whatsapp_phone, open_days_label, default_open_time::text, default_close_time::text, deposit_percent, maps_url, reminders_enabled, reviews_enabled, reactivation_days, branding_json`;
 
 export async function findTenantBySlug(pool: Pool, slug: string): Promise<TenantPublicSummary> {
   const res = await pool.query<TenantRow>(`SELECT ${TENANT_COLS} FROM tenants WHERE slug = $1 AND is_active = TRUE`, [slug]);
@@ -73,10 +74,11 @@ export async function pgGetTenantDetails(pool: Pool, slug: string, date: string)
   const tenant = await findTenantBySlug(pool, slug);
 
   return withTenantTx(pool, tenant.id, async (client) => {
+    await pgReleaseExpiredHolds(client, tenant.id);
     const staffRows = await queryStaffWithRoster(client, tenant.id, date);
     const barbers = staffRows
       .filter((s) => s.can_accept_appointments)
-      .map((s) => mapRosterRow(s, tenant, date))
+      .map((s) => redactRosterMember(mapRosterRow(s, tenant, date), null))
       .filter((b) => b.isWorkingToday);
 
     const catRes = await client.query<CatalogRow>(

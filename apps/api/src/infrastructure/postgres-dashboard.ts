@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { CatalogItemType, UserRole, type LoyaltyState, type PaymentMethod } from '@belleza-ya/shared';
+import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState, type PaymentMethod, type PaymentPart, redactAppointment, redactRosterMember } from '@belleza-ya/shared';
 import { computeDailyCashSummary, type CompletedInvoiceSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString } from '../domain/slots.js';
@@ -15,6 +15,7 @@ import {
   type CatalogRow,
 } from './postgres-helpers.js';
 import { findTenantById, queryStaffWithRoster } from './postgres-public.js';
+import { RESERVED_PRODUCTS_SQL, RESERVED_TOTAL_SQL } from './postgres-reservations.js';
 import type { BarberDashboardDto } from './store-port.js';
 
 export async function pgGetBarberDashboard(
@@ -29,16 +30,19 @@ export async function pgGetBarberDashboard(
 ): Promise<BarberDashboardDto> {
   if (!isValidDateString(params.date)) throw new StoreError(400, 'Invalid date format, expected YYYY-MM-DD');
   const tenant = await findTenantById(pool, params.tenantId);
-  const isOwner = params.actorRole === UserRole.OWNER;
-  const scopedArgs = isOwner ? [tenant.id, params.date] : [tenant.id, params.date, params.actorUserId];
-  const staffFilter = isOwner ? '' : 'AND staff_id = $3';
-  const apptStaffFilter = isOwner ? '' : 'AND a.staff_id = $3';
+  const viewer = { userId: params.actorUserId, role: params.actorRole };
+  const seesShop = canManageShop(params.actorRole);
+  const seesIncome = canSeeIncome(params.actorRole);
+  const ownArgs = [tenant.id, params.date, params.actorUserId];
+  const scopedArgs = seesShop ? [tenant.id, params.date] : ownArgs;
+  const staffFilter = seesShop ? '' : 'AND staff_id = $3';
+  const apptStaffFilter = seesShop ? '' : 'AND a.staff_id = $3';
 
   return withTenantTx(pool, tenant.id, async (client) => {
     await pgReleaseExpiredHolds(client, tenant.id);
     const allStaff = await queryStaffWithRoster(client, tenant.id, params.date);
-    const visibleStaff = allStaff.filter((s) => isOwner || s.id === params.actorUserId);
-    const barbers = visibleStaff.map((s) => mapRosterRow(s, tenant, params.date));
+    const visibleStaff = allStaff.filter((s) => seesShop || s.id === params.actorUserId);
+    const barbers = visibleStaff.map((s) => redactRosterMember(mapRosterRow(s, tenant, params.date), viewer));
 
     const blkRes = await client.query<BlockRow>(
       `SELECT id, tenant_id, staff_id, reason, notes,
@@ -61,15 +65,19 @@ export async function pgGetBarberDashboard(
               to_char(lower(a.slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS start_iso,
               to_char(upper(a.slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS end_iso,
               COALESCE((SELECT ii.unit_sale_cents FROM invoice_items ii WHERE ii.invoice_id = i.id AND ii.catalog_item_id = a.service_id LIMIT 1), s.sale_price_cents) AS service_price_cents,
-              COALESCE((SELECT SUM(ii.unit_sale_cents * ii.quantity) FROM invoice_items ii WHERE ii.invoice_id = i.id AND ii.catalog_item_id <> a.service_id), 0) AS extras_total_cents,
+              COALESCE((SELECT SUM(ii.unit_sale_cents * ii.quantity) FROM invoice_items ii WHERE ii.invoice_id = i.id AND ii.catalog_item_id <> a.service_id), CASE WHEN i.id IS NULL THEN ${RESERVED_TOTAL_SQL} ELSE 0 END) AS extras_total_cents,
               COALESCE(i.tip_cents, 0) AS tip_cents,
-              COALESCE(i.total_cents, s.sale_price_cents) AS total_cents,
+              COALESCE(i.total_cents, s.sale_price_cents + ${RESERVED_TOTAL_SQL}) AS total_cents,
+              ${RESERVED_PRODUCTS_SQL} AS reserved_products,
+              CASE WHEN i.deposit_cents > 0 THEN json_build_object('method', i.deposit_method, 'cents', i.deposit_cents) END AS deposit_applied,
+              CASE WHEN i.charged_by_user_id <> a.staff_id THEN cb.full_name END AS charged_by_name,
               EXISTS(SELECT 1 FROM loyalty_transactions lt WHERE lt.appointment_id = a.id AND lt.stamps_delta < 0) AS free_reward_applied
        FROM appointments a
        JOIN users u ON u.id = a.staff_id
        JOIN customers c ON c.id = a.customer_id
        JOIN catalog_items s ON s.id = a.service_id
        LEFT JOIN invoices i ON i.appointment_id = a.id
+       LEFT JOIN users cb ON cb.id = i.charged_by_user_id
        WHERE a.tenant_id = $1 AND ${apptDateFilter} ${apptStaffFilter}
        ORDER BY lower(a.slot_range) ASC`,
       scopedArgs,
@@ -90,19 +98,21 @@ export async function pgGetBarberDashboard(
       payment_method: PaymentMethod;
       total_cents: string | number;
       tip_cents: string | number;
+      deposit_applied: PaymentPart | null;
       services_commission_cents: string | number;
       products_commission_cents: string | number;
     }>(
       `SELECT a.staff_id, i.collected_by_staff_id, i.payment_method, i.total_cents, i.tip_cents,
+              CASE WHEN i.deposit_cents > 0 THEN json_build_object('method', i.deposit_method, 'cents', i.deposit_cents) END AS deposit_applied,
               COALESCE(SUM(CASE WHEN ci.item_type = 'service' THEN ii.staff_commission_cents ELSE 0 END), 0) AS services_commission_cents,
               COALESCE(SUM(CASE WHEN ci.item_type = 'product' THEN ii.staff_commission_cents ELSE 0 END), 0) AS products_commission_cents
        FROM invoices i
        JOIN appointments a ON a.id = i.appointment_id
        LEFT JOIN invoice_items ii ON ii.invoice_id = i.id
        LEFT JOIN catalog_items ci ON ci.id = ii.catalog_item_id
-       WHERE i.tenant_id = $1 AND lower(a.slot_range)::date = $2::date ${apptStaffFilter}
+       WHERE i.tenant_id = $1 AND lower(a.slot_range)::date = $2::date ${seesIncome ? '' : 'AND a.staff_id = $3'}
        GROUP BY i.id, a.staff_id, i.collected_by_staff_id, i.payment_method, i.total_cents, i.tip_cents`,
-      scopedArgs,
+      seesIncome ? [tenant.id, params.date] : ownArgs,
     );
     const invoices: CompletedInvoiceSummary[] = invRes.rows.map((r) => ({
       workDate: params.date,
@@ -111,6 +121,7 @@ export async function pgGetBarberDashboard(
       paymentMethod: r.payment_method,
       totalCents: Number(r.total_cents),
       tipCents: Number(r.tip_cents),
+      depositApplied: r.deposit_applied,
       servicesCommissionCents: Number(r.services_commission_cents),
       productsCommissionCents: Number(r.products_commission_cents),
     }));
@@ -128,18 +139,22 @@ export async function pgGetBarberDashboard(
       };
     }
 
+    const paidStaff = seesIncome ? visibleStaff : visibleStaff.filter((s) => s.id === params.actorUserId);
+    const self = visibleStaff.find((s) => s.id === params.actorUserId);
+
     return {
+      viewer: { role: params.actorRole, canAcceptAppointments: self?.can_accept_appointments ?? false },
       date: params.date,
       tenant,
       barbers,
       blocks: blkRes.rows.map(mapBlockRow),
-      appointments: apptRes.rows.map(mapAppointmentRow),
+      appointments: apptRes.rows.map((row) => redactAppointment(mapAppointmentRow(row), viewer)),
       services,
       products,
-      lowStockProducts: isOwner ? products.filter((p) => p.lowStockAlert) : [],
+      lowStockProducts: seesShop ? products.filter((p) => p.lowStockAlert) : [],
       cashSummary: computeDailyCashSummary(
         params.date,
-        visibleStaff.map((s) => ({ id: s.id, fullName: s.full_name })),
+        paidStaff.map((s) => ({ id: s.id, fullName: s.full_name })),
         invoices,
       ),
       loyaltyByPhone,

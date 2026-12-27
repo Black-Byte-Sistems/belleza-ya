@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  canManageShop,
   ScheduleBlockReason,
-  UserRole,
+  type UserRole,
   type AuthSessionUser,
   type BarberRosterDto,
   type StaffBlockDto,
@@ -33,7 +34,7 @@ export {
   updateCatalogItemOp,
   updateTenantSettingsOp,
 } from './memory-settings-op.js';
-export { updateStaffProfileOp } from './memory-staff-op.js';
+export { getStaffAccessOp, updateStaffProfileOp, updateStaffRoleOp } from './memory-staff-op.js';
 
 const VALID_BLOCK_REASONS = new Set<string>(Object.values(ScheduleBlockReason));
 
@@ -99,7 +100,7 @@ export function updateRosterOp(state: MemoryState, input: UpdateRosterInput): Ba
 }
 
 export function createBlockOp(state: MemoryState, input: CreateBlockInput): StaffBlockDto {
-  if (input.actorRole !== UserRole.OWNER && input.staffId !== input.actorUserId) {
+  if (!canManageShop(input.actorRole) && input.staffId !== input.actorUserId) {
     throw new StoreError(403, 'Staff members can only block their own chair');
   }
   if (!VALID_BLOCK_REASONS.has(input.reason)) {
@@ -142,7 +143,7 @@ export function deleteBlockOp(
   if (idx === -1) throw new StoreError(404, 'Block not found');
   const block = state.blocks[idx];
   if (!block) throw new StoreError(404, 'Block not found');
-  if (params.actorRole !== UserRole.OWNER && block.staffId !== params.actorUserId) {
+  if (!canManageShop(params.actorRole) && block.staffId !== params.actorUserId) {
     throw new StoreError(403, 'Staff members can only remove their own chair blocks');
   }
   state.blocks.splice(idx, 1);

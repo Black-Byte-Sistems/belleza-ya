@@ -1,3 +1,4 @@
+import { isDelegableRole, toPublicReviews } from '@belleza-ya/shared';
 import type {
   AppointmentDto,
   AssetCondition,
@@ -10,6 +11,7 @@ import type {
   CreateClientReviewPayload,
   CreateExpensePayload,
   CreateSupplyPayload,
+  DelegableRole,
   ExpenseStatus,
   StaffBlockDto,
   TenantPublicSummary,
@@ -28,7 +30,7 @@ import { applyBookingMutation, applyCheckoutMutation, applyCreateCatalogMutation
 import { authenticatePreviewStaff, queryLoyalty, querySlots, queryTenantBootstrap, queryTenants, queryWorkspace } from './preview-queries.js';
 import { buildInitialPreviewState, type PreviewState } from './preview-seed.js';
 
-const STORAGE_KEY = 'trazzo_preview_v5';
+const STORAGE_KEY = 'trazzo_preview_v7';
 const listeners = new Set<() => void>();
 
 function loadState(): PreviewState {
@@ -63,7 +65,7 @@ export const previewStore = {
     querySlots(state, tenantId, staffId, workDate, durationMinutes),
   getLoyalty: (tenantId: string, phone: string) => queryLoyalty(state, tenantId, phone),
   login: (input: LoginInput) => authenticatePreviewStaff(state, input),
-  getWorkspace: (tenantId: string, staffFilterId?: string) => queryWorkspace(state, tenantId, staffFilterId),
+  getWorkspace: (tenantId: string, viewerId: string) => queryWorkspace(state, tenantId, viewerId),
   createBooking(input: BookingInput): BookingReceipt {
     const { nextState, receipt } = applyBookingMutation(state, input);
     commit(nextState);
@@ -112,7 +114,7 @@ export const previewStore = {
   deleteCatalogItem(tenantId: string, itemId: string): void {
     commit(ops.applyDeleteCatalogItem(state, tenantId, itemId).nextState);
   },
-  getTenantReviews: (slug: string) => queryTenantReviews(state, slug),
+  getTenantReviews: (slug: string) => toPublicReviews(queryTenantReviews(state, slug)),
   getReviewPrompt: (token: string) => queryReviewPrompt(state, token),
   submitReview(token: string, payload: CreateClientReviewPayload): ClientReviewDto {
     const { nextState, review } = applySubmitReviewMutation(state, token, payload);
@@ -123,6 +125,9 @@ export const previewStore = {
     const { nextState, summary } = applyRunAutomationsMutation(state, tenantId);
     commit(nextState);
     return summary;
+  },
+  updateStaffRole(tenantId: string, staffId: string, role: DelegableRole): void {
+    commit({ ...state, staff: state.staff.map((s) => (s.tenantId === tenantId && s.id === staffId && isDelegableRole(s.role) ? { ...s, role } : s)) });
   },
   updateStaffProfile(tenantId: string, payload: UpdateStaffProfilePayload): void {
     const nextStaff = state.staff.map((s) =>

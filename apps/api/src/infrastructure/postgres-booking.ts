@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { AppointmentStatus, PaymentMethod, PaymentStatus, type LoyaltyState } from '@belleza-ya/shared';
+import { AppointmentStatus, PaymentMethod, PaymentStatus, type LoyaltyState, type ReservedProductDto } from '@belleza-ya/shared';
 import { computeDepositCents, validateOptionalEmail } from '../domain/automations.js';
 import { assertSlotInFuture } from '../domain/booking-rules.js';
 import { StoreError } from '../domain/errors.js';
@@ -7,6 +7,7 @@ import { formatMsAsCoIso, parseCoDateTimeToMs, toCoDateString } from '../domain/
 import { normalizePhone } from './memory-state.js';
 import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {
+  lockStaffAgenda,
   mapAppointmentRow,
   mapRosterRow,
   withTenantTx,
@@ -15,6 +16,7 @@ import {
   type StaffRow,
 } from './postgres-helpers.js';
 import { findTenantBySlug } from './postgres-public.js';
+import { pgReserveProducts, pgSaveReservedProducts, RESERVED_PRODUCTS_SQL, RESERVED_TOTAL_SQL } from './postgres-reservations.js';
 import type { BookAppointmentInput, BookAppointmentResult } from './store-port.js';
 
 const VALID_METHODS = new Set<string>(Object.values(PaymentMethod));
@@ -87,6 +89,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
 
     const startIso = formatMsAsCoIso(startMs);
     const endIso = formatMsAsCoIso(endMs);
+    await lockStaffAgenda(client, staffRow.id);
     await pgReleaseExpiredHolds(client, tenant.id);
     const blkConflict = await client.query(
       `SELECT 1 FROM staff_blocks WHERE tenant_id = $1 AND staff_id = $2
@@ -97,9 +100,10 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       throw new StoreError(409, 'Requested time slot overlaps a chair block');
     }
 
+    // Anyone can type this phone, so a saved email is never replaced; this booking still uses the one typed.
     const custRes = await client.query<{ id: string; full_name: string; phone: string; stamps_count: number; has_free_reward: boolean }>(
       `INSERT INTO customers (tenant_id, full_name, phone, email) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE($4, customers.email)
+       ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE(customers.email, EXCLUDED.email)
        RETURNING id, full_name, phone, stamps_count, has_free_reward`,
       [tenant.id, customerName, phone, customerEmail],
     );
@@ -121,6 +125,15 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
     );
     const apptId = insertRes.rows[0]?.id;
     if (!apptId) throw new StoreError(500, 'Failed to create appointment');
+
+    await pgSaveReservedProducts(client, tenant.id, apptId, input.products ?? []);
+    await pgReserveProducts(client, tenant.id, apptId, null);
+    const reservedRes = await client.query<{ products: ReservedProductDto[]; total: string }>(
+      `SELECT ${RESERVED_PRODUCTS_SQL} AS products, ${RESERVED_TOTAL_SQL} AS total FROM appointments a WHERE a.id = $1`,
+      [apptId],
+    );
+    const reservedProducts = reservedRes.rows[0]?.products ?? [];
+    const productsCents = Number(reservedRes.rows[0]?.total ?? 0);
 
     await client.query(
       `UPDATE automation_logs SET returned_appointment_id = $3 WHERE tenant_id = $1 AND customer_id = $2 AND kind = 'reactivation_30d' AND returned_appointment_id IS NULL`,
@@ -145,11 +158,12 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       payment_status: PaymentStatus.PENDING,
       service_price_cents: service.sale_price_cents,
       deposit_cents: depositCents,
-      extras_total_cents: 0,
+      extras_total_cents: productsCents,
       tip_cents: 0,
-      total_cents: service.sale_price_cents,
+      total_cents: Number(service.sale_price_cents) + productsCents,
       free_reward_applied: false,
       review_token: null,
+      reserved_products: reservedProducts,
     };
     const loyalty: LoyaltyState = {
       stampsCount: customer.stamps_count,

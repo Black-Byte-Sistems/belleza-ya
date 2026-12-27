@@ -72,7 +72,7 @@ export function BarberStepConfirm({
             />
           </label>
           <label className="block space-y-1.5 sm:col-span-2" htmlFor="barber-customer-email">
-            <span className="font-etiqueta text-xs text-suave uppercase">Correo (opcional · recordatorios 24h y 2h)</span>
+            <span className="font-etiqueta text-xs text-suave uppercase">Correo (opcional)</span>
             <input
               id="barber-customer-email" name="customerEmail" type="email" autoComplete="email"
               placeholder="tu@correo.com" value={email} onChange={(e) => onEmailChange(e.target.value)}
