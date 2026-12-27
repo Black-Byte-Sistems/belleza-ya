@@ -32,7 +32,7 @@ describe('Demo mode follows the same business rules as the API', () => {
 
   it('offers no hours on closed days', () => {
     const state = buildInitialPreviewState();
-    assert.deepEqual(querySlots(state, 't-esquina', 'u-andres', nextWeekday(0), 30), []);
+    assert.deepEqual(querySlots(state, 't-real', 'u-sofia', nextWeekday(1), 30), []);
     assert.ok(querySlots(state, 't-esquina', 'u-andres', nextWeekday(3), 30).length > 0);
   });
 

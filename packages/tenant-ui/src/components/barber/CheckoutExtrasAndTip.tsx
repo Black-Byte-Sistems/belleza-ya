@@ -44,7 +44,7 @@ export function CheckoutExtrasAndTip({
 
       {products.length > 0 && (
         <details open={hasReserved} className="rounded-xl border border-linea px-3.5">
-          <summary className="min-h-[48px] cursor-pointer content-center text-base font-semibold text-crema">{hasReserved ? 'Productos que apartó' : '¿Llevó algún producto?'}</summary>
+          <summary className="min-h-[48px] cursor-pointer content-center text-base font-semibold text-crema">{hasReserved ? 'Productos que se lleva' : '¿Llevó algún producto?'}</summary>
           <div className="space-y-2 pb-3.5">
             {products.map((p) => {
               const qty = quantities[p.id] ?? 0;

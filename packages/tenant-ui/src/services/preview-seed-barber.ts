@@ -34,7 +34,7 @@ export function buildBarberPreviewSeed(today: string) {
       vertical: BusinessVertical.BARBER,
       businessName: 'Barbería La Esquina',
       loyaltyThreshold: 5,
-      openDaysLabel: 'Lunes a sábado',
+      openDaysLabel: 'Lunes a domingo',
       hoursLabel: '09:00 - 19:00',
       acceptsWompi: true,
       nequiQrPhone: null,

@@ -30,7 +30,7 @@ import { applyBookingMutation, applyCheckoutMutation, applyCreateCatalogMutation
 import { authenticatePreviewStaff, queryLoyalty, querySlots, queryTenantBootstrap, queryTenants, queryWorkspace } from './preview-queries.js';
 import { buildInitialPreviewState, type PreviewState } from './preview-seed.js';
 
-const STORAGE_KEY = 'trazzo_preview_v6';
+const STORAGE_KEY = 'trazzo_preview_v7';
 const listeners = new Set<() => void>();
 
 function loadState(): PreviewState {

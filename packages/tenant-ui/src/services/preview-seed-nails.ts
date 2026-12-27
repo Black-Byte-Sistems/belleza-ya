@@ -29,7 +29,7 @@ export function buildNailsPreviewSeed(today: string) {
       vertical: BusinessVertical.NAILS_BEAUTY,
       businessName: 'Atelier Luna Nails & Lashes',
       loyaltyThreshold: 5,
-      openDaysLabel: 'Martes a domingo',
+      openDaysLabel: 'Lunes a domingo',
       hoursLabel: '09:00 - 19:00',
       acceptsWompi: true,
       nequiQrPhone: null,

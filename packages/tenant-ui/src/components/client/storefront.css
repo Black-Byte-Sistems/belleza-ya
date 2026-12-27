@@ -170,7 +170,6 @@
 
 .t-shop-placeholder svg { width: 34px; height: 34px; }
 
-.t-shop-cat-pill,
 .t-shop-stock-pill {
   position: absolute;
   top: 12px;
@@ -181,19 +180,6 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   backdrop-filter: blur(8px);
-}
-
-.t-shop-cat-pill {
-  left: 12px;
-  background: rgba(12, 13, 16, 0.72);
-  color: #f8efe4;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.t-shop.is-estetica .t-shop-cat-pill {
-  background: rgba(255, 252, 248, 0.86);
-  color: #24161a;
-  border-color: rgba(184, 137, 58, 0.35);
 }
 
 .t-shop-stock-pill {
@@ -254,6 +240,7 @@
   font-size: 0.76rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -269,15 +256,18 @@
 .t-shop-qty {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 2px 4px;
+  padding: 2px;
   border-radius: 999px;
   border: 1px solid var(--s-accent);
 }
 
 .t-shop-qty button {
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
   border-radius: 50%;
   border: 0;
   background: var(--s-cta-bg);
@@ -597,4 +587,11 @@
   .t-shop-foot { flex-direction: column; align-items: stretch; gap: 8px; }
   .t-shop-add { width: 100%; }
   .t-shop-order { width: 100%; }
+}
+
+@media (max-width: 360px) {
+  .t-shop-body { padding: 10px 8px; }
+  .t-shop-add { padding: 0 6px; letter-spacing: 0; }
+  .t-shop-qty { gap: 0; }
+  .t-shop-qty button { width: 36px; height: 36px; }
 }

@@ -103,7 +103,7 @@ export function SpecialistNicheStage({
 
         <div className="niche-floor" aria-hidden="true" />
 
-        <div className="niche-row" role="list">
+        <div className="niche-row" role="group" aria-label="Equipo">
           {staff.map((member, idx) => {
             const isChosen = cam.activeIdx === idx;
             const isHovered = !zoomed && cam.hoveredIdx === idx;
@@ -115,7 +115,6 @@ export function SpecialistNicheStage({
                   cam.nicheRefs.current[idx] = el;
                 }}
                 type="button"
-                role="listitem"
                 aria-label={`${member.fullName}, horario ${member.shiftStart} a ${member.shiftEnd}`}
                 aria-pressed={isChosen}
                 className={`niche-item${isHovered ? ' is-hovered' : ''}${isChosen ? ' is-chosen' : ''}`}
