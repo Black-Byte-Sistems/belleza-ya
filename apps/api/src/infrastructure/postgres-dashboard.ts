@@ -1,9 +1,8 @@
 import type { Pool } from 'pg';
-import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState, type PaymentMethod } from '@belleza-ya/shared';
+import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState, type PaymentMethod, redactAppointment, redactRosterMember } from '@belleza-ya/shared';
 import { computeDailyCashSummary, type CompletedInvoiceSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString } from '../domain/slots.js';
-import { redactAppointment, redactRosterMember } from '../domain/visibility.js';
 import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {
   mapAppointmentRow,

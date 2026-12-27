@@ -4,10 +4,10 @@ import {
   type AppointmentStatus,
   type BusinessVertical,
   type TenantPublicSummary,
+  redactRosterMember,
 } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
 import { computeAvailableSlots, isValidDateString } from '../domain/slots.js';
-import { redactRosterMember } from '../domain/visibility.js';
 import { normalizePhone } from './memory-state.js';
 import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {

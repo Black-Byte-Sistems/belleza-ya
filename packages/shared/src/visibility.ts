@@ -1,10 +1,6 @@
-import {
-  AppointmentStatus,
-  canSeeIncome,
-  type AppointmentDto,
-  type BarberRosterDto,
-  type UserRole,
-} from '@belleza-ya/shared';
+import type { AppointmentDto, BarberRosterDto } from './contracts.js';
+import { AppointmentStatus, type UserRole } from './enums.js';
+import { canSeeIncome } from './permissions.js';
 
 export interface Viewer {
   readonly userId: string;

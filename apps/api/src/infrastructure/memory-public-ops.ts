@@ -1,7 +1,6 @@
-import { CatalogItemType } from '@belleza-ya/shared';
+import { CatalogItemType, redactRosterMember } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
 import { computeAvailableSlots, isValidDateString } from '../domain/slots.js';
-import { redactRosterMember } from '../domain/visibility.js';
 import { releaseExpiredHolds } from './memory-holds.js';
 import {
   normalizePhone,

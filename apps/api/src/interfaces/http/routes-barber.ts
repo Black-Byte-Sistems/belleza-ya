@@ -1,8 +1,7 @@
 import { Router, type RequestHandler } from 'express';
-import { AppointmentStatus, ScheduleBlockReason, UserRole, type AuthSessionDto } from '@belleza-ya/shared';
+import { AppointmentStatus, ScheduleBlockReason, UserRole, type AuthSessionDto, redactRosterMember } from '@belleza-ya/shared';
 import { signAuthToken } from '../../domain/auth.js';
 import { StoreError } from '../../domain/errors.js';
-import { redactRosterMember } from '../../domain/visibility.js';
 import type { IBarberStore, UpdateRosterInput } from '../../infrastructure/store-port.js';
 import { createRequireAuth, getAuthContext, requireRole } from './auth-middleware.js';
 import { handleRouteError, parseCompletePayload, readBodyRecord, readRouteParam, readString, resolveQueryDate } from './http-helpers.js';

@@ -1,8 +1,7 @@
-import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState } from '@belleza-ya/shared';
+import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState, redactAppointment, redactRosterMember } from '@belleza-ya/shared';
 import { computeDailyCashSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString, toCoDateString } from '../domain/slots.js';
-import { redactAppointment, redactRosterMember } from '../domain/visibility.js';
 import { buildReviewsSummary, getAutomationSummaryOp } from './memory-automations-op.js';
 import { releaseExpiredHolds } from './memory-holds.js';
 import {
