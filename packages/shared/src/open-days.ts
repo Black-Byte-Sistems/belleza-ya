@@ -43,10 +43,13 @@ export function parseOpenDays(label: string): ReadonlySet<number> | null {
     }
     const end = DAY_INDEX[tokens[i + 2] ?? ''];
     if (end === undefined) return null;
-    for (let day = start; ; day = (day + 1) % 7) {
+    // "Lunes a lunes" means the whole week, so the range always walks at least one step.
+    days.add(start);
+    let day = start;
+    do {
+      day = (day + 1) % 7;
       days.add(day);
-      if (day === end) break;
-    }
+    } while (day !== end);
     i += 2;
   }
   return days.size > 0 ? days : null;

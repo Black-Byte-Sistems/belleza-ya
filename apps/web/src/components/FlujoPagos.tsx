@@ -2,7 +2,7 @@ import { BRAND_NAME } from '../config/brand.js';
 
 const CANALES = [
   { titulo: 'Efectivo', detalle: 'Lo registras al terminar el servicio, con propina y productos.' },
-  { titulo: 'Nequi', detalle: 'El cliente escanea el QR del negocio o le paga al especialista.' },
+  { titulo: 'Nequi', detalle: 'El cliente le paga al Nequi del negocio o al del especialista.' },
   { titulo: 'Wompi', detalle: 'Anticipos en línea a tu propia cuenta.', nota: 'Muy pronto' },
 ] as const;
 

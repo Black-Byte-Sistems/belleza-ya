@@ -1,4 +1,5 @@
 import { BusinessVertical } from '@belleza-ya/shared';
+import { getAppBaseUrl } from './asset-url.js';
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/i;
 
@@ -101,8 +102,8 @@ export function buildTenantBioUrl(slug: string, _vertical: BusinessVertical): st
   if (rootDomain) {
     return `https://${cleanSlug}.${rootDomain}`;
   }
-  if (typeof window !== 'undefined') {
-    return `${window.location.origin}/${cleanSlug}`;
-  }
-  return `/${cleanSlug}`;
+  // Under a subpath (GitHub Pages) the host has no rewrite for /slug, so the link must use the hash route.
+  const basePath = getAppBaseUrl();
+  const path = basePath === '/' ? `/${cleanSlug}` : `${basePath}#/b/${cleanSlug}`;
+  return typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
 }

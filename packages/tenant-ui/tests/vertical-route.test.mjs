@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { BusinessVertical } from '@belleza-ya/shared';
 import {
   buildMonthGrid,
+  buildTenantBioUrl,
   computeNicheCameraTransform,
   describePlatformLabel,
   detectDevicePlatform,
@@ -24,6 +25,16 @@ describe('Multi-tenant URL & Platform Install resolution', () => {
     assert.equal(extractSubdomainTenantSlug('barberia.bellezaya.co', 'bellezaya.co'), null);
     assert.equal(extractSubdomainTenantSlug('127.0.0.1', 'bellezaya.co'), null);
     assert.equal(extractSubdomainTenantSlug('belleza-ya-preview.vercel.app', 'bellezaya.co'), null);
+  });
+
+  it('shares a link that opens both on an own domain and under a subpath', () => {
+    try {
+      assert.equal(buildTenantBioUrl('mi-negocio', BusinessVertical.BARBER), '/mi-negocio');
+      setAppBaseUrl('/belleza-ya/barberia/');
+      assert.equal(buildTenantBioUrl('mi-negocio', BusinessVertical.BARBER), '/belleza-ya/barberia/#/b/mi-negocio');
+    } finally {
+      setAppBaseUrl('/');
+    }
   });
 
   it('resolves clean HTML5 paths (/slug, /slug/panel, /resena/tok) alongside legacy hashes', () => {

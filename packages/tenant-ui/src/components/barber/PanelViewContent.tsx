@@ -72,7 +72,7 @@ export function PanelViewContent({
           user={user}
           roster={workspace.roster}
           blocks={workspace.blocks}
-          onCreateBlock={(input) => onAction(() => apiClient.createChairBlock(session, input))}
+          onCreateBlock={async (input) => { await apiClient.createChairBlock(session, input); }}
           onDeleteBlock={(blockId) => onAction(() => apiClient.deleteChairBlock(session, blockId))}
         />
       );

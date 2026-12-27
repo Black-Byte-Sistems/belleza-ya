@@ -1,7 +1,7 @@
-import { BRAND_DOMAIN, BRAND_NAME } from '../config/brand.js';
+import { BRAND_NAME } from '../config/brand.js';
 
 const INCLUIDO: readonly { readonly texto: string; readonly pronto?: boolean }[] = [
-  { texto: `Tu enlace propio: tunegocio.${BRAND_DOMAIN}` },
+  { texto: 'Tu enlace propio para recibir reservas' },
   { texto: 'Agenda para ti y todo tu equipo' },
   { texto: 'Caja separada por efectivo, Nequi y Wompi' },
   { texto: 'Comisiones y propinas liquidadas' },

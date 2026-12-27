@@ -90,6 +90,7 @@ export function AssetsSection({
         condition: draft.condition,
         assignedStation: draft.station.trim() || null,
         estimatedValueCents: parseCopInput(draft.value) * 100,
+        notes: editing?.notes ?? null,
       };
       if (editing) await onUpdateAsset(editing.id, payload);
       else await onCreateAsset(payload);

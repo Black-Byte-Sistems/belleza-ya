@@ -3,6 +3,7 @@ import type { TenantPublicSummary } from '@belleza-ya/shared';
 import type { VerticalAppView } from '../hooks/useVerticalRoute.js';
 import { getBusinessMonogram } from '../services/format.js';
 import type { VerticalCopyPreset } from '../types/index.js';
+import { SkipToContentLink } from '../components/shared/SkipToContentLink.js';
 import { AtelierDiamondDivider } from './AtelierOrnament.js';
 
 interface EsteticaPortalShellProps {
@@ -32,12 +33,7 @@ export function EsteticaPortalShell({
 
   return (
     <div className={`flex min-h-screen flex-col text-crema ${currentView === 'panel' ? 'panel-surface' : 'atelier-shell-bg'}`}>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-acento focus:px-4 focus:py-2 focus:font-etiqueta focus:text-xs focus:font-bold focus:text-tinta"
-      >
-        Saltar al contenido
-      </a>
+      <SkipToContentLink className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-acento focus:px-4 focus:py-2 focus:font-etiqueta focus:text-xs focus:font-bold focus:text-tinta" />
 
       <header className={`mx-auto w-full px-4 pt-6 sm:px-6 sm:pt-8 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
         <div className="flex items-center gap-4">

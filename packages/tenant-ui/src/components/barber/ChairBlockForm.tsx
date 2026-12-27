@@ -38,6 +38,7 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
   const [reason, setReason] = useState<ScheduleBlockReason>(ScheduleBlockReason.WALK_IN);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const effectiveStaffId = isOwner
     ? selectableStaff.some((b) => b.id === staffId) ? staffId : (selectableStaff[0]?.id ?? user.id)
@@ -45,6 +46,7 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
 
   const handleSubmit = async (ev: FormEvent<HTMLFormElement>): Promise<void> => {
     ev.preventDefault();
+    setError(null);
     setSaving(true);
     try {
       await onCreateBlock({
@@ -58,6 +60,8 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
       });
       setNotes('');
       form.close();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos bloquear esa hora.');
     } finally {
       setSaving(false);
     }
@@ -72,7 +76,7 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
       />
 
       {form.isOpen && (
-        <PanelFormShell formRef={form.formRef} title="Bloquear una hora de hoy" saving={saving} error={null} submitLabel="Bloquear" onSubmit={handleSubmit} onCancel={form.close}>
+        <PanelFormShell formRef={form.formRef} title="Bloquear una hora de hoy" saving={saving} error={error} submitLabel="Bloquear" onSubmit={handleSubmit} onCancel={form.close}>
           <div role="group" aria-label="Motivo" className="flex flex-wrap gap-2 sm:col-span-2">
             {REASONS.map((r) => (
               <button key={r.value} type="button" aria-pressed={reason === r.value} onClick={() => setReason(r.value)} className={choiceClass(reason === r.value)}>

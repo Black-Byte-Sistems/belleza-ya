@@ -26,7 +26,7 @@ export function PaymentMethodPicker({
   const { depositCents, balanceDueCents } = computeDepositPreview(priceCents, depositPercent, value);
   const options: { method: PaymentMethod; title: string; hint: string }[] = [
     { method: PaymentMethod.CASH, title: 'Efectivo en el local', hint: 'Pagas al terminar el servicio.' },
-    { method: PaymentMethod.NEQUI_BUSINESS, title: 'Nequi con QR', hint: 'Escanea el Nequi del negocio.' },
+    { method: PaymentMethod.NEQUI_BUSINESS, title: 'Nequi', hint: 'Le transfieres al Nequi del negocio.' },
     ...(acceptsWompi
       ? [{ method: PaymentMethod.WOMPI, title: 'Wompi', hint: 'Pago en línea directo al comercio.' }]
       : []),

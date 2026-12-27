@@ -61,6 +61,8 @@ describe('Open days label', () => {
     assert.deepEqual(days('Lun - Vie'), [1, 2, 3, 4, 5]);
     assert.deepEqual(days('Lunes, miércoles y viernes'), [1, 3, 5]);
     assert.deepEqual(days('Viernes a lunes'), [0, 1, 5, 6]);
+    assert.deepEqual(days('Lunes a lunes'), [0, 1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(days('Domingo a domingo'), [0, 1, 2, 3, 4, 5, 6]);
     assert.deepEqual(days('Todos los días'), [0, 1, 2, 3, 4, 5, 6]);
   });
 
