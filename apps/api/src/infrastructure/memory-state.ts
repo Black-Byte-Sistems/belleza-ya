@@ -152,6 +152,11 @@ export function toAppointmentDto(state: MemoryState, appt: AppointmentRecord): A
     totalCents: appt.totalCents,
     freeRewardApplied: appt.freeRewardApplied,
     reviewToken: appt.reviewToken,
+    reservedProducts: appt.reservedProducts,
+    chargedByName:
+      appt.chargedByUserId && appt.chargedByUserId !== appt.staffId
+        ? (state.staff.find((s) => s.id === appt.chargedByUserId)?.fullName ?? null)
+        : null,
   };
 }
 

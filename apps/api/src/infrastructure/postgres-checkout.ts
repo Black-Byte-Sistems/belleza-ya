@@ -1,19 +1,34 @@
 import type { Pool, PoolClient } from 'pg';
-import { AppointmentStatus, PaymentMethod, PaymentStatus, UserRole, type AppointmentDto, type CatalogItemDto } from '@belleza-ya/shared';
+import { AppointmentStatus, canManageShop, PaymentMethod, PaymentStatus, type UserRole, type AppointmentDto, type CatalogItemDto } from '@belleza-ya/shared';
 import { generateReviewToken } from '../domain/automations.js';
+import { isActiveStatus } from '../domain/booking-rules.js';
 import { calculateCommissionSnapshot } from '../domain/commission.js';
 import { StoreError } from '../domain/errors.js';
 import { applyCompletedServiceLoyalty } from '../domain/loyalty.js';
 import { mapAppointmentRow, mapCatalogRow, withTenantTx, type AppointmentRow, type CatalogRow } from './postgres-helpers.js';
 import { findTenantById } from './postgres-public.js';
+import { pgReleaseProducts, pgReserveProducts, RESERVED_PRODUCTS_SQL, RESERVED_TOTAL_SQL } from './postgres-reservations.js';
 import type { CompleteAppointmentInput, CompleteAppointmentResult } from './store-port.js';
 
 const VALID_METHODS = new Set<string>(Object.values(PaymentMethod));
 
-async function lockProducts(client: PoolClient, tenantId: string, extraProductIds: readonly string[]) {
+/** Sets the final product list: reserved products return to stock first, keeping the price promised at booking. */
+async function lockProducts(client: PoolClient, tenantId: string, appointmentId: string, extraProductIds: readonly string[], actorId: string) {
+  const reservedRes = await client.query<{ catalog_item_id: string; unit_sale_cents: string }>(
+    `SELECT catalog_item_id, unit_sale_cents FROM appointment_products WHERE tenant_id = $1 AND appointment_id = $2`,
+    [tenantId, appointmentId],
+  );
+  const promisedCents = new Map(reservedRes.rows.map((r) => [r.catalog_item_id, Number(r.unit_sale_cents)]));
+  // One ordered lock over every product involved, so two simultaneous checkouts cannot block each other.
+  await client.query(
+    `SELECT id FROM catalog_items WHERE tenant_id = $1 AND id = ANY($2::uuid[]) ORDER BY id FOR UPDATE`,
+    [tenantId, [...new Set([...extraProductIds, ...promisedCents.keys()])]],
+  );
+  await pgReleaseProducts(client, tenantId, appointmentId, actorId);
+
   const counts = new Map<string, number>();
   for (const id of extraProductIds) counts.set(id, (counts.get(id) ?? 0) + 1);
-  const items: { row: CatalogRow; qty: number }[] = [];
+  const items: { row: CatalogRow; qty: number; unitCents: number }[] = [];
   for (const [productId, qty] of counts.entries()) {
     const res = await client.query<CatalogRow>(
       `SELECT id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity
@@ -23,7 +38,7 @@ async function lockProducts(client: PoolClient, tenantId: string, extraProductId
     const prod = res.rows[0];
     if (!prod) throw new StoreError(404, `Product ${productId} not found`);
     if (prod.stock_quantity < qty) throw new StoreError(409, `Insufficient stock for ${prod.name}`);
-    items.push({ row: prod, qty });
+    items.push({ row: prod, qty, unitCents: promisedCents.get(productId) ?? Number(prod.sale_price_cents) });
   }
   return items;
 }
@@ -47,7 +62,7 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
     );
     const appt = apptRes.rows[0];
     if (!appt) throw new StoreError(404, 'Appointment not found');
-    if (input.actorRole !== UserRole.OWNER && appt.staff_id !== input.actorUserId) {
+    if (!canManageShop(input.actorRole) && appt.staff_id !== input.actorUserId) {
       throw new StoreError(403, 'Not authorized to complete another barber appointment');
     }
     if (appt.status !== AppointmentStatus.PENDING && appt.status !== AppointmentStatus.CONFIRMED) {
@@ -72,7 +87,7 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
     const service = svcRes.rows[0];
     if (!barber || !service) throw new StoreError(404, 'Barber or service not found');
 
-    const productRows = await lockProducts(client, tenant.id, input.extraProductIds);
+    const productRows = await lockProducts(client, tenant.id, appt.id, input.extraProductIds, input.actorUserId);
     const custRes = await client.query<{ full_name: string; phone: string; stamps_count: number; has_free_reward: boolean }>(
       `SELECT full_name, phone, stamps_count, has_free_reward FROM customers WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
       [tenant.id, appt.customer_id],
@@ -92,13 +107,13 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
 
     const servicePriceCents = input.redeemFreeReward ? 0 : Number(service.sale_price_cents);
     const serviceComm = calculateCommissionSnapshot(servicePriceCents, Number(service.cost_price_cents), barber.service_commission_bps);
-    const extrasTotalCents = productRows.reduce((sum, item) => sum + Number(item.row.sale_price_cents) * item.qty, 0);
+    const extrasTotalCents = productRows.reduce((sum, item) => sum + item.unitCents * item.qty, 0);
     const totalCents = servicePriceCents + extrasTotalCents + input.tipCents;
 
     const invRes = await client.query<{ id: string }>(
-      `INSERT INTO invoices (tenant_id, appointment_id, customer_id, payment_method, total_cents, tip_cents, collected_by_staff_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [tenant.id, appt.id, appt.customer_id, paymentMethod, totalCents, input.tipCents, paymentMethod === PaymentMethod.NEQUI_STAFF ? appt.staff_id : null],
+      `INSERT INTO invoices (tenant_id, appointment_id, customer_id, payment_method, total_cents, tip_cents, collected_by_staff_id, charged_by_user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [tenant.id, appt.id, appt.customer_id, paymentMethod, totalCents, input.tipCents, paymentMethod === PaymentMethod.NEQUI_STAFF ? appt.staff_id : null, input.actorUserId],
     );
     const invoiceId = invRes.rows[0]?.id;
     if (!invoiceId) throw new StoreError(500, 'Failed to create invoice');
@@ -110,7 +125,7 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
     );
 
     const lowStockAlerts: CatalogItemDto[] = [];
-    for (const { row, qty } of productRows) {
+    for (const { row, qty, unitCents } of productRows) {
       const updProd = await client.query<CatalogRow>(
         `UPDATE catalog_items SET stock_quantity = stock_quantity - $3 WHERE tenant_id = $1 AND id = $2
          RETURNING id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity`,
@@ -125,11 +140,11 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
          VALUES ($1, $2, 'sale', $3, $4, $5)`,
         [tenant.id, row.id, -qty, `Appointment ${appt.id} checkout`, input.actorUserId],
       );
-      const snap = calculateCommissionSnapshot(Number(row.sale_price_cents) * qty, Number(row.cost_price_cents) * qty, barber.product_commission_bps);
+      const snap = calculateCommissionSnapshot(unitCents * qty, Number(row.cost_price_cents) * qty, barber.product_commission_bps);
       await client.query(
         `INSERT INTO invoice_items (tenant_id, invoice_id, catalog_item_id, staff_id, quantity, unit_sale_cents, unit_cost_cents, commission_bps_snapshot, staff_commission_cents)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [tenant.id, invoiceId, row.id, appt.staff_id, qty, Number(row.sale_price_cents), Number(row.cost_price_cents), snap.commissionBps, snap.staffCommissionCents],
+        [tenant.id, invoiceId, row.id, appt.staff_id, qty, unitCents, Number(row.cost_price_cents), snap.commissionBps, snap.staffCommissionCents],
       );
     }
 
@@ -173,7 +188,7 @@ export async function pgUpdateAppointmentStatus(
     );
     const row = cur.rows[0];
     if (!row) throw new StoreError(404, 'Appointment not found');
-    if (params.actorRole !== UserRole.OWNER && row.staff_id !== params.actorUserId) {
+    if (!canManageShop(params.actorRole) && row.staff_id !== params.actorUserId) {
       throw new StoreError(403, 'Not authorized to update another barber appointment');
     }
     if (row.status === AppointmentStatus.COMPLETED) throw new StoreError(409, 'Completed appointments cannot change status');
@@ -185,14 +200,18 @@ export async function pgUpdateAppointmentStatus(
       );
       if (blocked.rowCount) throw new StoreError(409, 'Requested time slot overlaps a chair block');
     }
+    const wasActive = isActiveStatus(row.status);
+    const willBeActive = isActiveStatus(params.status);
+    if (wasActive && !willBeActive) await pgReleaseProducts(client, params.tenantId, params.appointmentId, params.actorUserId);
+    if (!wasActive && willBeActive) await pgReserveProducts(client, params.tenantId, params.appointmentId, params.actorUserId);
     await client.query(`UPDATE appointments SET status = $3 WHERE tenant_id = $1 AND id = $2`, [params.tenantId, params.appointmentId, params.status]);
     const full = await client.query<AppointmentRow>(
       `SELECT a.id, a.tenant_id, a.staff_id, u.full_name AS staff_name, c.full_name AS customer_name, c.phone AS customer_phone,
               a.service_id, s.name AS service_name, a.status, a.payment_method, a.payment_status,
               to_char(lower(a.slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS start_iso,
               to_char(upper(a.slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS end_iso,
-              s.sale_price_cents AS service_price_cents, 0::bigint AS extras_total_cents, 0::bigint AS tip_cents,
-              s.sale_price_cents AS total_cents, FALSE AS free_reward_applied
+              s.sale_price_cents AS service_price_cents, a.deposit_cents, ${RESERVED_TOTAL_SQL} AS extras_total_cents, 0::bigint AS tip_cents,
+              s.sale_price_cents + ${RESERVED_TOTAL_SQL} AS total_cents, ${RESERVED_PRODUCTS_SQL} AS reserved_products, FALSE AS free_reward_applied
        FROM appointments a JOIN users u ON u.id = a.staff_id JOIN customers c ON c.id = a.customer_id JOIN catalog_items s ON s.id = a.service_id
        WHERE a.tenant_id = $1 AND a.id = $2`,
       [params.tenantId, params.appointmentId],

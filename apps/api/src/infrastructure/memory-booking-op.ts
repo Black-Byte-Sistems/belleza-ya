@@ -21,6 +21,7 @@ import {
   type CustomerRecord,
   type MemoryState,
 } from './memory-state.js';
+import { reserveProducts, resolveReservedProducts } from './memory-reservations.js';
 import type { BookAppointmentInput, BookAppointmentResult } from './store-port.js';
 
 const VALID_PAYMENT_METHODS = new Set<string>(Object.values(PaymentMethod));
@@ -89,6 +90,8 @@ export function bookAppointmentOp(
     throw new StoreError(409, 'Requested time slot overlaps an existing booking or block');
   }
 
+  const reservedProducts = resolveReservedProducts(state, tenant.id, input.products ?? []);
+  const productsCents = reservedProducts.reduce((sum, p) => sum + p.unitSaleCents * p.quantity, 0);
   const customerKey = `${tenant.id}:${phone}`;
   let customer: CustomerRecord | undefined = state.customers.get(customerKey);
   if (!customer) {
@@ -130,6 +133,8 @@ export function bookAppointmentOp(
     startIso: formatMsAsCoIso(startMs),
     endIso: formatMsAsCoIso(endMs),
     createdAtIso: new Date(nowMs).toISOString(),
+    reservedProducts,
+    chargedByUserId: null,
     status:
       input.paymentMethod === PaymentMethod.WOMPI
         ? AppointmentStatus.PENDING
@@ -138,14 +143,15 @@ export function bookAppointmentOp(
     paymentStatus: PaymentStatus.PENDING,
     servicePriceCents: service.salePriceCents,
     depositCents,
-    extrasTotalCents: 0,
+    extrasTotalCents: productsCents,
     tipCents: 0,
-    totalCents: service.salePriceCents,
+    totalCents: service.salePriceCents + productsCents,
     freeRewardApplied: false,
     reviewToken: null,
     reminder24hSentAtIso: null,
     reminder2hSentAtIso: null,
   };
+  reserveProducts(state, record, null);
   state.appointments.push(record);
 
   for (let i = state.automationLogs.length - 1; i >= 0; i -= 1) {

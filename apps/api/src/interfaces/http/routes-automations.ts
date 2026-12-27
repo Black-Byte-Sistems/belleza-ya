@@ -7,7 +7,7 @@ import { handleRouteError, readBodyRecord, readRouteParam, readString } from './
 
 export function createAutomationsRouter(store: IBarberStore, jwtSecret: string): Router {
   const router = Router();
-  const requireAuth = createRequireAuth(jwtSecret);
+  const requireAuth = createRequireAuth(jwtSecret, store);
 
   router.get('/api/v1/tenants/:slug/reviews', async (req, res) => {
     try {

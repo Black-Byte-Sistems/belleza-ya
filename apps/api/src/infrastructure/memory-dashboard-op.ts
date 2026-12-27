@@ -1,7 +1,8 @@
-import { CatalogItemType, UserRole, type LoyaltyState } from '@belleza-ya/shared';
+import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState } from '@belleza-ya/shared';
 import { computeDailyCashSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString, toCoDateString } from '../domain/slots.js';
+import { redactAppointment, redactRosterMember } from '../domain/visibility.js';
 import { buildReviewsSummary, getAutomationSummaryOp } from './memory-automations-op.js';
 import { releaseExpiredHolds } from './memory-holds.js';
 import {
@@ -28,20 +29,22 @@ export function getBarberDashboardOp(
     throw new StoreError(400, 'Invalid date format, expected YYYY-MM-DD');
   }
   const tenant = requireTenantById(state, params.tenantId);
-  const isOwner = params.actorRole === UserRole.OWNER;
+  const viewer = { userId: params.actorUserId, role: params.actorRole };
+  const seesShop = canManageShop(params.actorRole);
+  const seesIncome = canSeeIncome(params.actorRole);
   releaseExpiredHolds(state, tenant.id, Date.now());
 
   const visibleStaff = state.staff.filter(
-    (s) => s.tenantId === tenant.id && s.isActive && (isOwner || s.id === params.actorUserId),
+    (s) => s.tenantId === tenant.id && s.isActive && (seesShop || s.id === params.actorUserId),
   );
   const barbers = visibleStaff.map((s) =>
-    toBarberRosterDto(s, params.date, resolveRoster(state, s, params.date)),
+    redactRosterMember(toBarberRosterDto(s, params.date, resolveRoster(state, s, params.date)), viewer),
   );
   const blocks = state.blocks.filter(
     (b) =>
       b.tenantId === tenant.id &&
       toCoDateString(b.startIso) === params.date &&
-      (isOwner || b.staffId === params.actorUserId),
+      (seesShop || b.staffId === params.actorUserId),
   );
   const monthPrefix = params.date.slice(0, 7);
   const appointments = state.appointments
@@ -51,16 +54,16 @@ export function getBarberDashboardOp(
         (params.scope === 'month'
           ? toCoDateString(a.startIso).startsWith(monthPrefix)
           : toCoDateString(a.startIso) === params.date) &&
-        (isOwner || a.staffId === params.actorUserId),
+        (seesShop || a.staffId === params.actorUserId),
     )
-    .map((a) => toAppointmentDto(state, a));
+    .map((a) => redactAppointment(toAppointmentDto(state, a), viewer));
 
   const items = state.catalog.filter((c) => c.tenantId === tenant.id && c.isActive !== false);
   const services = items.filter((i) => i.itemType === CatalogItemType.SERVICE).map(toCatalogItemDto);
   const products = items.filter((i) => i.itemType === CatalogItemType.PRODUCT).map(toCatalogItemDto);
-  const lowStockProducts = isOwner ? products.filter((p) => p.lowStockAlert) : [];
+  const lowStockProducts = seesShop ? products.filter((p) => p.lowStockAlert) : [];
   const scopedInvoices = state.invoices.filter((inv) =>
-    isOwner ? true : inv.staffId === params.actorUserId,
+    seesIncome ? true : inv.staffId === params.actorUserId,
   );
   const loyaltyByPhone: Record<string, LoyaltyState> = {};
   for (const cust of state.customers.values()) {
@@ -73,7 +76,11 @@ export function getBarberDashboardOp(
     }
   }
 
+  const paidStaff = seesIncome ? visibleStaff : visibleStaff.filter((s) => s.id === params.actorUserId);
+  const self = visibleStaff.find((s) => s.id === params.actorUserId);
+
   return {
+    viewer: { role: params.actorRole, canAcceptAppointments: self?.canAcceptAppointments ?? false },
     date: params.date,
     tenant,
     barbers,
@@ -82,7 +89,7 @@ export function getBarberDashboardOp(
     services,
     products,
     lowStockProducts,
-    cashSummary: computeDailyCashSummary(params.date, visibleStaff, scopedInvoices),
+    cashSummary: computeDailyCashSummary(params.date, paidStaff, scopedInvoices),
     loyaltyByPhone,
     reviewsSummary: buildReviewsSummary(
       state.reviews

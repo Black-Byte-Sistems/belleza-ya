@@ -9,6 +9,7 @@ import {
   type CatalogItemType,
   type PaymentMethod,
   type PaymentStatus,
+  type ReservedProductDto,
   type ScheduleBlockReason,
   type StaffBlockDto,
   type TenantBrandingConfig,
@@ -25,6 +26,7 @@ export interface TenantRow {
   readonly loyalty_threshold: number;
   readonly wompi_public_key: string | null;
   readonly nequi_qr_phone: string | null;
+  readonly whatsapp_phone: string | null;
   readonly open_days_label: string;
   readonly default_open_time: string;
   readonly default_close_time: string;
@@ -88,6 +90,8 @@ export interface AppointmentRow {
   readonly total_cents: string | number;
   readonly free_reward_applied: boolean;
   readonly review_token?: string | null;
+  readonly reserved_products?: readonly ReservedProductDto[];
+  readonly charged_by_name?: string | null;
 }
 
 export interface BlockRow {
@@ -123,6 +127,7 @@ export function mapTenantRow(row: TenantRow): TenantPublicSummary {
     hoursLabel: `${open} - ${close}`,
     acceptsWompi: Boolean(row.wompi_public_key && row.wompi_public_key.trim().length > 0),
     nequiQrPhone: row.nequi_qr_phone,
+    whatsappPhone: row.whatsapp_phone,
     depositPercent: Number(row.deposit_percent ?? 0),
     mapsUrl: row.maps_url ?? null,
     remindersEnabled: row.reminders_enabled ?? true,
@@ -201,5 +206,7 @@ export function mapAppointmentRow(row: AppointmentRow): AppointmentDto {
     totalCents: Number(row.total_cents),
     freeRewardApplied: row.free_reward_applied,
     reviewToken: row.review_token ?? null,
+    reservedProducts: row.reserved_products ?? [],
+    chargedByName: row.charged_by_name ?? null,
   };
 }

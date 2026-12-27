@@ -61,6 +61,7 @@ export interface TenantPublicSummary {
   readonly hoursLabel: string;
   readonly acceptsWompi: boolean;
   readonly nequiQrPhone: string | null;
+  readonly whatsappPhone: string | null;
   readonly depositPercent: number;
   readonly mapsUrl: string | null;
   readonly remindersEnabled: boolean;
@@ -75,6 +76,7 @@ export interface UpdateTenantSettingsPayload {
   readonly defaultOpenTime?: string | undefined;
   readonly defaultCloseTime?: string | undefined;
   readonly nequiQrPhone?: string | null | undefined;
+  readonly whatsappPhone?: string | null | undefined;
   readonly loyaltyThreshold?: number | undefined;
   readonly depositPercent?: number | undefined;
   readonly mapsUrl?: string | null | undefined;
@@ -114,8 +116,9 @@ export interface BarberRosterDto {
   readonly specialty?: string | null;
   readonly avatarUrl?: string | null;
   readonly canAcceptAppointments: boolean;
-  readonly serviceCommissionBps: number;
-  readonly productCommissionBps: number;
+  /** Null when the viewer may not know what this person earns. */
+  readonly serviceCommissionBps: number | null;
+  readonly productCommissionBps: number | null;
   readonly workDate: string;
   readonly isWorkingToday: boolean;
   readonly shiftStart: string;
@@ -137,6 +140,16 @@ export interface StaffBlockDto {
   readonly endIso: string;
   readonly reason: ScheduleBlockReason;
   readonly notes: string;
+}
+
+export interface ProductLine {
+  readonly productId: string;
+  readonly quantity: number;
+}
+
+export interface ReservedProductDto extends ProductLine {
+  readonly name: string;
+  readonly unitSaleCents: number;
 }
 
 export interface AppointmentDto {
@@ -162,6 +175,12 @@ export interface AppointmentDto {
   readonly totalCents: number;
   readonly freeRewardApplied: boolean;
   readonly reviewToken?: string | null;
+  /** Products the client set aside with the booking. */
+  readonly reservedProducts?: readonly ReservedProductDto[];
+  /** True when the viewer may not know how much was charged; the amounts arrive as zero. */
+  readonly amountsHidden?: boolean;
+  /** Only set when someone other than the assigned specialist confirmed the payment. */
+  readonly chargedByName?: string | null;
 }
 
 export interface BarberCommissionLedgerDto {

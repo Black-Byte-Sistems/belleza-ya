@@ -10,6 +10,9 @@ function mapPgError(err: unknown): never {
     if (code === '23P01') {
       throw new StoreError(409, 'Requested time slot conflicts with an existing booking or block');
     }
+    if (code === '22P02') {
+      throw new StoreError(400, 'Malformed identifier');
+    }
     if (code === '23505') {
       throw new StoreError(409, 'Duplicate resource conflict');
     }

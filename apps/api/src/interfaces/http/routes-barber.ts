@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import { AppointmentStatus, ScheduleBlockReason, UserRole, type AuthSessionDto } from '@belleza-ya/shared';
 import { signAuthToken } from '../../domain/auth.js';
 import { StoreError } from '../../domain/errors.js';
+import { redactRosterMember } from '../../domain/visibility.js';
 import type { IBarberStore, UpdateRosterInput } from '../../infrastructure/store-port.js';
 import { createRequireAuth, getAuthContext, requireRole } from './auth-middleware.js';
 import { handleRouteError, parseCompletePayload, readBodyRecord, readRouteParam, readString, resolveQueryDate } from './http-helpers.js';
@@ -15,7 +16,7 @@ export function createBarberRouter(
   authRateLimiter: RequestHandler = PASSTHROUGH,
 ): Router {
   const router = Router();
-  const requireAuth = createRequireAuth(jwtSecret);
+  const requireAuth = createRequireAuth(jwtSecret, store);
 
   router.post('/api/v1/auth/login', authRateLimiter, async (req, res) => {
     try {
@@ -67,7 +68,7 @@ export function createBarberRouter(
     }
   });
 
-  router.put('/api/v1/barber/roster', requireAuth, requireRole(UserRole.OWNER), async (req, res) => {
+  router.put('/api/v1/barber/roster', requireAuth, requireRole(UserRole.OWNER, UserRole.MANAGER), async (req, res) => {
     try {
       const auth = getAuthContext(res);
       const body = readBodyRecord(req);
@@ -90,7 +91,7 @@ export function createBarberRouter(
           : {}),
       };
       const updated = await store.updateRoster(input);
-      res.status(200).json(updated);
+      res.status(200).json(redactRosterMember(updated, auth));
     } catch (err) {
       handleRouteError(res, err);
     }

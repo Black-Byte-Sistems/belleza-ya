@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { BusinessVertical, type PaymentMethod } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
+import { parseProductLines } from '../../domain/product-lines.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
 import {
   handleRouteError,
@@ -120,6 +121,7 @@ export function createPublicRouter(
         consentAccepted: body.consentAccepted === true,
         policyVersion: readString(body, 'policyVersion') ?? '2026-v1',
         acceptedIp: req.ip || '127.0.0.1',
+        products: parseProductLines(body.products),
         idempotencyKey: rawIdem && rawIdem.length > 0 ? rawIdem : null,
       });
 

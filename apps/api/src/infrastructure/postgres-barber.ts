@@ -1,7 +1,8 @@
 import type { Pool } from 'pg';
 import {
+  canManageShop,
   ScheduleBlockReason,
-  UserRole,
+  type UserRole,
   type AuthSessionUser,
   type BarberRosterDto,
   type StaffBlockDto,
@@ -14,7 +15,7 @@ import { mapRosterRow, withLoginLookupTx, withTenantTx, type StaffRow } from './
 import { findTenantById, findTenantBySlug, queryStaffWithRoster } from './postgres-public.js';
 import type { AuthenticateStaffInput, CreateBlockInput, UpdateRosterInput } from './store-port.js';
 export { pgGetBarberDashboard } from './postgres-dashboard.js';
-export { pgUpdateStaffProfile } from './postgres-staff.js';
+export { pgGetStaffAccess, pgUpdateStaffProfile, pgUpdateStaffRole } from './postgres-staff.js';
 
 const VALID_BLOCK_REASONS = new Set<string>(Object.values(ScheduleBlockReason));
 
@@ -115,7 +116,7 @@ export async function pgUpdateRoster(pool: Pool, input: UpdateRosterInput): Prom
 }
 
 export async function pgCreateBlock(pool: Pool, input: CreateBlockInput): Promise<StaffBlockDto> {
-  if (input.actorRole !== UserRole.OWNER && input.staffId !== input.actorUserId) {
+  if (!canManageShop(input.actorRole) && input.staffId !== input.actorUserId) {
     throw new StoreError(403, 'Staff members can only block their own chair');
   }
   if (!VALID_BLOCK_REASONS.has(input.reason)) throw new StoreError(400, 'Invalid block reason');
@@ -164,7 +165,7 @@ export async function pgDeleteBlock(
     );
     const block = blkRes.rows[0];
     if (!block) throw new StoreError(404, 'Block not found');
-    if (params.actorRole !== UserRole.OWNER && block.staff_id !== params.actorUserId) {
+    if (!canManageShop(params.actorRole) && block.staff_id !== params.actorUserId) {
       throw new StoreError(403, 'Staff members can only remove their own chair blocks');
     }
     await client.query(`DELETE FROM staff_blocks WHERE tenant_id = $1 AND id = $2`, [params.tenantId, params.blockId]);

@@ -1,6 +1,7 @@
 import { CatalogItemType } from '@belleza-ya/shared';
 import { StoreError } from '../domain/errors.js';
 import { computeAvailableSlots, isValidDateString } from '../domain/slots.js';
+import { redactRosterMember } from '../domain/visibility.js';
 import { releaseExpiredHolds } from './memory-holds.js';
 import {
   normalizePhone,
@@ -26,11 +27,12 @@ export function getTenantDetailsOp(
     throw new StoreError(400, 'Invalid date format, expected YYYY-MM-DD');
   }
   const tenant = requireTenantBySlug(state, slug);
+  releaseExpiredHolds(state, tenant.id, Date.now());
   const barbers = state.staff
     .filter((s) => s.tenantId === tenant.id && s.isActive && s.canAcceptAppointments)
     .flatMap((s) => {
       const roster = resolveRoster(state, s, date);
-      return roster.isWorkingToday ? [toBarberRosterDto(s, date, roster)] : [];
+      return roster.isWorkingToday ? [redactRosterMember(toBarberRosterDto(s, date, roster), null)] : [];
     });
 
   const items = state.catalog.filter((c) => c.tenantId === tenant.id && c.isActive !== false);
