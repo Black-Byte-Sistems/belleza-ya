@@ -100,9 +100,10 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
       throw new StoreError(409, 'Requested time slot overlaps a chair block');
     }
 
+    // Anyone can type this phone, so a saved email is never replaced; this booking still uses the one typed.
     const custRes = await client.query<{ id: string; full_name: string; phone: string; stamps_count: number; has_free_reward: boolean }>(
       `INSERT INTO customers (tenant_id, full_name, phone, email) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE($4, customers.email)
+       ON CONFLICT (tenant_id, phone) DO UPDATE SET email = COALESCE(customers.email, EXCLUDED.email)
        RETURNING id, full_name, phone, stamps_count, has_free_reward`,
       [tenant.id, customerName, phone, customerEmail],
     );

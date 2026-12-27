@@ -1,6 +1,7 @@
 import {
   AppointmentStatus,
   PaymentMethod,
+  splitPayment,
   type AppointmentDto,
   type BarberCommissionLedgerDto,
   type BarberRosterDto,
@@ -49,11 +50,14 @@ export function computeDailyCashSummary(
   }
 
   for (const appt of completedToday) {
-    const gross = appt.totalCents;
-    if (appt.paymentMethod === PaymentMethod.CASH) cashCents += gross;
-    else if (appt.paymentMethod === PaymentMethod.WOMPI) wompiCents += gross;
-    else if (appt.paymentMethod === PaymentMethod.NEQUI_BUSINESS) nequiBusinessCents += gross;
-    else if (appt.paymentMethod === PaymentMethod.NEQUI_STAFF) nequiStaffCents += gross;
+    let toPersonalNequiCents = 0;
+    for (const { method, cents } of splitPayment(appt)) {
+      if (method === PaymentMethod.CASH) cashCents += cents;
+      else if (method === PaymentMethod.WOMPI) wompiCents += cents;
+      else if (method === PaymentMethod.NEQUI_BUSINESS) nequiBusinessCents += cents;
+      else if (method === PaymentMethod.NEQUI_STAFF) toPersonalNequiCents += cents;
+    }
+    nequiStaffCents += toPersonalNequiCents;
     tipsCents += appt.tipCents;
 
     const barber = staffList.find((s) => s.id === appt.staffId);
@@ -78,9 +82,7 @@ export function computeDailyCashSummary(
     entry.servicesCommissionCents += svcComm;
     entry.productsCommissionCents += prodComm;
     entry.tipsCents += appt.tipCents;
-    if (appt.paymentMethod === PaymentMethod.NEQUI_STAFF) {
-      entry.collectedPersonalNequiCents += gross;
-    }
+    entry.collectedPersonalNequiCents += toPersonalNequiCents;
     ledgerMap.set(appt.staffId, entry);
   }
 

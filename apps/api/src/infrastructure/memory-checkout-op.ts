@@ -6,6 +6,7 @@ import {
   InventoryMovementType,
   PaymentMethod,
   PaymentStatus,
+  applyDeposit,
   canManageShop,
 } from '@belleza-ya/shared';
 import { generateReviewToken } from '../domain/automations.js';
@@ -140,7 +141,9 @@ export function completeAppointmentOp(
 
   const totalCents = servicePriceCents + extrasTotalCents + input.tipCents;
   const reviewToken = tenant.reviewsEnabled ? generateReviewToken() : null;
+  const depositApplied = applyDeposit(appt, totalCents, input.depositReceived ?? false);
   appt.status = AppointmentStatus.COMPLETED;
+  appt.depositApplied = depositApplied;
   appt.paymentMethod = paymentMethod;
   appt.paymentStatus = PaymentStatus.PAID;
   appt.servicePriceCents = servicePriceCents;
@@ -169,9 +172,10 @@ export function completeAppointmentOp(
   state.invoices.push({
     workDate: toCoDateString(appt.startIso),
     staffId: barber.id,
-    collectedByStaffId: paymentMethod === PaymentMethod.NEQUI_STAFF ? barber.id : null,
+    collectedByStaffId: [paymentMethod, depositApplied?.method].includes(PaymentMethod.NEQUI_STAFF) ? barber.id : null,
     paymentMethod,
     totalCents,
+    depositApplied,
     tipCents: input.tipCents,
     servicesCommissionCents: serviceComm.staffCommissionCents,
     productsCommissionCents,

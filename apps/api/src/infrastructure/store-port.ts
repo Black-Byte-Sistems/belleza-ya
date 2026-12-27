@@ -141,6 +141,8 @@ export interface CompleteAppointmentInput {
   readonly tipCents: number;
   readonly paymentMethod?: PaymentMethod;
   readonly redeemFreeReward: boolean;
+  /** The person charging confirms the booking deposit really arrived. */
+  readonly depositReceived?: boolean;
 }
 
 export interface CompleteAppointmentResult {

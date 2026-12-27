@@ -68,12 +68,25 @@ describe('Demo mode: reserved products and manager', () => {
 
     const charged = applyCheckoutMutation(nextState, {
       tenantId, appointmentId: id, extraProducts: [{ catalogItemId: product.id, quantity: 1 }], tipCents: 0,
-      paymentMethod: PaymentMethod.CASH, applyFreeReward: false, chargedById: 'u-andres',
+      paymentMethod: PaymentMethod.CASH, applyFreeReward: false, depositReceived: false, chargedById: 'u-andres',
     });
     assert.equal(stock(charged.nextState), product.stockQuantity - 1);
     assert.equal(charged.appointment.totalCents, servicePriceCents + product.salePriceCents);
     assert.equal(charged.appointment.chargedByName, 'Andrés Ramírez');
     assert.throws(() => book(state, [{ productId: product.id, quantity: product.stockQuantity + 1 }]), /suficiente/);
+  });
+
+  it('counts a received deposit in its own method and the rest at checkout', () => {
+    const state = buildInitialPreviewState();
+    const pending = state.appointments.find((a) => a.id === 'a-5');
+    const cash = (s) => queryWorkspace(s, 't-esquina', 'u-andres').cashSummary;
+    const { nextState } = applyCheckoutMutation(state, {
+      tenantId: 't-esquina', appointmentId: pending.id, extraProducts: [], tipCents: 0,
+      paymentMethod: PaymentMethod.CASH, applyFreeReward: false, depositReceived: true, chargedById: 'u-andres',
+    });
+    assert.ok(pending.depositCents > 0);
+    assert.equal(cash(nextState).nequiBusinessCents - cash(state).nequiBusinessCents, pending.depositCents);
+    assert.equal(cash(nextState).cashCents - cash(state).cashCents, pending.servicePriceCents - pending.depositCents);
   });
 
   it('hides the shop income from the manager', () => {

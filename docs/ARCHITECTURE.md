@@ -34,6 +34,16 @@
 
 ### C3. Liquidación del Barbero
 * `neto = comisión de servicios + comisión de productos + propinas - Nequi personal recibido`. La propina es 100 % del barbero, y el Nequi personal la incluye.
+* **Anticipo:** quien cobra confirma con `depositReceived` que la plata llegó. `applyDeposit` y `splitPayment` (`packages/shared/src/payments.ts`) suman el anticipo al medio por el que entró y el resto al medio del cobro. Se guarda en `invoices.deposit_cents` y `deposit_method` (`0010`).
+
+### C3.1 Productos Apartados con la Reserva (`0009`)
+* La reserva acepta hasta `MAX_PRODUCTS_PER_BOOKING` productos y `MAX_UNITS_PER_PRODUCT` unidades de cada uno. Se descuentan del inventario al reservar (`reserve`) y vuelven al cancelar, no asistir o vencer el pago en línea (`release`).
+* `appointment_products` guarda el precio prometido. La lista enviada al cobrar es la final: lo que el cliente no lleva regresa al inventario.
+* `lockStaffAgenda` (candado por especialista) impide que una reserva y un bloqueo tomen la misma hora. Los productos se bloquean con `FOR NO KEY UPDATE` en orden, y una transacción perdida por interbloqueo se reintenta hasta 3 veces.
+
+### C3.2 Rol Encargado (`manager`)
+* `permissions.ts` y `visibility.ts` (`packages/shared`) son la única fuente de permisos, para API y demo. El encargado maneja agenda, cobros, turnos, bloqueos e insumos; no recibe caja del negocio, comisiones ajenas, gastos, equipos ni ajustes.
+* El servidor lee rol y estado de la cuenta en cada petición, así que quitar el permiso surte efecto de inmediato. Solo el dueño lo cambia: `PATCH /api/v1/barber/team/:id/role`.
 
 ### C4. Pruebas contra PostgreSQL
 * `apps/api/tests/postgres-store.test.ts` aplica todas las migraciones en PGlite (PostgreSQL dentro de Node) y prueba reservas, caja y RLS sin Docker.
@@ -46,7 +56,7 @@
 * **Panel Operativo, Calendario Mensual e Inventario Interno (`0007_internal_operations.sql`):**
   * `services/panel-nav.ts` define secciones y vistas por rol (`resolvePanelView` devuelve la agenda si el rol no tiene permiso) y `usePanelView` guarda la vista en el historial del navegador para que "atrás" funcione dentro del panel. `PanelNav` es barra inferior en celular y menú lateral desde 1024 px. La clase `.panel-surface` da al panel un fondo liso; la reserva conserva su fondo decorado.
   * `BarberAgendaList` + `AgendaWeekStrip` + `AgendaCalendarView` + `services/calendar-grid.ts` combinan grilla mensual y citas del día sobre `GET /api/v1/barber/dashboard?date=YYYY-MM-DD&scope=month`.
-  * `packages/shared/src/internal-ops.ts`, `apps/api/src/domain/internal-ops.ts`, `apps/api/src/infrastructure/{memory,postgres}-internal-ops.ts` y `routes-internal-ops.ts` implementan CRUD completo (crear, editar `PATCH`, ajustar/marcar y quitar `DELETE` con confirmación segura en 2 toques vía `ConfirmDeleteButton`) aislado por RLS (`tenant_supplies`, `tenant_assets`, `tenant_expenses`) y catálogo editable/desactivable (`PATCH/DELETE /api/v1/barber/catalog/:id`, soft-delete `is_active = FALSE` para preservar facturas históricas), accesible únicamente al rol `OWNER`.
+  * `packages/shared/src/internal-ops.ts`, `apps/api/src/domain/internal-ops.ts`, `apps/api/src/infrastructure/{memory,postgres}-internal-ops.ts` y `routes-internal-ops.ts` implementan CRUD completo (crear, editar `PATCH`, ajustar/marcar y quitar `DELETE` con confirmación segura en 2 toques vía `ConfirmDeleteButton`) aislado por RLS (`tenant_supplies`, `tenant_assets`, `tenant_expenses`) y catálogo editable/desactivable (`PATCH/DELETE /api/v1/barber/catalog/:id`, soft-delete `is_active = FALSE` para preservar facturas históricas), accesible al rol `owner`; el encargado solo maneja insumos.
   * `DemoRoleQuickAccess` y `DemoRoleSwitchButton` exponen accesos rápidos 1-clic (jefe/admin y barbero/estilista del equipo) estrictamente en modo `preview`, manteniendo el acceso de producción 100 % privado (correo y contraseña únicamente).
 * **Blindaje Perimetral, WAF y Modo Mantenimiento Global:**
   * `apps/api/src/interfaces/http/{waf-middleware,security,http-helpers,turnstile,maintenance,error-middleware}.ts` y `domain/contact-security.ts` aplican 9 capas defensivas: WAF (15 escáneres, 12 rutas de sondeo, SQLi/XSS en query/JSON), cabeceras OWASP + HSTS en producción, CORS estricto sin fuga de `Access-Control-Allow-Origin`, rate limiters contextuales (`auth`, `booking`, `mutations`) con limpieza de buckets vencidos, filtro de correos desechables/typos, Turnstile configurable, `JWT_SECRET >= 32` en producción, manejo JSON limpio de errores y cortacircuitos global `503` (`/api/v1/maintenance/{status,toggle}` protegido por `X-Platform-Admin-Key`).

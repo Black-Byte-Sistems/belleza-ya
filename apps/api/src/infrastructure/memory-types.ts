@@ -5,6 +5,7 @@ import type {
   ClientReviewDto,
   InventoryMovementType,
   PaymentMethod,
+  PaymentPart,
   PaymentStatus,
   ReservedProductDto,
   StaffBlockDto,
@@ -82,6 +83,7 @@ export interface AppointmentRecord {
   readonly createdAtIso: string;
   readonly reservedProducts: readonly ReservedProductRecord[];
   chargedByUserId: string | null;
+  depositApplied?: PaymentPart | null;
   status: AppointmentStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;

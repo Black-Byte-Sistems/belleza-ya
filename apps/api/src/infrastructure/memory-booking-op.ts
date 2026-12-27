@@ -107,8 +107,9 @@ export function bookAppointmentOp(
       lastReactivationSentAtIso: null,
     };
     state.customers.set(customerKey, customer);
-  } else if (customerEmail) {
-    customer.email = customerEmail;
+  } else {
+    // Anyone can type this phone, so a saved email is never replaced; this booking still uses the one typed.
+    customer.email ??= customerEmail;
   }
 
   state.consentLogs.push({

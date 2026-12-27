@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
-import { AppointmentStatus, canManageShop, PaymentMethod, PaymentStatus, type UserRole, type AppointmentDto, type CatalogItemDto } from '@belleza-ya/shared';
+import { applyDeposit, AppointmentStatus, canManageShop, PaymentMethod, PaymentStatus, type UserRole, type AppointmentDto, type CatalogItemDto } from '@belleza-ya/shared';
 import { generateReviewToken } from '../domain/automations.js';
 import { isActiveStatus } from '../domain/booking-rules.js';
 import { calculateCommissionSnapshot } from '../domain/commission.js';
@@ -52,9 +52,9 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
   return withTenantTx(pool, tenant.id, async (client) => {
     const apptRes = await client.query<{
       id: string; staff_id: string; customer_id: string; service_id: string;
-      status: AppointmentStatus; payment_method: PaymentMethod; start_iso: string; end_iso: string;
+      status: AppointmentStatus; payment_method: PaymentMethod; start_iso: string; end_iso: string; deposit_cents: string;
     }>(
-      `SELECT id, staff_id, customer_id, service_id, status, payment_method,
+      `SELECT id, staff_id, customer_id, service_id, status, payment_method, deposit_cents,
               to_char(lower(slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS start_iso,
               to_char(upper(slot_range), 'YYYY-MM-DD"T"HH24:MI:SS"-05:00"') AS end_iso
        FROM appointments WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
@@ -110,10 +110,14 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
     const extrasTotalCents = productRows.reduce((sum, item) => sum + item.unitCents * item.qty, 0);
     const totalCents = servicePriceCents + extrasTotalCents + input.tipCents;
 
+    const bookedDeposit = { depositCents: Number(appt.deposit_cents), paymentMethod: appt.payment_method };
+    const deposit = applyDeposit(bookedDeposit, totalCents, input.depositReceived ?? false);
+    const paidToStaff = [paymentMethod, deposit?.method].includes(PaymentMethod.NEQUI_STAFF);
+
     const invRes = await client.query<{ id: string }>(
-      `INSERT INTO invoices (tenant_id, appointment_id, customer_id, payment_method, total_cents, tip_cents, collected_by_staff_id, charged_by_user_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-      [tenant.id, appt.id, appt.customer_id, paymentMethod, totalCents, input.tipCents, paymentMethod === PaymentMethod.NEQUI_STAFF ? appt.staff_id : null, input.actorUserId],
+      `INSERT INTO invoices (tenant_id, appointment_id, customer_id, payment_method, total_cents, tip_cents, collected_by_staff_id, charged_by_user_id, deposit_cents, deposit_method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      [tenant.id, appt.id, appt.customer_id, paymentMethod, totalCents, input.tipCents, paidToStaff ? appt.staff_id : null, input.actorUserId, deposit?.cents ?? 0, deposit?.method ?? null],
     );
     const invoiceId = invRes.rows[0]?.id;
     if (!invoiceId) throw new StoreError(500, 'Failed to create invoice');
@@ -165,6 +169,7 @@ export async function pgCompleteAppointment(pool: Pool, input: CompleteAppointme
       status: AppointmentStatus.COMPLETED, payment_method: paymentMethod, payment_status: PaymentStatus.PAID,
       service_price_cents: servicePriceCents, extras_total_cents: extrasTotalCents,
       tip_cents: input.tipCents, total_cents: totalCents, free_reward_applied: input.redeemFreeReward, review_token: reviewToken,
+      deposit_cents: appt.deposit_cents, deposit_applied: deposit,
     };
     return { appointment: mapAppointmentRow(finalRow), loyalty: loyaltyTx.nextState, lowStockAlerts };
   });

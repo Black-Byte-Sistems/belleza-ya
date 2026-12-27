@@ -81,6 +81,7 @@ describe('Deposits, Maps settings, Verified Reviews & 24h/2h/30d Automations', (
     const publicReviews = await apiJson<TenantReviewsSummaryDto>(baseUrl, '/api/v1/tenants/barberia-la-esquina/reviews');
     assert.equal(publicReviews.body.totalReviews, 1);
     assert.equal(publicReviews.body.averageRating, 5);
+    assert.doesNotMatch(publicReviews.body.reviews[0]!.customerName, /\s/, 'the public page shows only the first name');
   });
 
   it('dispatches 24h/2h reminders and tracks 30-day reactivation return conversion', async () => {

@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState, type PaymentMethod, redactAppointment, redactRosterMember } from '@belleza-ya/shared';
+import { canManageShop, canSeeIncome, CatalogItemType, type UserRole, type LoyaltyState, type PaymentMethod, type PaymentPart, redactAppointment, redactRosterMember } from '@belleza-ya/shared';
 import { computeDailyCashSummary, type CompletedInvoiceSummary } from '../domain/cash-settlement.js';
 import { StoreError } from '../domain/errors.js';
 import { isValidDateString } from '../domain/slots.js';
@@ -69,6 +69,7 @@ export async function pgGetBarberDashboard(
               COALESCE(i.tip_cents, 0) AS tip_cents,
               COALESCE(i.total_cents, s.sale_price_cents + ${RESERVED_TOTAL_SQL}) AS total_cents,
               ${RESERVED_PRODUCTS_SQL} AS reserved_products,
+              CASE WHEN i.deposit_cents > 0 THEN json_build_object('method', i.deposit_method, 'cents', i.deposit_cents) END AS deposit_applied,
               CASE WHEN i.charged_by_user_id <> a.staff_id THEN cb.full_name END AS charged_by_name,
               EXISTS(SELECT 1 FROM loyalty_transactions lt WHERE lt.appointment_id = a.id AND lt.stamps_delta < 0) AS free_reward_applied
        FROM appointments a
@@ -97,10 +98,12 @@ export async function pgGetBarberDashboard(
       payment_method: PaymentMethod;
       total_cents: string | number;
       tip_cents: string | number;
+      deposit_applied: PaymentPart | null;
       services_commission_cents: string | number;
       products_commission_cents: string | number;
     }>(
       `SELECT a.staff_id, i.collected_by_staff_id, i.payment_method, i.total_cents, i.tip_cents,
+              CASE WHEN i.deposit_cents > 0 THEN json_build_object('method', i.deposit_method, 'cents', i.deposit_cents) END AS deposit_applied,
               COALESCE(SUM(CASE WHEN ci.item_type = 'service' THEN ii.staff_commission_cents ELSE 0 END), 0) AS services_commission_cents,
               COALESCE(SUM(CASE WHEN ci.item_type = 'product' THEN ii.staff_commission_cents ELSE 0 END), 0) AS products_commission_cents
        FROM invoices i
@@ -118,6 +121,7 @@ export async function pgGetBarberDashboard(
       paymentMethod: r.payment_method,
       totalCents: Number(r.total_cents),
       tipCents: Number(r.tip_cents),
+      depositApplied: r.deposit_applied,
       servicesCommissionCents: Number(r.services_commission_cents),
       productsCommissionCents: Number(r.products_commission_cents),
     }));

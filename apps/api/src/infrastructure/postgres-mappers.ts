@@ -3,11 +3,12 @@ import {
   isOpenOnDate,
   TenantBrandThemeId,
   type AppointmentDto,
-  type AppointmentStatus,
+  AppointmentStatus,
   type BarberRosterDto,
   type CatalogItemDto,
   type CatalogItemType,
   type PaymentMethod,
+  type PaymentPart,
   type PaymentStatus,
   type ReservedProductDto,
   type ScheduleBlockReason,
@@ -92,6 +93,7 @@ export interface AppointmentRow {
   readonly review_token?: string | null;
   readonly reserved_products?: readonly ReservedProductDto[];
   readonly charged_by_name?: string | null;
+  readonly deposit_applied?: PaymentPart | null;
 }
 
 export interface BlockRow {
@@ -200,13 +202,14 @@ export function mapAppointmentRow(row: AppointmentRow): AppointmentDto {
     paymentStatus: row.payment_status,
     servicePriceCents: Number(row.service_price_cents),
     depositCents: Number(row.deposit_cents ?? 0),
-    balanceDueCents: Math.max(0, Number(row.total_cents) - Number(row.deposit_cents ?? 0)),
+    balanceDueCents: row.status === AppointmentStatus.COMPLETED ? 0 : Math.max(0, Number(row.total_cents) - Number(row.deposit_cents ?? 0)),
     extrasTotalCents: Number(row.extras_total_cents),
     tipCents: Number(row.tip_cents),
     totalCents: Number(row.total_cents),
     freeRewardApplied: row.free_reward_applied,
     reviewToken: row.review_token ?? null,
     reservedProducts: row.reserved_products ?? [],
+    depositApplied: row.deposit_applied ?? null,
     chargedByName: row.charged_by_name ?? null,
   };
 }

@@ -72,12 +72,12 @@ for (const [name, create] of [['memory', memoryStore], ['PostgreSQL', postgresSt
     before(async () => { ctx = await create(); });
     after(() => ctx.close());
 
-    const book = async (products: readonly ProductLine[], paymentMethod: PaymentMethod = PaymentMethod.CASH): Promise<AppointmentDto> => {
+    const book = async (products: readonly ProductLine[], paymentMethod: PaymentMethod = PaymentMethod.CASH, customerEmail: string | null = null): Promise<AppointmentDto> => {
       const hour = String(nextHour).padStart(2, '0');
       nextHour += 1;
       const res = await ctx.store.bookAppointment({
         tenantSlug: TENANT.slug, staffId: CAMILO.id, serviceId: SERVICE.id, startIso: `${DAY}T${hour}:00:00-05:00`,
-        customerName: 'Cliente Uno', customerPhone: '3001110000', customerEmail: null, paymentMethod,
+        customerName: 'Cliente Uno', customerPhone: '3001110000', customerEmail, paymentMethod,
         consentAccepted: true, policyVersion: 'v1', acceptedIp: '127.0.0.1', idempotencyKey: null, products,
       });
       return res.appointment;
@@ -86,10 +86,10 @@ for (const [name, create] of [['memory', memoryStore], ['PostgreSQL', postgresSt
       (await ctx.store.getTenantDetails(TENANT.slug, DAY)).products.find((p) => p.id === productId)!.stockQuantity;
     const setStatus = (appointmentId: string, status: AppointmentStatus) =>
       ctx.store.updateAppointmentStatus({ ...owner, appointmentId, status });
-    const charge = (appointmentId: string, extraProductIds: readonly string[], actor: { actorUserId: string; actorRole: UserRole } = owner) =>
+    const charge = (appointmentId: string, extraProductIds: readonly string[], actor: { actorUserId: string; actorRole: UserRole } = owner, depositReceived = false) =>
       ctx.store.completeAppointment({
         tenantId: TENANT.id, ...actor, appointmentId, extraProductIds, tipCents: 0,
-        paymentMethod: PaymentMethod.CASH, redeemFreeReward: false,
+        paymentMethod: PaymentMethod.CASH, redeemFreeReward: false, depositReceived,
       });
 
     it('sets products aside, returns them on cancellation and takes them again on reactivation', async () => {
@@ -173,6 +173,35 @@ for (const [name, create] of [['memory', memoryStore], ['PostgreSQL', postgresSt
       const forOwner = (await ctx.store.getBarberDashboard({ ...owner, date: DAY })).appointments.find((a) => a.id === appt.id)!;
       assert.equal(forOwner.totalCents, SERVICE.salePriceCents);
       assert.equal(forOwner.chargedByName, YEISON.fullName);
+    });
+
+    it('counts a received deposit where it entered and only the rest in the drawer', async () => {
+      const cash = async () => (await ctx.store.getBarberDashboard({ ...owner, date: DAY })).cashSummary;
+      const previous = await cash();
+      const appt = await book([], PaymentMethod.NEQUI_BUSINESS);
+      const deposit = Math.round((SERVICE.salePriceCents * TENANT.depositPercent) / 100);
+      assert.ok(deposit > 0);
+      assert.equal(appt.depositCents, deposit);
+
+      await charge(appt.id, [], owner, true);
+      const current = await cash();
+      assert.equal(current.nequiBusinessCents - previous.nequiBusinessCents, deposit);
+      assert.equal(current.cashCents - previous.cashCents, SERVICE.salePriceCents - deposit);
+      assert.equal(current.totalCents - previous.totalCents, SERVICE.salePriceCents);
+      const { appointments } = await ctx.store.getBarberDashboard({ ...owner, date: DAY });
+      assert.deepEqual(appointments.find((a) => a.id === appt.id)?.depositApplied, { method: PaymentMethod.NEQUI_BUSINESS, cents: deposit });
+    });
+
+    it('never lets a booking replace the email saved for a phone', async () => {
+      await book([], PaymentMethod.CASH, 'real@cliente.co');
+      const impostor = await book([], PaymentMethod.CASH, 'otro@cliente.co');
+      assert.equal(impostor.customerEmail, 'otro@cliente.co');
+      await setStatus(impostor.id, AppointmentStatus.CANCELLED);
+      nextHour -= 1;
+      const next = await book([]);
+      assert.equal(next.customerEmail, null, 'the saved email is not revealed to whoever books');
+      const { appointments } = await ctx.store.getBarberDashboard({ ...owner, date: DAY });
+      assert.equal(appointments.find((a) => a.id === next.id)?.customerEmail, 'real@cliente.co');
     });
 
     it('only delegates to active people of the same business and never changes the owner', async () => {

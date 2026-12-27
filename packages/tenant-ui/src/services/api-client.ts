@@ -180,7 +180,7 @@ export const apiClient = {
       const extraProductIds = input.extraProducts.flatMap((line) => Array.from({ length: line.quantity }, () => line.catalogItemId));
       const res = await fetchApiJson<{ appointment: AppointmentDto }>(
         `/api/v1/barber/appointments/${encodeURIComponent(input.appointmentId)}/complete`,
-        { method: 'POST', body: JSON.stringify({ extraProductIds, tipCents: input.tipCents, paymentMethod: input.paymentMethod, redeemFreeReward: input.applyFreeReward }) },
+        { method: 'POST', body: JSON.stringify({ extraProductIds, tipCents: input.tipCents, paymentMethod: input.paymentMethod, redeemFreeReward: input.applyFreeReward, depositReceived: input.depositReceived }) },
         session.token,
       );
       notifyApiListeners();

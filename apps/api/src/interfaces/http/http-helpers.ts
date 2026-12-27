@@ -119,6 +119,7 @@ export function parseCompletePayload(body: Record<string, unknown>): {
   readonly extraProductIds: readonly string[];
   readonly tipCents: number;
   readonly redeemFreeReward: boolean;
+  readonly depositReceived: boolean;
   readonly paymentMethod?: PaymentMethod;
 } {
   const rawProducts = body.extraProductIds ?? [];
@@ -133,6 +134,10 @@ export function parseCompletePayload(body: Record<string, unknown>): {
   if (typeof rawRedeem !== 'boolean') {
     throw new StoreError(400, 'redeemFreeReward must be a boolean');
   }
+  const rawDeposit = body.depositReceived ?? false;
+  if (typeof rawDeposit !== 'boolean') {
+    throw new StoreError(400, 'depositReceived must be a boolean');
+  }
   const rawMethod = body.paymentMethod;
   if (rawMethod !== undefined && (typeof rawMethod !== 'string' || !VALID_PAYMENT_METHODS.has(rawMethod))) {
     throw new StoreError(400, 'Invalid paymentMethod');
@@ -141,6 +146,7 @@ export function parseCompletePayload(body: Record<string, unknown>): {
     extraProductIds: rawProducts,
     tipCents: rawTip,
     redeemFreeReward: rawRedeem,
+    depositReceived: rawDeposit,
     ...(typeof rawMethod === 'string' ? { paymentMethod: rawMethod as PaymentMethod } : {}),
   };
 }

@@ -125,6 +125,8 @@ export interface CheckoutInput {
   readonly tipCents: number;
   readonly paymentMethod: PaymentMethod;
   readonly applyFreeReward: boolean;
+  /** Whoever charges confirms the booking deposit really arrived. */
+  readonly depositReceived: boolean;
   readonly chargedById: string;
 }
 

@@ -1,3 +1,4 @@
+import type { TenantReviewsSummaryDto } from './automation-contracts.js';
 import type { AppointmentDto, BarberRosterDto } from './contracts.js';
 import { AppointmentStatus, type UserRole } from './enums.js';
 import type { InternalOperationsDto } from './internal-ops.js';
@@ -22,6 +23,7 @@ export function redactAppointment(appt: AppointmentDto, viewer: Viewer): Appoint
     tipCents: 0,
     totalCents: 0,
     reservedProducts: [],
+    depositApplied: null,
     amountsHidden: true,
   };
 }
@@ -45,5 +47,13 @@ export function keepSuppliesOnly({ supplies, summary }: InternalOperationsDto): 
       pendingExpensesCents: 0,
       paidExpensesCents: 0,
     },
+  };
+}
+
+/** Anyone can read the reviews of a business, so clients appear by first name only. */
+export function toPublicReviews(summary: TenantReviewsSummaryDto): TenantReviewsSummaryDto {
+  return {
+    ...summary,
+    reviews: summary.reviews.map((r) => ({ ...r, customerName: r.customerName.trim().split(/\s+/)[0] ?? '' })),
   };
 }

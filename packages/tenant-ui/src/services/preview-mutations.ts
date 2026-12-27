@@ -1,5 +1,6 @@
 import {
   AppointmentStatus,
+  applyDeposit,
   CatalogItemType,
   PaymentMethod,
   PaymentStatus,
@@ -146,6 +147,7 @@ export function applyCheckoutMutation(
     tipCents: input.tipCents,
     totalCents: grandTotal,
     balanceDueCents: 0,
+    depositApplied: applyDeposit(appt, grandTotal, input.depositReceived),
     freeRewardApplied: input.applyFreeReward,
     reviewToken,
     chargedByName: input.chargedById === appt.staffId ? null : (state.staff.find((s) => s.id === input.chargedById)?.fullName ?? null),

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { UserRole } from '@belleza-ya/shared';
+import { toPublicReviews, UserRole } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
 import { createRequireAuth, getAuthContext, requireRole } from './auth-middleware.js';
@@ -13,7 +13,7 @@ export function createAutomationsRouter(store: IBarberStore, jwtSecret: string):
     try {
       const slug = readRouteParam(req, 'slug');
       const summary = await store.getTenantReviews(slug);
-      res.status(200).json(summary);
+      res.status(200).json(toPublicReviews(summary));
     } catch (err) {
       handleRouteError(res, err);
     }

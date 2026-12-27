@@ -63,6 +63,7 @@ export function AppointmentCard({
       <p className="mt-2 text-sm text-suave">
         {pending ? `Falta confirmar el pago (${payLabel})` : payLabel}
         {!appt.amountsHidden && <> · <strong className="text-crema">{formatCop(appt.totalCents)}</strong></>}
+        {appt.depositApplied && <> (anticipo de {formatCop(appt.depositApplied.cents)} incluido)</>}
         {appt.chargedByName && <> · Cobró {appt.chargedByName.split(' ')[0]}</>}
       </p>
       {open && reservedProducts.length > 0 && (

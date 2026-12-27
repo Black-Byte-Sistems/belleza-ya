@@ -1,4 +1,4 @@
-import { isDelegableRole } from '@belleza-ya/shared';
+import { isDelegableRole, toPublicReviews } from '@belleza-ya/shared';
 import type {
   AppointmentDto,
   AssetCondition,
@@ -114,7 +114,7 @@ export const previewStore = {
   deleteCatalogItem(tenantId: string, itemId: string): void {
     commit(ops.applyDeleteCatalogItem(state, tenantId, itemId).nextState);
   },
-  getTenantReviews: (slug: string) => queryTenantReviews(state, slug),
+  getTenantReviews: (slug: string) => toPublicReviews(queryTenantReviews(state, slug)),
   getReviewPrompt: (token: string) => queryReviewPrompt(state, token),
   submitReview(token: string, payload: CreateClientReviewPayload): ClientReviewDto {
     const { nextState, review } = applySubmitReviewMutation(state, token, payload);

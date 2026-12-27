@@ -11,6 +11,7 @@ import type {
   TenantBrandThemeId,
   UserRole,
 } from './enums.js';
+import type { PaymentPart } from './payments.js';
 
 export interface LoyaltyState {
   readonly stampsCount: number;
@@ -179,6 +180,8 @@ export interface AppointmentDto {
   readonly reservedProducts?: readonly ReservedProductDto[];
   /** True when the viewer may not know how much was charged; the amounts arrive as zero. */
   readonly amountsHidden?: boolean;
+  /** Part of the total already paid as a deposit before the visit. */
+  readonly depositApplied?: PaymentPart | null;
   /** Only set when someone other than the assigned specialist confirmed the payment. */
   readonly chargedByName?: string | null;
 }
