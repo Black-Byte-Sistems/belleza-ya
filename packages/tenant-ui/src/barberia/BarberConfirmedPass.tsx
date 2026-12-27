@@ -1,4 +1,5 @@
 import { AppointmentStatus, ONLINE_PAYMENT_HOLD_MINUTES, PaymentMethod, type TenantPublicSummary } from '@belleza-ya/shared';
+import { ReservedProductsNote } from '../components/client/ReservedProductsNote.js';
 import { LoyaltyCard } from '../components/shared/LoyaltyCard.js';
 import { NequiQrPreview } from '../components/shared/NequiQrPreview.js';
 import { buildWhatsappUrl, formatBookingCode, formatCop, resolveMapsLink } from '../services/format.js';
@@ -41,7 +42,7 @@ export function BarberConfirmedPass({
   };
 
   const waUrl = buildWhatsappUrl(
-    tenant.nequiQrPhone,
+    tenant.whatsappPhone,
     `Hola ${tenantName}, reservé mi turno #${bookingCode}: ${appointment.serviceName} con ${appointment.staffName} el ${dateLabel} a las ${timeLabel} (${formatCop(appointment.totalCents)}). Soy ${appointment.customerName}.`,
   );
 
@@ -67,10 +68,12 @@ export function BarberConfirmedPass({
         startIso={appointment.startIso}
         barberName={appointment.staffName}
         serviceName={appointment.serviceName}
-        priceCents={appointment.totalCents}
+        priceCents={appointment.servicePriceCents}
         address={address}
         paymentLabel={paymentLabels[appointment.paymentMethod]}
       />
+
+      <ReservedProductsNote appointment={appointment} />
 
       {appointment.depositCents > 0 && (
         <div className="rounded-xl border border-acento/45 bg-acento/10 p-3 text-xs text-crema tabular-nums">

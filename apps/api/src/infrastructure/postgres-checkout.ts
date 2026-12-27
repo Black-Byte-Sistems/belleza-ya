@@ -5,7 +5,7 @@ import { isActiveStatus } from '../domain/booking-rules.js';
 import { calculateCommissionSnapshot } from '../domain/commission.js';
 import { StoreError } from '../domain/errors.js';
 import { applyCompletedServiceLoyalty } from '../domain/loyalty.js';
-import { mapAppointmentRow, mapCatalogRow, withTenantTx, type AppointmentRow, type CatalogRow } from './postgres-helpers.js';
+import { lockStaffAgenda, mapAppointmentRow, mapCatalogRow, withTenantTx, type AppointmentRow, type CatalogRow } from './postgres-helpers.js';
 import { findTenantById } from './postgres-public.js';
 import { pgReleaseProducts, pgReserveProducts, RESERVED_PRODUCTS_SQL, RESERVED_TOTAL_SQL } from './postgres-reservations.js';
 import type { CompleteAppointmentInput, CompleteAppointmentResult } from './store-port.js';
@@ -21,7 +21,7 @@ async function lockProducts(client: PoolClient, tenantId: string, appointmentId:
   const promisedCents = new Map(reservedRes.rows.map((r) => [r.catalog_item_id, Number(r.unit_sale_cents)]));
   // One ordered lock over every product involved, so two simultaneous checkouts cannot block each other.
   await client.query(
-    `SELECT id FROM catalog_items WHERE tenant_id = $1 AND id = ANY($2::uuid[]) ORDER BY id FOR UPDATE`,
+    `SELECT id FROM catalog_items WHERE tenant_id = $1 AND id = ANY($2::uuid[]) ORDER BY id FOR NO KEY UPDATE`,
     [tenantId, [...new Set([...extraProductIds, ...promisedCents.keys()])]],
   );
   await pgReleaseProducts(client, tenantId, appointmentId, actorId);
@@ -32,7 +32,7 @@ async function lockProducts(client: PoolClient, tenantId: string, appointmentId:
   for (const [productId, qty] of counts.entries()) {
     const res = await client.query<CatalogRow>(
       `SELECT id, tenant_id, item_type, name, duration_minutes, cost_price_cents, sale_price_cents, stock_quantity
-       FROM catalog_items WHERE tenant_id = $1 AND id = $2 AND item_type = 'product' FOR UPDATE`,
+       FROM catalog_items WHERE tenant_id = $1 AND id = $2 AND item_type = 'product' FOR NO KEY UPDATE`,
       [tenantId, productId],
     );
     const prod = res.rows[0];
@@ -193,6 +193,7 @@ export async function pgUpdateAppointmentStatus(
     }
     if (row.status === AppointmentStatus.COMPLETED) throw new StoreError(409, 'Completed appointments cannot change status');
     if (params.status === AppointmentStatus.CONFIRMED) {
+      await lockStaffAgenda(client, row.staff_id);
       const blocked = await client.query(
         `SELECT 1 FROM staff_blocks b JOIN appointments a ON a.tenant_id = b.tenant_id AND a.staff_id = b.staff_id
          WHERE a.tenant_id = $1 AND a.id = $2 AND b.block_range && a.slot_range`,

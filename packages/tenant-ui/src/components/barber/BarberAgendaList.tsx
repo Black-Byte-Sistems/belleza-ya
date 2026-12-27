@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   AppointmentStatus,
   PaymentMethod,
-  UserRole,
+  canManageShop,
   type AppointmentDto,
   type AuthSessionUser,
   type BarberRosterDto,
@@ -41,7 +41,7 @@ export function BarberAgendaList({
   onStartCheckout,
   onUpdateStatus,
 }: BarberAgendaListProps) {
-  const isOwner = user.role === UserRole.OWNER;
+  const seesShop = canManageShop(user.role);
   const todayKey = getTodayDateKey();
   const [staffFilter, setStaffFilter] = useState('all');
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
@@ -54,7 +54,7 @@ export function BarberAgendaList({
   };
 
   const scoped = appointments.filter((a) =>
-    isOwner ? staffFilter === 'all' || a.staffId === staffFilter : a.staffId === user.id,
+    seesShop ? staffFilter === 'all' || a.staffId === staffFilter : a.staffId === user.id,
   );
   const dayAppointments = scoped
     .filter((a) => toLocalDateKey(new Date(a.startIso)) === selectedDateKey)
@@ -75,7 +75,7 @@ export function BarberAgendaList({
       appointment={appt}
       payLabel={payLabel[appt.paymentMethod]}
       freeReady={loyaltyByPhone[`${appt.tenantId}:${appt.customerPhone}`]?.hasFreeReward ?? false}
-      showStaff={isOwner}
+      showStaff={seesShop}
       featuredLabel={featuredLabel}
       onStartCheckout={onStartCheckout}
       onUpdateStatus={onUpdateStatus}
@@ -93,7 +93,7 @@ export function BarberAgendaList({
         onSelectDate={setSelectedDateKey}
       />
 
-      {isOwner && activeStaff.length > 1 && (
+      {seesShop && activeStaff.length > 1 && (
         <div role="group" aria-label="Ver citas de" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
           <button type="button" aria-pressed={staffFilter === 'all'} onClick={() => setStaffFilter('all')} className={choiceClass(staffFilter === 'all')}>
             Todos
@@ -111,7 +111,7 @@ export function BarberAgendaList({
         {selectedDateKey !== todayKey && dayAppointments.length > 0 && (
           <p className="text-sm text-suave">
             {openOnes.length} por atender
-            {collectedCents > 0 ? ` · ${formatCop(collectedCents)} cobrado` : ''}
+            {collectedCents > 0 && !closedOnes.some((a) => a.amountsHidden) ? ` · ${formatCop(collectedCents)} cobrado` : ''}
           </p>
         )}
       </div>

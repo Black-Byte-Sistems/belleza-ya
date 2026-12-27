@@ -26,7 +26,7 @@ export function EsteticaStepSpecialist({
   const mapsLink = resolveMapsLink(tenant.mapsUrl, tenant.branding.customFields.direccion);
   const selected = staff.find((s) => s.id === selectedId) ?? staff[0] ?? null;
   const whatsappUrl = buildWhatsappUrl(
-    tenant.nequiQrPhone,
+    tenant.whatsappPhone,
     `Hola ${tenant.businessName}, quiero consultar antes de agendar con ${selected?.fullName ?? preset.specialistSingular}.`,
   );
 

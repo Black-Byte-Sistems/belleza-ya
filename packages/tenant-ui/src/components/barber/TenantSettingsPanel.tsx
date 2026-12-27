@@ -36,6 +36,7 @@ export function TenantSettingsPanel({
   const [logoUrl, setLogoUrl] = useState(tenant.branding.logoUrl ?? '');
   const [address, setAddress] = useState(tenant.branding.customFields.direccion ?? '');
   const [nequiPhone, setNequiPhone] = useState(tenant.nequiQrPhone ?? '');
+  const [whatsapp, setWhatsapp] = useState(tenant.whatsappPhone ?? '');
   const [themeId, setThemeId] = useState<TenantBrandThemeId>(tenant.branding.themeId);
   const [hours, setHours] = useState(() => readHours(tenant));
   const [mapsUrl, setMapsUrl] = useState(tenant.mapsUrl ?? '');
@@ -54,6 +55,7 @@ export function TenantSettingsPanel({
     setLogoUrl(tenant.branding.logoUrl ?? '');
     setAddress(tenant.branding.customFields.direccion ?? '');
     setNequiPhone(tenant.nequiQrPhone ?? '');
+    setWhatsapp(tenant.whatsappPhone ?? '');
     setThemeId(tenant.branding.themeId);
     setHours(readHours(tenant));
     setMapsUrl(tenant.mapsUrl ?? '');
@@ -88,6 +90,7 @@ export function TenantSettingsPanel({
         defaultOpenTime: hours.openTime,
         defaultCloseTime: hours.closeTime,
         nequiQrPhone: nequiPhone.trim() || null,
+        whatsappPhone: whatsapp.trim() || null,
         mapsUrl: mapsUrl.trim() || null,
         depositPercent,
         reactivationDays,
@@ -123,6 +126,9 @@ export function TenantSettingsPanel({
           </PanelFieldLabel>
           <PanelFieldLabel label="Dirección" className="sm:col-span-2">
             <input name="address" type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Ej. Calle 70 #5-21, Local 3, Bogotá" className={PANEL_FIELD} />
+          </PanelFieldLabel>
+          <PanelFieldLabel label="WhatsApp donde te escriben tus clientes">
+            <input name="whatsappPhone" type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Déjalo vacío si no quieres mostrarlo" className={PANEL_FIELD} />
           </PanelFieldLabel>
           <PanelFieldLabel label="Celular de Nequi para recibir pagos">
             <input name="nequiQrPhone" type="tel" value={nequiPhone} onChange={(e) => setNequiPhone(e.target.value)} className={PANEL_FIELD} />

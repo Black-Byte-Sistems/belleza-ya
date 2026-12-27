@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ScheduleBlockReason, UserRole, type AuthSessionUser, type BarberRosterDto, type StaffBlockDto } from '@belleza-ya/shared';
+import { canManageShop, ScheduleBlockReason, type AuthSessionUser, type BarberRosterDto, type StaffBlockDto } from '@belleza-ya/shared';
 import { usePanelForm } from '../../hooks/usePanelForm.js';
 import { formatTimeFromIso, getTodayDateKey } from '../../services/format.js';
 import type { ChairBlockInput, VerticalCopyPreset } from '../../types/index.js';
@@ -29,10 +29,10 @@ const DURATIONS = [
 ];
 
 export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, onDeleteBlock }: ChairBlockFormProps) {
-  const isOwner = user.role === UserRole.OWNER;
+  const seesShop = canManageShop(user.role);
   const form = usePanelForm();
   const selectableStaff = roster.filter((b) => b.canAcceptAppointments);
-  const [staffId, setStaffId] = useState(isOwner ? (selectableStaff[0]?.id ?? user.id) : user.id);
+  const [staffId, setStaffId] = useState(seesShop ? (selectableStaff[0]?.id ?? user.id) : user.id);
   const [startTime, setStartTime] = useState('12:30');
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [reason, setReason] = useState<ScheduleBlockReason>(ScheduleBlockReason.WALK_IN);
@@ -40,7 +40,7 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const effectiveStaffId = isOwner
+  const effectiveStaffId = seesShop
     ? selectableStaff.some((b) => b.id === staffId) ? staffId : (selectableStaff[0]?.id ?? user.id)
     : user.id;
 
@@ -84,7 +84,7 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
               </button>
             ))}
           </div>
-          {isOwner && (
+          {seesShop && (
             <PanelFieldLabel label={preset.specialistSingular} className="sm:col-span-2">
               <select value={effectiveStaffId} onChange={(e) => setStaffId(e.target.value)} className={PANEL_FIELD}>
                 {selectableStaff.map((b) => <option key={b.id} value={b.id}>{b.fullName}</option>)}
@@ -116,7 +116,7 @@ export function ChairBlockForm({ preset, user, roster, blocks, onCreateBlock, on
                   {formatTimeFromIso(blk.startIso)} a {formatTimeFromIso(blk.endIso)}
                 </p>
                 <p className="text-sm break-words text-suave">
-                  {isOwner ? `${roster.find((b) => b.id === blk.staffId)?.fullName ?? preset.specialistSingular} · ` : ''}
+                  {seesShop ? `${roster.find((b) => b.id === blk.staffId)?.fullName ?? preset.specialistSingular} · ` : ''}
                   {blk.notes}
                 </p>
               </div>

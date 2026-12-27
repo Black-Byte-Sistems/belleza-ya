@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PaymentMethod, type BarberRosterDto, type LoyaltyState, type TenantReviewsSummaryDto, type TimeSlotDto } from '@belleza-ya/shared';
 import { apiClient } from '../services/api-client.js';
-import { isServiceUnavailable } from '../services/api-errors.js';
+import { isOutOfStock, isServiceUnavailable } from '../services/api-errors.js';
 import { getNextDays, normalizePhone } from '../services/format.js';
 import { applyTenantBrandingToDocument } from '../services/vertical-presets.js';
 import { useProductBag } from './useProductBag.js';
@@ -165,17 +165,20 @@ export function useBookingFlow(preset: VerticalCopyPreset, routeSlug: string | n
         customerPhone: phoneDigits,
         customerEmail: cleanEmail || null,
         paymentMethod,
+        products: productBag.selectedLines.map((line) => ({ productId: line.product.id, quantity: line.qty })),
         consentAccepted: consent,
         _hp_website: honeypot,
       }, bootstrap.tenant);
       setReceipt(done);
+      productBag.clearBag();
       advanceWithCurtain('¡CITA AGENDADA!');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'No pudimos guardar tu cita.');
+      if (isOutOfStock(err)) void loadBootstrap(activeSlug, selectedDate);
     } finally {
       setSubmitting(false);
     }
-  }, [bootstrap, selectedSlot, selectedService, selectedBarber, name, phoneDigits, email, consent, paymentMethod, honeypot, advanceWithCurtain]);
+  }, [bootstrap, selectedSlot, selectedService, selectedBarber, name, phoneDigits, email, consent, paymentMethod, honeypot, advanceWithCurtain, productBag, loadBootstrap, activeSlug, selectedDate]);
 
   const setSelectedDate = useCallback((dateKey: string): void => {
     dateChosenRef.current = true;

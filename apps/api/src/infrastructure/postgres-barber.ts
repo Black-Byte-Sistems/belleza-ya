@@ -11,7 +11,7 @@ import { verifyPassword } from '../domain/auth.js';
 import { StoreError } from '../domain/errors.js';
 import { formatMsAsCoIso, isValidDateString, isValidTimeString, parseCoDateTimeToMs } from '../domain/slots.js';
 import { pgReleaseExpiredHolds } from './postgres-holds.js';
-import { mapRosterRow, withLoginLookupTx, withTenantTx, type StaffRow } from './postgres-helpers.js';
+import { lockStaffAgenda, mapRosterRow, withLoginLookupTx, withTenantTx, type StaffRow } from './postgres-helpers.js';
 import { findTenantById, findTenantBySlug, queryStaffWithRoster } from './postgres-public.js';
 import type { AuthenticateStaffInput, CreateBlockInput, UpdateRosterInput } from './store-port.js';
 export { pgGetBarberDashboard } from './postgres-dashboard.js';
@@ -132,6 +132,7 @@ export async function pgCreateBlock(pool: Pool, input: CreateBlockInput): Promis
     const userRes = await client.query(`SELECT 1 FROM users WHERE tenant_id = $1 AND id = $2 AND is_active = TRUE`, [input.tenantId, input.staffId]);
     if (userRes.rowCount === 0) throw new StoreError(404, 'Barber not found in this barbershop');
 
+    await lockStaffAgenda(client, input.staffId);
     await pgReleaseExpiredHolds(client, input.tenantId);
     const apptConflict = await client.query(
       `SELECT 1 FROM appointments WHERE tenant_id = $1 AND staff_id = $2 AND status IN ('pending', 'confirmed')

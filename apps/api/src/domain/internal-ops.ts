@@ -5,7 +5,6 @@ import {
   type CreateAssetPayload,
   type CreateExpensePayload,
   type CreateSupplyPayload,
-  type InternalOperationsDto,
   type InternalOperationsSummaryDto,
   type TenantAssetDto,
   type TenantExpenseDto,
@@ -112,11 +111,6 @@ export function validateCreateExpense(input: CreateExpensePayload): CreateExpens
     throw new StoreError(400, 'dueDate must be YYYY-MM-DD');
   }
   return { concept, category, amountCents, status, dueDate: input.dueDate, notes: cleanOptional(input.notes, 160) };
-}
-
-/** What a manager may see: supplies, without expenses or equipment values. */
-export function keepSuppliesOnly(operations: InternalOperationsDto): InternalOperationsDto {
-  return { supplies: operations.supplies, assets: [], expenses: [], summary: computeInternalOpsSummary(operations.supplies, [], []) };
 }
 
 export function computeInternalOpsSummary(

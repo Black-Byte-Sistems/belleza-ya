@@ -1,5 +1,6 @@
 import type { AppointmentDto, BarberRosterDto } from './contracts.js';
 import { AppointmentStatus, type UserRole } from './enums.js';
+import type { InternalOperationsDto } from './internal-ops.js';
 import { canSeeIncome } from './permissions.js';
 
 export interface Viewer {
@@ -29,4 +30,20 @@ export function redactAppointment(appt: AppointmentDto, viewer: Viewer): Appoint
 export function redactRosterMember(member: BarberRosterDto, viewer: Viewer | null): BarberRosterDto {
   if (viewer && (canSeeIncome(viewer.role) || member.id === viewer.userId)) return member;
   return { ...member, serviceCommissionBps: null, productCommissionBps: null };
+}
+
+/** What a manager may see of internal operations: supplies, without expenses or equipment values. */
+export function keepSuppliesOnly({ supplies, summary }: InternalOperationsDto): InternalOperationsDto {
+  return {
+    supplies,
+    assets: [],
+    expenses: [],
+    summary: {
+      lowSuppliesCount: summary.lowSuppliesCount,
+      assetsNeedingAttentionCount: 0,
+      totalAssetValueCents: 0,
+      pendingExpensesCents: 0,
+      paidExpensesCents: 0,
+    },
+  };
 }

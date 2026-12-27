@@ -1,13 +1,17 @@
-import { BusinessVertical, UserRole, type BarberRosterDto } from '@belleza-ya/shared';
+import { canSeeIncome, UserRole, type BarberRosterDto, type DelegableRole } from '@belleza-ya/shared';
+import { getRoleLabel } from '../../services/role-labels.js';
 import type { RosterUpdateInput, VerticalCopyPreset } from '../../types/index.js';
+import { ManagerRoleControl } from './ManagerRoleControl.js';
 import { PANEL_FIELD } from './panel-ui.js';
 import { PanelHeading } from './PanelHeading.js';
 
 interface DailyRosterPanelProps {
   readonly preset: VerticalCopyPreset;
   readonly tenantId: string;
+  readonly viewerRole: UserRole;
   readonly roster: readonly BarberRosterDto[];
   readonly onUpdateRoster: (input: RosterUpdateInput) => Promise<void>;
+  readonly onChangeRole: (staffId: string, role: DelegableRole) => Promise<void>;
 }
 
 const SHIFT_FIELDS = [
@@ -15,9 +19,7 @@ const SHIFT_FIELDS = [
   { field: 'shiftEnd', label: 'Sale' },
 ] as const;
 
-export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: DailyRosterPanelProps) {
-  const ownerLabel = preset.vertical === BusinessVertical.NAILS_BEAUTY ? 'Dueña' : 'Dueño';
-
+export function DailyRosterPanel({ preset, tenantId, viewerRole, roster, onUpdateRoster, onChangeRole }: DailyRosterPanelProps) {
   const handleToggle = (member: BarberRosterDto, nextWorking: boolean): void => {
     void onUpdateRoster({
       tenantId,
@@ -52,7 +54,6 @@ export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: D
 
       <ul className="grid gap-2.5 md:grid-cols-2">
         {roster.map((member) => {
-          const isOwner = member.role === UserRole.OWNER;
           const active = member.isWorkingToday && member.canAcceptAppointments;
 
           return (
@@ -68,7 +69,7 @@ export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: D
                 <span className="min-w-0">
                   <span className="block text-lg leading-snug font-semibold break-words text-crema">{member.fullName}</span>
                   <span className="block text-sm text-suave">
-                    {isOwner ? ownerLabel : preset.specialistSingular} · {active ? 'Trabaja hoy' : 'Hoy no trabaja'}
+                    {getRoleLabel(member.role, preset)} · {active ? 'Trabaja hoy' : 'Hoy no trabaja'}
                   </span>
                 </span>
                 <span aria-hidden="true" className={`flex h-8 w-14 shrink-0 items-center rounded-full border p-1 transition-colors ${active ? 'justify-end border-acento bg-acento' : 'border-linea-fuerte bg-panel-2'}`}>
@@ -92,10 +93,15 @@ export function DailyRosterPanel({ preset, tenantId, roster, onUpdateRoster }: D
                   ))}
                 </div>
               )}
-              <p className="text-sm text-suave">
-                Gana {Math.round(member.serviceCommissionBps / 100)} % de los servicios y{' '}
-                {Math.round(member.productCommissionBps / 100)} % de los productos.
-              </p>
+              {member.serviceCommissionBps !== null && member.productCommissionBps !== null && (
+                <p className="text-sm text-suave">
+                  Gana {Math.round(member.serviceCommissionBps / 100)} % de los servicios y{' '}
+                  {Math.round(member.productCommissionBps / 100)} % de los productos.
+                </p>
+              )}
+              {canSeeIncome(viewerRole) && member.role !== UserRole.OWNER && (
+                <ManagerRoleControl preset={preset} member={member} onChangeRole={onChangeRole} />
+              )}
             </li>
           );
         })}

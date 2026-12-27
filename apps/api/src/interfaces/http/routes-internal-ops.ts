@@ -5,9 +5,9 @@ import {
   ExpenseStatus,
   UserRole,
   canSeeIncome,
+  keepSuppliesOnly,
 } from '@belleza-ya/shared';
 import { StoreError } from '../../domain/errors.js';
-import { keepSuppliesOnly } from '../../domain/internal-ops.js';
 import type { IBarberStore } from '../../infrastructure/store-port.js';
 import { createRequireAuth, getAuthContext, requireRole } from './auth-middleware.js';
 import { handleRouteError, readBodyRecord, readRouteParam, readString } from './http-helpers.js';

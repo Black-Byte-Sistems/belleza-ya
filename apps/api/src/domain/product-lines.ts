@@ -1,8 +1,5 @@
-import type { ProductLine } from '@belleza-ya/shared';
+import { MAX_PRODUCTS_PER_BOOKING, MAX_UNITS_PER_PRODUCT, type ProductLine } from '@belleza-ya/shared';
 import { StoreError } from './errors.js';
-
-const MAX_LINES = 10;
-const MAX_UNITS_PER_LINE = 20;
 
 /** Validates products sent with a booking and merges repeated ones. */
 export function parseProductLines(raw: unknown): readonly ProductLine[] {
@@ -16,7 +13,7 @@ export function parseProductLines(raw: unknown): readonly ProductLine[] {
     }
     quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
   }
-  if (quantities.size > MAX_LINES || [...quantities.values()].some((qty) => qty > MAX_UNITS_PER_LINE)) {
+  if (quantities.size > MAX_PRODUCTS_PER_BOOKING || [...quantities.values()].some((qty) => qty > MAX_UNITS_PER_PRODUCT)) {
     throw new StoreError(400, 'Too many products in one booking');
   }
   return [...quantities].map(([productId, quantity]) => ({ productId, quantity }));

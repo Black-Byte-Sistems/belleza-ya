@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AppointmentStatus, type AppointmentDto } from '@belleza-ya/shared';
+import { describeProducts } from '../../services/checkout-products.js';
 import { formatCop, formatPhoneDisplay, formatTimeFromIso } from '../../services/format.js';
 import { BTN_DANGER, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY } from './panel-ui.js';
 
@@ -34,6 +35,7 @@ export function AppointmentCard({
   const [menu, setMenu] = useState<CardMenu>('closed');
   const pending = appt.status === AppointmentStatus.PENDING;
   const open = pending || appt.status === AppointmentStatus.CONFIRMED;
+  const reservedProducts = appt.reservedProducts ?? [];
   const firstName = appt.customerName.trim().split(/\s+/)[0];
 
   return (
@@ -59,9 +61,13 @@ export function AppointmentCard({
       </div>
 
       <p className="mt-2 text-sm text-suave">
-        {pending ? `Falta confirmar el pago (${payLabel})` : payLabel} ·{' '}
-        <strong className="text-crema">{formatCop(appt.totalCents)}</strong>
+        {pending ? `Falta confirmar el pago (${payLabel})` : payLabel}
+        {!appt.amountsHidden && <> · <strong className="text-crema">{formatCop(appt.totalCents)}</strong></>}
+        {appt.chargedByName && <> · Cobró {appt.chargedByName.split(' ')[0]}</>}
       </p>
+      {open && reservedProducts.length > 0 && (
+        <p className="mt-1 text-sm font-semibold text-crema">Lleva apartado: {describeProducts(reservedProducts)}</p>
+      )}
       {open && freeReady && (
         <p className="mt-2 text-sm font-semibold text-acento-texto">Ya completó sus 5 visitas: esta puede ser gratis.</p>
       )}

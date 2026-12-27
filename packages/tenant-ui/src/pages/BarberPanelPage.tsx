@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BusinessVertical, UserRole, type AppointmentDto } from '@belleza-ya/shared';
+import { UserRole, type AppointmentDto } from '@belleza-ya/shared';
 import { BarberLoginCard } from '../components/barber/BarberLoginCard.js';
 import { CheckoutDrawer } from '../components/barber/CheckoutDrawer.js';
 import { DemoRoleSwitchButton } from '../components/barber/DemoRoleQuickAccess.js';
@@ -13,6 +13,7 @@ import { useBarberWorkspace } from '../hooks/useBarberWorkspace.js';
 import { usePanelView } from '../hooks/usePanelView.js';
 import { apiClient } from '../services/api-client.js';
 import { getPanelSections, resolvePanelView } from '../services/panel-nav.js';
+import { getRoleLabel } from '../services/role-labels.js';
 import { applyTenantBrandingToDocument } from '../services/vertical-presets.js';
 import type { DemoCredentialHint, VerticalCopyPreset } from '../types/index.js';
 
@@ -44,9 +45,8 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
     }
   };
 
-  const isOwner = session?.user.role === UserRole.OWNER;
-  const ownerLabel = preset.vertical === BusinessVertical.NAILS_BEAUTY ? 'Dueña' : 'Dueño';
-  const { section, view } = resolvePanelView(isOwner, requestedView);
+  const role = session?.user.role ?? UserRole.STAFF;
+  const { section, view } = resolvePanelView(role, requestedView);
 
   const Wrapper = embeddedInMain ? 'div' : 'main';
   const wrapperClass = embeddedInMain
@@ -60,7 +60,7 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
           compact={view !== 'agenda'}
           user={session.user}
           businessName={workspace?.tenant.businessName ?? session.user.businessName}
-          roleLabel={isOwner ? ownerLabel : preset.specialistSingular}
+          roleLabel={getRoleLabel(role, preset)}
           mode={mode}
           roleSwitch={workspace && (
             <DemoRoleSwitchButton
@@ -103,7 +103,7 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
 
       {session && workspace && (
         <div className="lg:grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8">
-          <PanelNav sections={getPanelSections(isOwner)} activeSection={section.id} onOpen={openView} />
+          <PanelNav sections={getPanelSections(role)} activeSection={section.id} onOpen={openView} />
           <div className="min-w-0 space-y-5">
             <PanelSubNav section={section} view={view} onOpen={openView} />
             <PanelViewContent
@@ -121,6 +121,7 @@ export function BarberPanelPage({ preset, scopedSlug, embeddedInMain = false }: 
           <CheckoutDrawer
             preset={preset}
             tenant={workspace.tenant}
+            userId={session.user.id}
             appointment={checkoutTarget}
             products={workspace.products}
             loyalty={

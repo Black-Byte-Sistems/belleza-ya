@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { CatalogItemDto, TenantPublicSummary } from '@belleza-ya/shared';
 import type { ProductBagController } from '../../hooks/useProductBag.js';
 import { resolvePublicAssetUrl } from '../../services/asset-url.js';
-import { formatCop, normalizePhone } from '../../services/format.js';
+import { buildWhatsappUrl, formatCop } from '../../services/format.js';
 import { classifyProduct, ProductGlyph } from './ProductCategoryGlyph.js';
 
 interface TenantProductStorefrontProps {
@@ -47,11 +47,7 @@ export function TenantProductStorefront({
     return `Hola ${tenant.businessName}, quiero apartar estos productos de su tienda:\n${items}\nTotal estimado: ${formatCop(totalCents)}`;
   };
 
-  const whatsappDigits = normalizePhone(tenant.nequiQrPhone ?? '');
-  const whatsappUrl =
-    whatsappDigits.length >= 10 && totalCount > 0
-      ? `https://wa.me/57${whatsappDigits.slice(-10)}?text=${encodeURIComponent(buildOrderSummary())}`
-      : null;
+  const whatsappUrl = totalCount > 0 ? buildWhatsappUrl(tenant.whatsappPhone, buildOrderSummary()) : null;
 
   const handleCopyFallback = (): void => {
     if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(buildOrderSummary());

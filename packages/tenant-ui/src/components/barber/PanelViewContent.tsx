@@ -1,6 +1,6 @@
-import { UserRole, type AppointmentDto, type AuthSessionDto } from '@belleza-ya/shared';
+import type { AppointmentDto, AuthSessionDto } from '@belleza-ya/shared';
 import { apiClient } from '../../services/api-client.js';
-import type { PanelView } from '../../services/panel-nav.js';
+import { resolvePanelView, type PanelView } from '../../services/panel-nav.js';
 import type { BarberWorkspaceData, VerticalCopyPreset } from '../../types/index.js';
 import { AssetsSection } from './AssetsSection.js';
 import { AutomationsPanel } from './AutomationsPanel.js';
@@ -39,6 +39,8 @@ export function PanelViewContent({
   const { user } = session;
   const { tenantId } = user;
   const ops = workspace.internalOps;
+
+  if (resolvePanelView(user.role, view).view !== view) return null;
 
   switch (view) {
     case 'agenda':
@@ -86,20 +88,15 @@ export function PanelViewContent({
           onSaveProfile={(payload) => apiClient.updateStaffProfile(session, payload)}
         />
       );
-    default:
-      break;
-  }
-
-  if (user.role !== UserRole.OWNER) return null;
-
-  switch (view) {
     case 'roster':
       return (
         <DailyRosterPanel
           preset={preset}
           tenantId={tenantId}
+          viewerRole={user.role}
           roster={workspace.roster}
           onUpdateRoster={(input) => onAction(() => apiClient.updateDailyRoster(session, input))}
+          onChangeRole={(staffId, role) => onAction(() => apiClient.updateStaffRole(session, staffId, role))}
         />
       );
     case 'business':

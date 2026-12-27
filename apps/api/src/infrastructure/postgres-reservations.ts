@@ -28,7 +28,11 @@ export async function pgSaveReservedProducts(
   if (res.rowCount !== lines.length) throw new StoreError(404, 'Product not found');
 }
 
-/** Takes the saved products out of the available stock. */
+/**
+ * Takes the saved products out of the available stock.
+ * NO KEY UPDATE matters: other bookings already hold a key share on the product through their foreign key,
+ * and a plain FOR UPDATE would make simultaneous bookings wait for each other.
+ */
 export async function pgReserveProducts(
   client: PoolClient,
   tenantId: string,
@@ -38,7 +42,7 @@ export async function pgReserveProducts(
   const res = await client.query<{ name: string; missing: boolean }>(
     `SELECT c.name, c.stock_quantity < ap.quantity AS missing
      FROM catalog_items c JOIN appointment_products ap ON ap.catalog_item_id = c.id
-     WHERE ap.tenant_id = $1 AND ap.appointment_id = $2 ORDER BY c.id FOR UPDATE OF c`,
+     WHERE ap.tenant_id = $1 AND ap.appointment_id = $2 ORDER BY c.id FOR NO KEY UPDATE OF c`,
     [tenantId, appointmentId],
   );
   const missing = res.rows.find((row) => row.missing);
@@ -55,7 +59,7 @@ export async function pgReleaseProducts(
 ): Promise<void> {
   await client.query(
     `SELECT c.id FROM catalog_items c JOIN appointment_products ap ON ap.catalog_item_id = c.id
-     WHERE ap.tenant_id = $1 AND ap.appointment_id = $2 ORDER BY c.id FOR UPDATE OF c`,
+     WHERE ap.tenant_id = $1 AND ap.appointment_id = $2 ORDER BY c.id FOR NO KEY UPDATE OF c`,
     [tenantId, appointmentId],
   );
   await moveReservedStock(client, tenantId, appointmentId, 'release', actorId);

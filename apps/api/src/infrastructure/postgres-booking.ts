@@ -7,6 +7,7 @@ import { formatMsAsCoIso, parseCoDateTimeToMs, toCoDateString } from '../domain/
 import { normalizePhone } from './memory-state.js';
 import { pgReleaseExpiredHolds } from './postgres-holds.js';
 import {
+  lockStaffAgenda,
   mapAppointmentRow,
   mapRosterRow,
   withTenantTx,
@@ -88,6 +89,7 @@ export async function pgBookAppointment(pool: Pool, input: BookAppointmentInput)
 
     const startIso = formatMsAsCoIso(startMs);
     const endIso = formatMsAsCoIso(endMs);
+    await lockStaffAgenda(client, staffRow.id);
     await pgReleaseExpiredHolds(client, tenant.id);
     const blkConflict = await client.query(
       `SELECT 1 FROM staff_blocks WHERE tenant_id = $1 AND staff_id = $2

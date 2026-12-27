@@ -6,6 +6,7 @@ import {
   type LoyaltyState,
   type TenantPublicSummary,
 } from '@belleza-ya/shared';
+import { buildCheckoutProducts } from '../../services/checkout-products.js';
 import { formatCop } from '../../services/format.js';
 import type { CheckoutInput, VerticalCopyPreset } from '../../types/index.js';
 import { BTN_PRIMARY, BTN_QUIET } from './panel-ui.js';
@@ -14,6 +15,7 @@ import { CheckoutExtrasAndTip } from './CheckoutExtrasAndTip.js';
 interface CheckoutDrawerProps {
   readonly preset: VerticalCopyPreset;
   readonly tenant: TenantPublicSummary;
+  readonly userId: string;
   readonly appointment: AppointmentDto | null;
   readonly products: readonly CatalogItemDto[];
   readonly loyalty: LoyaltyState | null;
@@ -24,8 +26,9 @@ interface CheckoutDrawerProps {
 export function CheckoutDrawer({
   preset,
   tenant,
+  userId,
   appointment,
-  products,
+  products: catalog,
   loyalty,
   onClose,
   onConfirm,
@@ -39,7 +42,7 @@ export function CheckoutDrawer({
 
   useEffect(() => {
     if (!appointment) return;
-    setQuantities({});
+    setQuantities(Object.fromEntries((appointment.reservedProducts ?? []).map((line) => [line.productId, line.quantity])));
     setTipCents(0);
     setError(null);
     setPaymentMethod(appointment.paymentMethod);
@@ -57,6 +60,7 @@ export function CheckoutDrawer({
 
   if (!appointment) return null;
 
+  const products = buildCheckoutProducts(catalog, appointment);
   const extrasCents = products.reduce((sum, p) => sum + (quantities[p.id] ?? 0) * p.salePriceCents, 0);
   const grandTotal = (applyFreeReward ? 0 : appointment.servicePriceCents) + extrasCents + tipCents;
 
@@ -87,6 +91,7 @@ export function CheckoutDrawer({
         tipCents,
         paymentMethod,
         applyFreeReward,
+        chargedById: userId,
       });
       onClose();
     } catch (err) {
@@ -148,6 +153,7 @@ export function CheckoutDrawer({
 
         <CheckoutExtrasAndTip
           products={products}
+          hasReserved={(appointment.reservedProducts ?? []).length > 0}
           quantities={quantities}
           tipCents={tipCents}
           onAdjustQty={adjustQty}
